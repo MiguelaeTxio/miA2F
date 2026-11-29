@@ -68,8 +68,14 @@ class GeminiRepository @Inject constructor(
             "Conceptos de la unidad:\n" +
             describeConcepts(unit.concepts) + "\n\n" +
             "Progreso del alumno:\n$progressSummary\n\n" +
-            "Propón $EXERCISE_COUNT ejercicios escritos breves para esta " +
-            "clase. Da prioridad a los conceptos de la unidad que el " +
+            "Propón entre $MIN_EXERCISES y $MAX_EXERCISES ejercicios " +
+            "escritos breves para esta clase. Decide tú cuántos, como " +
+            "una profesora real: más cuanto más difíciles sean los " +
+            "conceptos que toca trabajar (p. ej. el passé composé o las " +
+            "concordancias) y cuantos más errores recientes tenga el " +
+            "alumno en ellos; menos si son sencillos y los domina. " +
+            "Puedes poner varios ejercicios del mismo concepto. Da " +
+            "prioridad a los conceptos de la unidad que el " +
             "alumno aún no ha practicado; después, a los que están en " +
             "observación, insistiendo en sus errores recientes. Cada " +
             "ejercicio trabaja un solo " +
@@ -81,8 +87,8 @@ class GeminiRepository @Inject constructor(
             "properties" to mapOf(
                 "exercises" to mapOf(
                     "type" to "array",
-                    "minItems" to EXERCISE_COUNT,
-                    "maxItems" to EXERCISE_COUNT,
+                    "minItems" to MIN_EXERCISES,
+                    "maxItems" to MAX_EXERCISES,
                     "items" to mapOf(
                         "type" to "object",
                         "properties" to mapOf(
@@ -117,7 +123,12 @@ class GeminiRepository @Inject constructor(
                 if (exercises.isEmpty()) {
                     unreadable("ejercicios de clase", result.value)
                 } else {
-                    TeacherResult.Success(exercises)
+                    AppLog.log(
+                        LogArea.GEMINI,
+                        "ejercicios de clase: la profesora propone " +
+                            "${exercises.size}",
+                    )
+                    TeacherResult.Success(exercises.take(MAX_EXERCISES))
                 }
             }
             is TeacherResult.Error -> result
@@ -890,7 +901,13 @@ class GeminiRepository @Inject constructor(
 
     private companion object {
         const val MODEL_ID = "gemini-3.5-flash"
-        const val EXERCISE_COUNT = 5
+        // Decisión de Miguel Ángel (S4): el número lo decide la
+        // profesora; el modelo lo acota entre 8 y 20.
+        // ---
+        // Miguel Ángel's decision (S4): the teacher chooses how many;
+        // the model bounds it between 8 and 20.
+        const val MIN_EXERCISES = 8
+        const val MAX_EXERCISES = 20
         const val SENTENCE_COUNT = 5
 
         // Petición de Miguel Ángel (S3): los despistes de escritura no
