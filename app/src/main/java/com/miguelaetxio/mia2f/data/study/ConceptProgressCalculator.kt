@@ -63,7 +63,9 @@ class ConceptProgressCalculator @Inject constructor(
      * Estado de cada concepto del curso, por identificador.
      */
     suspend fun calculate(course: Course): Map<String, ConceptProgress> =
-        compute(course, exerciseDao.outcomes(), conceptErrorDao.all())
+        compute(
+            course, exerciseDao.outcomes(), conceptErrorDao.allForProgress(),
+        )
 
     /**
      * Ids of the units already passed (see passedUnits).

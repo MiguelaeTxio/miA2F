@@ -28,10 +28,23 @@ data class StudySession(
         const val KIND_PRONUNCIATION = "pronunciation"
         const val KIND_LISTENING = "listening"
 
+        // Práctica libre por tema (S4, H10): no cuenta para el
+        // progreso del curso.
+        // ---
+        // Free practice by topic (S4, H10): does not count towards
+        // the course progress.
+        const val KIND_PRACTICE = "practice"
+
         // Una prueba de repaso mezcla conceptos de varias unidades.
         // ---
         // A review mixes concepts from several units.
         const val REVIEW_UNIT_ID = "review"
+
+
+        // Una práctica libre mezcla los conceptos que elige el alumno.
+        // ---
+        // A free practice mixes the concepts the student chooses.
+        const val PRACTICE_UNIT_ID = "practice"
     }
 }
 

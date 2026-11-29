@@ -116,10 +116,14 @@ interface ExerciseDao {
     )
     suspend fun bySession(sessionId: Long): List<Exercise>
 
+    // Sin la práctica libre, que no cuenta para el progreso (S4).
+    // ---
+    // Without free practice, which does not count (S4).
     @Query(
         "SELECT e.concept_id AS conceptId, e.session_id AS sessionId, " +
             "s.unit_id AS unitId, s.kind, e.is_correct AS isCorrect " +
-            "FROM exercise e JOIN study_session s ON s.id = e.session_id"
+            "FROM exercise e JOIN study_session s ON s.id = e.session_id " +
+            "WHERE s.kind != 'practice'"
     )
     suspend fun outcomes(): List<ExerciseOutcome>
 }
@@ -158,8 +162,22 @@ interface ConceptErrorDao {
     )
     suspend fun bySession(sessionId: Long): List<ConceptError>
 
-    @Query("SELECT * FROM concept_error ORDER BY id DESC LIMIT :limit")
+    // Las dos siguientes, sin la práctica libre (S4).
+    // ---
+    // The next two, without free practice (S4).
+    @Query(
+        "SELECT c.* FROM concept_error c JOIN study_session s " +
+            "ON s.id = c.session_id WHERE s.kind != 'practice' " +
+            "ORDER BY c.id DESC LIMIT :limit"
+    )
     suspend fun recent(limit: Int): List<ConceptError>
+
+    @Query(
+        "SELECT c.* FROM concept_error c JOIN study_session s " +
+            "ON s.id = c.session_id WHERE s.kind != 'practice' " +
+            "ORDER BY c.id"
+    )
+    suspend fun allForProgress(): List<ConceptError>
 
     @Query("SELECT * FROM concept_error ORDER BY id")
     suspend fun all(): List<ConceptError>

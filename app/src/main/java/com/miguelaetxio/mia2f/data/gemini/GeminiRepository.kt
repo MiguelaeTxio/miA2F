@@ -82,13 +82,74 @@ class GeminiRepository @Inject constructor(
             "concepto de la lista y su enunciado va en castellano, con " +
             "las frases o palabras en francés que haga falta. El alumno " +
             "responde escribiendo en francés."
+        return requestExercises(
+            prompt, conceptIds, MIN_EXERCISES, MAX_EXERCISES,
+            "ejercicios de clase",
+        )
+    }
+
+    /**
+     * Asks Gemini for one round of free practice (S4, H10) on the
+     * chosen concepts, from any unit. focus lists the errors of the
+     * previous round (empty in the first one) so the round insists on
+     * them. Never throws.
+     * ---
+     * Pide a Gemini una ronda de práctica libre (S4, H10) sobre los
+     * conceptos elegidos, de cualquier unidad. focus son los errores
+     * de la ronda anterior (vacío en la primera), para que la ronda
+     * insista en ellos. Nunca lanza.
+     */
+    suspend fun generatePractice(
+        concepts: List<Concept>,
+        focus: List<String>,
+    ): TeacherResult<List<GeneratedExercise>> {
+        val prompt = "Conceptos que el alumno quiere practicar (pueden " +
+            "ser de unidades a las que aún no ha llegado en el curso):\n" +
+            describeConcepts(concepts) + "\n\n" +
+            (
+                if (focus.isEmpty()) {
+                    "Es la primera ronda: reparte los ejercicios entre " +
+                        "todos los conceptos."
+                } else {
+                    "Errores del alumno en la ronda anterior:\n" +
+                        focus.joinToString("\n") { "- $it" } +
+                        "\nDedica la mayoría de los ejercicios a los " +
+                        "conceptos y errores fallados, con frases " +
+                        "distintas, y el resto a los demás conceptos."
+                }
+            ) +
+            "\n\nPropón $PRACTICE_ROUND ejercicios escritos breves de " +
+            "práctica intensiva. Cada ejercicio trabaja un solo " +
+            "concepto de la lista y su enunciado va en castellano, con " +
+            "las frases o palabras en francés que haga falta. El alumno " +
+            "responde escribiendo en francés."
+        return requestExercises(
+            prompt, concepts.map { it.id }, PRACTICE_ROUND, PRACTICE_ROUND,
+            "ronda de práctica",
+        )
+    }
+
+    /**
+     * Asks Gemini for between min and max written exercises, each on
+     * one of conceptIds; the others are dropped.
+     * ---
+     * Pide a Gemini entre min y max ejercicios escritos, cada uno de
+     * uno de conceptIds; se descartan los demás.
+     */
+    private suspend fun requestExercises(
+        prompt: String,
+        conceptIds: List<String>,
+        min: Int,
+        max: Int,
+        label: String,
+    ): TeacherResult<List<GeneratedExercise>> {
         val schema = mapOf(
             "type" to "object",
             "properties" to mapOf(
                 "exercises" to mapOf(
                     "type" to "array",
-                    "minItems" to MIN_EXERCISES,
-                    "maxItems" to MAX_EXERCISES,
+                    "minItems" to min,
+                    "maxItems" to max,
                     "items" to mapOf(
                         "type" to "object",
                         "properties" to mapOf(
@@ -105,9 +166,7 @@ class GeminiRepository @Inject constructor(
             "required" to listOf("exercises"),
         )
         return when (
-            val result = call(
-                TEACHER_INSTRUCTION, prompt, schema, "ejercicios de clase",
-            )
+            val result = call(TEACHER_INSTRUCTION, prompt, schema, label)
         ) {
             is TeacherResult.Success -> {
                 val parsed = parse(result.value, ExercisesJson::class.java)
@@ -121,14 +180,13 @@ class GeminiRepository @Inject constructor(
                     }
                 }
                 if (exercises.isEmpty()) {
-                    unreadable("ejercicios de clase", result.value)
+                    unreadable(label, result.value)
                 } else {
                     AppLog.log(
                         LogArea.GEMINI,
-                        "ejercicios de clase: la profesora propone " +
-                            "${exercises.size}",
+                        "$label: la profesora propone ${exercises.size}",
                     )
-                    TeacherResult.Success(exercises.take(MAX_EXERCISES))
+                    TeacherResult.Success(exercises.take(max))
                 }
             }
             is TeacherResult.Error -> result
@@ -908,6 +966,11 @@ class GeminiRepository @Inject constructor(
         // the model bounds it between 8 and 20.
         const val MIN_EXERCISES = 8
         const val MAX_EXERCISES = 20
+
+        // Ejercicios por ronda de práctica libre (S4, H10).
+        // ---
+        // Exercises per free-practice round (S4, H10).
+        const val PRACTICE_ROUND = 10
         const val SENTENCE_COUNT = 5
 
         // Petición de Miguel Ángel (S3): los despistes de escritura no

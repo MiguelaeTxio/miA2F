@@ -10,6 +10,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,9 +39,10 @@ import com.miguelaetxio.mia2f.ui.common.MarkdownText
 fun LessonScreen(
     onBack: () -> Unit,
     kind: String,
+    practiceConceptIds: List<String> = emptyList(),
     viewModel: LessonViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(viewModel) { viewModel.start(kind) }
+    LaunchedEffect(viewModel) { viewModel.start(kind, practiceConceptIds) }
     val state by viewModel.state.collectAsState()
     Column(
         modifier = Modifier
@@ -65,7 +67,15 @@ fun LessonScreen(
                 onNext = viewModel::next,
                 onRetry = viewModel::retry,
             )
-            is LessonState.Finished -> FinishedContent(current, onBack)
+            is LessonState.Finished -> if (current.isRoundEnd) {
+                RoundEndContent(
+                    state = current,
+                    onNextRound = viewModel::nextRound,
+                    onEnd = viewModel::endPractice,
+                )
+            } else {
+                FinishedContent(current, onBack)
+            }
         }
     }
 }
@@ -171,6 +181,7 @@ private fun FinishedContent(
         when (state.kind) {
             StudySession.KIND_TEST -> "Examen terminado"
             StudySession.KIND_REVIEW -> "Repaso terminado"
+            StudySession.KIND_PRACTICE -> "Práctica terminada"
             else -> "Clase terminada"
         },
         style = MaterialTheme.typography.headlineSmall,
@@ -205,6 +216,8 @@ private fun FinishedContent(
                     "e insisten en lo que has fallado."
             state.kind == StudySession.KIND_REVIEW ->
                 "Los conceptos fallados se volverán a repasar."
+            state.kind == StudySession.KIND_PRACTICE ->
+                "La práctica libre no cambia tu progreso en el curso."
             grade.isPassed ->
                 "Clase aprobada. Cuando hayas practicado todos los " +
                     "conceptos de la unidad con la última clase " +
@@ -231,4 +244,46 @@ private fun Notice(message: String, isError: Boolean) {
     } else {
         Text(message, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+/**
+ * End of a free-practice round: round grade, whole practice grade,
+ * the round errors, and another round or finish.
+ * ---
+ * Fin de una ronda de práctica libre: nota de la ronda, nota de toda
+ * la práctica, errores de la ronda, y otra ronda o terminar.
+ */
+@Composable
+private fun RoundEndContent(
+    state: LessonState.Finished,
+    onNextRound: () -> Unit,
+    onEnd: () -> Unit,
+) {
+    Text("Ronda terminada", style = MaterialTheme.typography.headlineSmall)
+    val round = Grade(state.roundCorrect, state.roundTotal)
+    Text(
+        "Nota de la ronda: ${round.text}",
+        style = MaterialTheme.typography.titleMedium,
+        color = if (round.isPassed) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.error
+        },
+    )
+    Text(
+        "Toda la práctica: ${Grade(state.correct, state.total).text}",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (state.errors.isEmpty()) {
+        Text("Sin errores en esta ronda.")
+    } else {
+        Text("Errores:", style = MaterialTheme.typography.titleSmall)
+        state.errors.forEach { Text("• $it") }
+        Text(
+            "La siguiente ronda insiste en lo que has fallado.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    Button(onClick = onNextRound) { Text("Otra ronda") }
+    OutlinedButton(onClick = onEnd) { Text("Terminar práctica") }
 }

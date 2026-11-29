@@ -53,12 +53,26 @@ sealed class LessonState {
         val isResumed: Boolean = false,
     ) : LessonState()
 
+    /**
+     * End of a class, or of a practice round when isRoundEnd (the
+     * practice stays open: another round or finish). roundCorrect and
+     * roundTotal are those of the last round; correct and total, of
+     * the whole session.
+     * ---
+     * Fin de una clase, o de una ronda de práctica si isRoundEnd (la
+     * práctica sigue abierta: otra ronda o terminar). roundCorrect y
+     * roundTotal son los de la última ronda; correct y total, los de
+     * toda la sesión.
+     */
     data class Finished(
         val unitTitle: String,
         val kind: String,
         val correct: Int,
         val total: Int,
         val errors: List<String>,
+        val isRoundEnd: Boolean = false,
+        val roundCorrect: Int = 0,
+        val roundTotal: Int = 0,
     ) : LessonState()
 }
 
@@ -96,6 +110,13 @@ class LessonViewModel @Inject constructor(
     private var started = false
     private var kind = StudySession.KIND_LESSON
     private var isResumed = false
+    private var practiceIds: List<String> = emptyList()
+
+    // Índice del primer ejercicio de la ronda de práctica en curso.
+    // ---
+    // Index of the first exercise of the current practice round.
+    private var roundStart = 0
+    private var isRoundRequested = false
 
     /**
      * Starts the class once. kind is a StudySession kind: a lesson, a
@@ -105,12 +126,15 @@ class LessonViewModel @Inject constructor(
      * Empieza la clase una sola vez. kind es un tipo de StudySession:
      * una clase, un examen de unidad (un ejercicio por concepto,
      * aprobado con un 80 % de aciertos, ver Grade) o una prueba de
-     * repaso (un ejercicio por concepto que repasar).
+     * repaso (un ejercicio por concepto que repasar). Con
+     * KIND_PRACTICE, practiceConceptIds son los conceptos elegidos
+     * para la práctica libre (S4, H10).
      */
-    fun start(kind: String) {
+    fun start(kind: String, practiceConceptIds: List<String> = emptyList()) {
         if (started) return
         started = true
         this.kind = kind
+        practiceIds = practiceConceptIds
         load()
     }
 
@@ -121,8 +145,10 @@ class LessonViewModel @Inject constructor(
      */
     fun retry() {
         val answer = lastAnswer
-        if (sessionId == null) load() else if (answer != null) {
-            submit(answer)
+        when {
+            sessionId == null -> load()
+            isRoundRequested -> nextRound()
+            answer != null -> submit(answer)
         }
     }
 
@@ -145,7 +171,20 @@ class LessonViewModel @Inject constructor(
             if (pending != null && resume(course, pending)) return@launch
             val result: TeacherResult<List<GeneratedExercise>>
             val planned: CourseUnit
-            if (kind == StudySession.KIND_REVIEW) {
+            if (kind == StudySession.KIND_PRACTICE) {
+                planned = practiceUnit(course) ?: run {
+                    _state.value = LessonState.Failed(
+                        "No hay conceptos elegidos para practicar.",
+                        isOffline = false,
+                    )
+                    return@launch
+                }
+                _state.value =
+                    LessonState.Loading("Preparando la práctica…")
+                result = geminiRepository.generatePractice(
+                    planned.concepts, emptyList(),
+                )
+            } else if (kind == StudySession.KIND_REVIEW) {
                 planned = studyPlanner.planReview(course) ?: run {
                     _state.value = LessonState.Failed(
                         "Todavía no hay conceptos trabajados que repasar.",
@@ -236,7 +275,13 @@ class LessonViewModel @Inject constructor(
     ): Boolean {
         val rows = exerciseDao.bySession(session.id)
         if (rows.isEmpty()) return false
-        val courseUnit = if (kind == StudySession.KIND_REVIEW) {
+        val courseUnit = if (kind == StudySession.KIND_PRACTICE) {
+            // Solo si sus conceptos están entre los elegidos ahora.
+            // ---
+            // Only if its concepts are among the ones chosen now.
+            if (rows.any { it.conceptId !in practiceIds }) return false
+            practiceUnit(course) ?: return false
+        } else if (kind == StudySession.KIND_REVIEW) {
             val ids = rows.map { it.conceptId }.toSet()
             CourseUnit(
                 id = StudySession.REVIEW_UNIT_ID,
@@ -264,9 +309,16 @@ class LessonViewModel @Inject constructor(
                 "respondidos",
         )
         val firstPending = rows.indexOfFirst { it.isCorrect == null }
+        // Las rondas de práctica son de PRACTICE_ROUND ejercicios.
+        // ---
+        // Practice rounds have PRACTICE_ROUND exercises.
+        roundStart = ((if (firstPending == -1) rows.size - 1 else
+            firstPending) / PRACTICE_ROUND) * PRACTICE_ROUND
         if (firstPending == -1) {
             current = rows.size - 1
-            finish()
+            if (kind == StudySession.KIND_PRACTICE) showRoundEnd() else {
+                finish()
+            }
         } else {
             current = firstPending
             showCurrent(
@@ -357,9 +409,124 @@ class LessonViewModel @Inject constructor(
             showCurrent(
                 isCorrecting = false, message = null, isOffline = false,
             )
+        } else if (kind == StudySession.KIND_PRACTICE) {
+            showRoundEnd()
         } else {
             finish()
         }
+    }
+
+    /**
+     * Free practice: asks for another round that insists on the errors
+     * of the last one, and appends it to the same session.
+     * ---
+     * Práctica libre: pide otra ronda que insiste en los errores de la
+     * anterior y la añade a la misma sesión.
+     */
+    fun nextRound() {
+        val id = sessionId ?: return
+        val courseUnit = unit ?: return
+        isRoundRequested = true
+        viewModelScope.launch {
+            _state.value = LessonState.Loading("Preparando otra ronda…")
+            val roundIds = exercises.drop(roundStart).map { it.id }.toSet()
+            val focus = conceptErrorDao.bySession(id)
+                .filter { it.exerciseId in roundIds }
+                .map { it.description }
+            when (
+                val result = geminiRepository.generatePractice(
+                    courseUnit.concepts, focus,
+                )
+            ) {
+                is TeacherResult.Success -> {
+                    val first = exercises.size
+                    val rows = result.value.mapIndexed { index, exercise ->
+                        Exercise(
+                            sessionId = id,
+                            position = first + index + 1,
+                            conceptId = exercise.conceptId,
+                            prompt = exercise.prompt,
+                        )
+                    }
+                    val ids = exerciseDao.insertAll(rows)
+                    exercises = exercises + rows.mapIndexed { index, row ->
+                        row.copy(id = ids[index])
+                    }
+                    isRoundRequested = false
+                    isResumed = false
+                    roundStart = first
+                    current = first
+                    showCurrent(
+                        isCorrecting = false, message = null,
+                        isOffline = false,
+                    )
+                }
+                is TeacherResult.Error -> _state.value =
+                    LessonState.Failed(result.message, isOffline = false)
+                TeacherResult.Offline -> _state.value = LessonState.Failed(
+                    "Sin conexión: la práctica necesita Internet para " +
+                        "hablar con Gemini.",
+                    isOffline = true,
+                )
+            }
+        }
+    }
+
+    /**
+     * Free practice: closes the session.
+     * ---
+     * Práctica libre: cierra la sesión.
+     */
+    fun endPractice() {
+        finish()
+    }
+
+    private fun showRoundEnd() {
+        val id = sessionId ?: return
+        val courseUnit = unit ?: return
+        viewModelScope.launch {
+            val saved = exerciseDao.bySession(id)
+            val round = saved.drop(roundStart)
+            val roundIds = round.map { it.id }.toSet()
+            val titleOf = courseUnit.concepts.associate { it.id to it.title }
+            _state.value = LessonState.Finished(
+                unitTitle = heading(courseUnit),
+                kind = kind,
+                correct = saved.count { it.isCorrect == true },
+                total = saved.size,
+                errors = conceptErrorDao.bySession(id)
+                    .filter { it.exerciseId in roundIds }
+                    .map {
+                        "${titleOf[it.conceptId] ?: it.conceptId}: " +
+                            it.description
+                    },
+                isRoundEnd = true,
+                roundCorrect = round.count { it.isCorrect == true },
+                roundTotal = round.size,
+            )
+        }
+    }
+
+    /**
+     * Pseudo-unit with the concepts chosen for free practice, in
+     * course order. Null if none of them is in the course.
+     * ---
+     * Pseudo-unidad con los conceptos elegidos para la práctica libre,
+     * en el orden del temario. Null si ninguno está en el temario.
+     */
+    private fun practiceUnit(course: Course): CourseUnit? {
+        val concepts = course.units
+            .sortedBy { it.number }
+            .flatMap { it.concepts }
+            .filter { it.id in practiceIds }
+        if (concepts.isEmpty()) return null
+        return CourseUnit(
+            id = StudySession.PRACTICE_UNIT_ID,
+            number = 0,
+            title = "Práctica libre",
+            canDo = emptyList(),
+            concepts = concepts,
+        )
     }
 
     private fun finish() {
@@ -414,7 +581,9 @@ class LessonViewModel @Inject constructor(
     }
 
     private fun heading(courseUnit: CourseUnit): String =
-        if (courseUnit.id == StudySession.REVIEW_UNIT_ID) {
+        if (courseUnit.id == StudySession.REVIEW_UNIT_ID ||
+            courseUnit.id == StudySession.PRACTICE_UNIT_ID
+        ) {
             courseUnit.title
         } else {
             "Unidad ${courseUnit.number}: ${courseUnit.title}"
@@ -422,5 +591,6 @@ class LessonViewModel @Inject constructor(
 
     private companion object {
         const val PLANNING = "Preparando la clase…"
+        const val PRACTICE_ROUND = 10
     }
 }

@@ -58,6 +58,7 @@ class HistoryViewModel @Inject constructor(
      */
     fun sessionTitle(kind: String, unitId: String): String = when (kind) {
         StudySession.KIND_REVIEW -> "Repaso"
+        StudySession.KIND_PRACTICE -> "Práctica libre"
         StudySession.KIND_TEST -> "Examen · " + unitTitle(unitId)
         StudySession.KIND_PRONUNCIATION ->
             "Pronunciación · " + unitTitle(unitId)
