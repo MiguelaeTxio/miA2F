@@ -28,6 +28,11 @@ data class StudySession(
         const val KIND_PRONUNCIATION = "pronunciation"
         const val KIND_LISTENING = "listening"
 
+        // Comprensión escrita (S4, H09).
+        // ---
+        // Reading comprehension (S4, H09).
+        const val KIND_READING = "reading"
+
         // Práctica libre por tema (S4, H10): no cuenta para el
         // progreso del curso.
         // ---

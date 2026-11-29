@@ -50,6 +50,7 @@ sealed class ListeningState {
         val isCorrecting: Boolean,
         val message: String?,
         val isOffline: Boolean,
+        val readingText: List<String> = emptyList(),
     ) : ListeningState()
 
     data class Finished(
@@ -58,6 +59,7 @@ sealed class ListeningState {
         val total: Int,
         val errors: List<String>,
         val lines: List<DialogueLine>,
+        val isReading: Boolean = false,
     ) : ListeningState()
 }
 
@@ -99,16 +101,22 @@ class ListeningViewModel @Inject constructor(
     private val corrections = mutableMapOf<Int, AnswerCorrection>()
     private var lastAnswer: String? = null
     private var started = false
+    private var isReading = false
 
     /**
-     * Starts once: the voice and the practice.
+     * Starts once: the voice and the practice. With isReading it is a
+     * reading comprehension (S4, H09): the text is shown, not read
+     * aloud, and the voice is not needed.
      * ---
-     * Empieza una sola vez: la voz y la práctica.
+     * Empieza una sola vez: la voz y la práctica. Con isReading es una
+     * comprensión escrita (S4, H09): el texto se muestra, no se lee en
+     * voz alta, y no hace falta la voz.
      */
-    fun start() {
+    fun start(isReading: Boolean = false) {
         if (started) return
         started = true
-        voice.start()
+        this.isReading = isReading
+        if (!isReading) voice.start()
         load()
     }
 
@@ -169,7 +177,7 @@ class ListeningViewModel @Inject constructor(
         viewModelScope.launch {
             when (
                 val result = geminiRepository.correctListeningAnswer(
-                    courseUnit, transcript(), question, text,
+                    courseUnit, transcript(), question, text, isReading,
                 )
             ) {
                 is TeacherResult.Success -> save(exercise, text, result.value)
@@ -215,12 +223,13 @@ class ListeningViewModel @Inject constructor(
                 return@launch
             }
             _state.value = ListeningState.Loading(
-                "Preparando un diálogo de la unidad " +
+                (if (isReading) "Preparando un texto de la unidad " else
+                    "Preparando un diálogo de la unidad ") +
                     "${plan.unit.number}: ${plan.unit.title}…"
             )
             when (
                 val result = geminiRepository.generateListening(
-                    plan.unit, plan.progressSummary,
+                    plan.unit, plan.progressSummary, isReading,
                 )
             ) {
                 is TeacherResult.Success -> begin(plan.unit, result.value)
@@ -244,7 +253,11 @@ class ListeningViewModel @Inject constructor(
             StudySession(
                 unitId = courseUnit.id,
                 startedAt = System.currentTimeMillis(),
-                kind = StudySession.KIND_LISTENING,
+                kind = if (isReading) {
+                    StudySession.KIND_READING
+                } else {
+                    StudySession.KIND_LISTENING
+                },
             )
         )
         unit = courseUnit
@@ -252,8 +265,12 @@ class ListeningViewModel @Inject constructor(
         // El historial muestra el prompt: pregunta y transcripción.
         // ---
         // The history shows the prompt: question and transcript.
-        val dialogue = generated.lines.joinToString("\n") {
-            "- **${speakerName(it.speaker)}:** ${it.text}"
+        val dialogue = if (isReading) {
+            generated.lines.joinToString(" ") { it.text }
+        } else {
+            generated.lines.joinToString("\n") {
+                "- **${speakerName(it.speaker)}:** ${it.text}"
+            }
         }
         val rows = generated.questions.mapIndexed { index, question ->
             Exercise(
@@ -261,7 +278,8 @@ class ListeningViewModel @Inject constructor(
                 position = index + 1,
                 conceptId = question.conceptId,
                 prompt = "**Pregunta:** ${question.prompt}\n\n" +
-                    "**Diálogo:**\n\n$dialogue",
+                    (if (isReading) "**Texto:**" else "**Diálogo:**") +
+                    "\n\n$dialogue",
             )
         }
         val ids = exerciseDao.insertAll(rows)
@@ -317,6 +335,7 @@ class ListeningViewModel @Inject constructor(
                         it.description
                 },
                 lines = lines,
+                isReading = isReading,
             )
         }
     }
@@ -337,12 +356,21 @@ class ListeningViewModel @Inject constructor(
             isCorrecting = isCorrecting,
             message = message,
             isOffline = isOffline,
+            readingText = if (isReading) {
+                practice?.lines.orEmpty().map { it.text }
+            } else {
+                emptyList()
+            },
         )
     }
 
     private fun transcript(): String =
-        practice?.lines.orEmpty().joinToString("\n") {
-            "${speakerName(it.speaker)}: ${it.text}"
+        if (isReading) {
+            practice?.lines.orEmpty().joinToString(" ") { it.text }
+        } else {
+            practice?.lines.orEmpty().joinToString("\n") {
+                "${speakerName(it.speaker)}: ${it.text}"
+            }
         }
 
     private fun heading(courseUnit: CourseUnit): String =

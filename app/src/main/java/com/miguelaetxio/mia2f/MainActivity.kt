@@ -96,6 +96,8 @@ private fun AppRoot(
     var showPronunciation by rememberSaveable { mutableStateOf(false) }
     var listeningRun by rememberSaveable { mutableStateOf(0) }
     var showListening by rememberSaveable { mutableStateOf(false) }
+    var readingRun by rememberSaveable { mutableStateOf(0) }
+    var showReading by rememberSaveable { mutableStateOf(false) }
     var showProgress by rememberSaveable { mutableStateOf(false) }
     val name = studentName
     when {
@@ -128,6 +130,11 @@ private fun AppRoot(
             onBack = { showListening = false },
             viewModel = hiltViewModel(key = "listening-$listeningRun"),
         )
+        showReading -> ListeningScreen(
+            onBack = { showReading = false },
+            isReading = true,
+            viewModel = hiltViewModel(key = "reading-$readingRun"),
+        )
         showProgress -> ProgressScreen(
             onBack = { showProgress = false },
             viewModel = hiltViewModel(key = "progress-$progressRun"),
@@ -144,6 +151,10 @@ private fun AppRoot(
             onStartListening = {
                 listeningRun += 1
                 showListening = true
+            },
+            onStartReading = {
+                readingRun += 1
+                showReading = true
             },
             onOpenProgress = {
                 progressRun += 1
@@ -180,6 +191,7 @@ private fun HomeScreen(
     onStartPractice: () -> Unit,
     onStartPronunciation: () -> Unit,
     onStartListening: () -> Unit,
+    onStartReading: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenProgress: () -> Unit,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
@@ -332,6 +344,9 @@ private fun HomeScreen(
         }
         Button(onClick = onStartListening, enabled = course != null) {
             Text("Escuchar un diálogo")
+        }
+        Button(onClick = onStartReading, enabled = course != null) {
+            Text("Leer un texto")
         }
         Button(onClick = onStartTest, enabled = course != null) {
             Text("Examen de unidad")

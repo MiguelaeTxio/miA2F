@@ -26,24 +26,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.speech.VoiceStatus
+import com.miguelaetxio.mia2f.data.study.Grade
 import com.miguelaetxio.mia2f.ui.common.MarkdownText
 import com.miguelaetxio.mia2f.ui.common.VoiceNotice
 
 /**
  * Listening practice: hear the dialogue (text hidden), answer the
  * comprehension questions one by one, and see the transcript at the
- * end.
+ * end. With isReading, reading comprehension: the text is shown
+ * instead of played (S4, H09).
  * ---
  * Práctica de escucha: oír el diálogo (con el texto oculto), contestar
  * las preguntas de comprensión una a una y ver la transcripción al
- * final.
+ * final. Con isReading, comprensión escrita: el texto se muestra en
+ * vez de reproducirse (S4, H09).
  */
 @Composable
 fun ListeningScreen(
     onBack: () -> Unit,
+    isReading: Boolean = false,
     viewModel: ListeningViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(viewModel) { viewModel.start() }
+    LaunchedEffect(viewModel) { viewModel.start(isReading) }
     val state by viewModel.state.collectAsState()
     val voiceStatus by viewModel.voiceStatus.collectAsState()
     val isSpeaking by viewModel.isSpeaking.collectAsState()
@@ -65,24 +69,47 @@ fun ListeningScreen(
             }
             is ListeningState.Working -> {
                 Text(
-                    "Escucha · " + current.unitTitle,
+                    (if (isReading) "Lectura · " else "Escucha · ") +
+                        current.unitTitle,
                     style = MaterialTheme.typography.titleLarge,
                 )
-                VoiceNotice(
-                    status = voiceStatus,
-                    unavailableMessage = "Este móvil no tiene voz en " +
-                        "francés, así que no puede leer el diálogo.",
-                    onRecheck = viewModel::recheckVoice,
-                )
-                Player(
-                    canPlay = voiceStatus == VoiceStatus.READY,
-                    isSpeaking = isSpeaking,
-                    viewModel = viewModel,
-                )
+                if (isReading) {
+                    ReadingText(current.readingText)
+                } else {
+                    VoiceNotice(
+                        status = voiceStatus,
+                        unavailableMessage = "Este móvil no tiene voz " +
+                            "en francés, así que no puede leer el " +
+                            "diálogo.",
+                        onRecheck = viewModel::recheckVoice,
+                    )
+                    Player(
+                        canPlay = voiceStatus == VoiceStatus.READY,
+                        isSpeaking = isSpeaking,
+                        viewModel = viewModel,
+                    )
+                }
                 QuestionContent(current, viewModel)
             }
             is ListeningState.Finished -> FinishedContent(current, onBack)
         }
+    }
+}
+
+/**
+ * The text to read, shown while answering (reading comprehension).
+ * ---
+ * El texto que hay que leer, visible mientras se contesta
+ * (comprensión escrita).
+ */
+@Composable
+private fun ReadingText(sentences: List<String>) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            sentences.joinToString(" "),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(16.dp),
+        )
     }
 }
 
@@ -197,27 +224,44 @@ private fun FinishedContent(
     state: ListeningState.Finished,
     onBack: () -> Unit,
 ) {
-    Text("Escucha terminada", style = MaterialTheme.typography.headlineSmall)
+    Text(
+        if (state.isReading) "Lectura terminada" else "Escucha terminada",
+        style = MaterialTheme.typography.headlineSmall,
+    )
     Text(state.unitTitle, style = MaterialTheme.typography.titleMedium)
-    Text("${state.correct} de ${state.total} respuestas correctas.")
+    val grade = Grade(state.correct, state.total)
+    Text(
+        "Nota: ${grade.text}",
+        style = MaterialTheme.typography.titleMedium,
+        color = if (grade.isPassed) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.error
+        },
+    )
     if (state.errors.isEmpty()) {
         Text("Sin errores en esta práctica.")
     } else {
         Text("Errores:", style = MaterialTheme.typography.titleSmall)
         state.errors.forEach { Text("• $it") }
     }
-    Text("El diálogo:", style = MaterialTheme.typography.titleSmall)
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            state.lines.forEach {
-                Text(
-                    "${ListeningViewModel.speakerName(it.speaker)}: " +
-                        it.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+    if (state.isReading) {
+        Text("El texto:", style = MaterialTheme.typography.titleSmall)
+        ReadingText(state.lines.map { it.text })
+    } else {
+        Text("El diálogo:", style = MaterialTheme.typography.titleSmall)
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                state.lines.forEach {
+                    Text(
+                        "${ListeningViewModel.speakerName(it.speaker)}: " +
+                            it.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
     }

@@ -605,6 +605,7 @@ class GeminiRepository @Inject constructor(
     suspend fun generateListening(
         unit: CourseUnit,
         progressSummary: String,
+        isReading: Boolean = false,
     ): TeacherResult<ListeningPractice> {
         val conceptIds = unit.concepts.map { it.id }
         val prompt = "Unidad ${unit.number}: ${unit.title}\n\n" +
@@ -613,13 +614,35 @@ class GeminiRepository @Inject constructor(
             "Conceptos de la unidad:\n" +
             describeConcepts(unit.concepts) + "\n\n" +
             "Progreso del alumno:\n$progressSummary\n\n" +
-            "Escribe un diálogo en francés entre dos personas (A y B), " +
-            "de $MIN_LINES a $MAX_LINES réplicas cortas, natural y propio " +
-            "de un A2, sobre una situación de la unidad y con su " +
-            "vocabulario y gramática. El alumno lo escuchará sin ver el " +
-            "texto. Después escribe $QUESTION_COUNT preguntas de " +
-            "comprensión en castellano que se respondan con lo que se " +
-            "oye en el diálogo, cada una con el concepto de la lista " +
+            (
+                if (isReading) {
+                    // Comprensión escrita (S4, H09): un texto, no un
+                    // diálogo; cada frase va en una línea con «A».
+                    // ---
+                    // Reading (S4, H09): a text, not a dialogue; each
+                    // sentence goes in a line with "A".
+                    "Escribe un texto escrito en francés propio de un " +
+                        "A2 (un correo, una nota, un anuncio, una " +
+                        "entrada de blog...), sobre una situación de la " +
+                        "unidad y con su vocabulario y gramática, de " +
+                        "$MIN_LINES a $MAX_LINES frases. Pon cada frase " +
+                        "en un elemento de «dialogue» con speaker «A». " +
+                        "El alumno lo leerá en pantalla. Después escribe " +
+                        "$QUESTION_COUNT preguntas de comprensión en " +
+                        "castellano que se respondan con lo que dice el " +
+                        "texto, cada una con el concepto de la lista "
+                } else {
+                    "Escribe un diálogo en francés entre dos personas " +
+                        "(A y B), de $MIN_LINES a $MAX_LINES réplicas " +
+                        "cortas, natural y propio de un A2, sobre una " +
+                        "situación de la unidad y con su vocabulario y " +
+                        "gramática. El alumno lo escuchará sin ver el " +
+                        "texto. Después escribe $QUESTION_COUNT " +
+                        "preguntas de comprensión en castellano que se " +
+                        "respondan con lo que se oye en el diálogo, cada " +
+                        "una con el concepto de la lista "
+                }
+            ) +
             "que pone a prueba, dando prioridad a los que están en " +
             "observación. El alumno responderá en castellano."
         val schema = mapOf(
@@ -709,19 +732,24 @@ class GeminiRepository @Inject constructor(
         transcript: String,
         question: GeneratedExercise,
         answer: String,
+        isReading: Boolean = false,
     ): TeacherResult<AnswerCorrection> {
         val conceptIds = unit.concepts.map { it.id }
+        val source = if (isReading) "el texto" else "el diálogo"
         val prompt = "Conceptos de la unidad:\n" +
             describeConcepts(unit.concepts) +
-            "\n\nDiálogo que escuchó el alumno:\n$transcript\n\n" +
+            (
+                if (isReading) "\n\nTexto que leyó el alumno:\n" else
+                    "\n\nDiálogo que escuchó el alumno:\n"
+            ) + "$transcript\n\n" +
             "Pregunta de comprensión (concepto ${question.conceptId}):\n" +
             "${question.prompt}\n\n" +
             "Respuesta del alumno, en castellano:\n$answer\n\n" +
-            "Juzga solo si el alumno ha entendido lo que se dice en el " +
-            "diálogo, no su ortografía en castellano. En " +
+            "Juzga solo si el alumno ha entendido lo que se dice en " +
+            "$source, no su ortografía en castellano. En " +
             "«correctedAnswer» va la respuesta correcta en castellano. " +
-            "En «explanation», en castellano, explica qué se dice en el " +
-            "diálogo y, si el alumno se ha equivocado, qué parte no " +
+            "En «explanation», en castellano, explica qué se dice en " +
+            "$source y, si el alumno se ha equivocado, qué parte no " +
             "entendió, citando la frase en francés. En «errors», un " +
             "elemento por cada malentendido, con el concepto de la " +
             "lista al que corresponde y una descripción breve en " +
