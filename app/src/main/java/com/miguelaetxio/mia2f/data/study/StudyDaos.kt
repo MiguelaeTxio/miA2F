@@ -32,6 +32,15 @@ interface StudySessionDao {
     @Query("SELECT * FROM study_session WHERE id = :id")
     suspend fun getById(id: Long): StudySession?
 
+    // La última clase sin terminar de un tipo, para retomarla (S4).
+    // ---
+    // The latest unfinished class of a kind, to resume it (S4).
+    @Query(
+        "SELECT * FROM study_session WHERE kind = :kind " +
+            "AND ended_at IS NULL ORDER BY id DESC LIMIT 1"
+    )
+    suspend fun latestUnfinished(kind: String): StudySession?
+
     @Query("SELECT * FROM study_session ORDER BY started_at DESC")
     fun observeAll(): Flow<List<StudySession>>
 
@@ -102,6 +111,12 @@ interface ExerciseDao {
     fun observeBySession(sessionId: Long): Flow<List<Exercise>>
 
     @Query(
+        "SELECT * FROM exercise WHERE session_id = :sessionId " +
+            "ORDER BY position"
+    )
+    suspend fun bySession(sessionId: Long): List<Exercise>
+
+    @Query(
         "SELECT e.concept_id AS conceptId, e.session_id AS sessionId, " +
             "s.unit_id AS unitId, s.kind, e.is_correct AS isCorrect " +
             "FROM exercise e JOIN study_session s ON s.id = e.session_id"
@@ -136,6 +151,12 @@ interface ConceptErrorDao {
 
     @Query("SELECT * FROM concept_error WHERE session_id = :sessionId")
     fun observeBySession(sessionId: Long): Flow<List<ConceptError>>
+
+    @Query(
+        "SELECT * FROM concept_error WHERE session_id = :sessionId " +
+            "ORDER BY id"
+    )
+    suspend fun bySession(sessionId: Long): List<ConceptError>
 
     @Query("SELECT * FROM concept_error ORDER BY id DESC LIMIT :limit")
     suspend fun recent(limit: Int): List<ConceptError>

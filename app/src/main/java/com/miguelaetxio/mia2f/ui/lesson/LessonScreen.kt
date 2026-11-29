@@ -92,6 +92,13 @@ private fun WorkingContent(
             state.conceptTitle,
         style = MaterialTheme.typography.bodySmall,
     )
+    if (state.isResumed) {
+        Text(
+            "Retomas la clase donde la dejaste.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
     MarkdownText(state.prompt)
     OutlinedTextField(
         value = answer,

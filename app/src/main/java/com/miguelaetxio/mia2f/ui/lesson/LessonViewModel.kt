@@ -3,12 +3,15 @@ package com.miguelaetxio.mia2f.ui.lesson
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.backup.ProgressBackupRepository
+import com.miguelaetxio.mia2f.data.course.Course
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.gemini.AnswerCorrection
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
 import com.miguelaetxio.mia2f.data.gemini.GeneratedExercise
 import com.miguelaetxio.mia2f.data.gemini.TeacherResult
+import com.miguelaetxio.mia2f.data.log.AppLog
+import com.miguelaetxio.mia2f.data.log.LogArea
 import com.miguelaetxio.mia2f.data.study.ConceptError
 import com.miguelaetxio.mia2f.data.study.ConceptErrorDao
 import com.miguelaetxio.mia2f.data.study.Exercise
@@ -47,6 +50,7 @@ sealed class LessonState {
         val isCorrecting: Boolean,
         val message: String?,
         val isOffline: Boolean,
+        val isResumed: Boolean = false,
     ) : LessonState()
 
     data class Finished(
@@ -91,6 +95,7 @@ class LessonViewModel @Inject constructor(
     private var lastAnswer: String? = null
     private var started = false
     private var kind = StudySession.KIND_LESSON
+    private var isResumed = false
 
     /**
      * Starts the class once. kind is a StudySession kind: a lesson, a
@@ -131,6 +136,13 @@ class LessonViewModel @Inject constructor(
                 )
                 return@launch
             }
+            // Decisión de Miguel Ángel (S4): si se salió a mitad, la
+            // clase se retoma donde se dejó.
+            // ---
+            // Miguel Ángel's decision (S4): a class left halfway is
+            // resumed where it was left.
+            val pending = studySessionDao.latestUnfinished(kind)
+            if (pending != null && resume(course, pending)) return@launch
             val result: TeacherResult<List<GeneratedExercise>>
             val planned: CourseUnit
             if (kind == StudySession.KIND_REVIEW) {
@@ -204,6 +216,64 @@ class LessonViewModel @Inject constructor(
         exercises = rows.mapIndexed { index, row -> row.copy(id = ids[index]) }
         current = 0
         showCurrent(isCorrecting = false, message = null, isOffline = false)
+    }
+
+    /**
+     * Resumes an unfinished class at its first unanswered exercise
+     * (or closes it if all are answered). False if it is not resumed:
+     * no exercises, or a class or exam of a unit other than the one
+     * the planner would choose now (old abandoned classes).
+     * ---
+     * Retoma una clase sin terminar en su primer ejercicio sin
+     * responder (o la cierra si están todos respondidos). False si no
+     * se retoma: sin ejercicios, o clase o examen de una unidad
+     * distinta de la que elegiría ahora el planificador (clases
+     * antiguas abandonadas).
+     */
+    private suspend fun resume(
+        course: Course,
+        session: StudySession,
+    ): Boolean {
+        val rows = exerciseDao.bySession(session.id)
+        if (rows.isEmpty()) return false
+        val courseUnit = if (kind == StudySession.KIND_REVIEW) {
+            val ids = rows.map { it.conceptId }.toSet()
+            CourseUnit(
+                id = StudySession.REVIEW_UNIT_ID,
+                number = 0,
+                title = "Prueba de repaso",
+                canDo = emptyList(),
+                concepts = course.units
+                    .sortedBy { it.number }
+                    .flatMap { it.concepts }
+                    .filter { it.id in ids },
+            )
+        } else {
+            studyPlanner.plan(course)?.unit
+                ?.takeIf { it.id == session.unitId }
+                ?: return false
+        }
+        unit = courseUnit
+        sessionId = session.id
+        exercises = rows
+        isResumed = true
+        AppLog.log(
+            LogArea.STUDY,
+            "Clase ${session.id} ($kind) retomada: " +
+                "${rows.count { it.isCorrect != null }}/${rows.size} " +
+                "respondidos",
+        )
+        val firstPending = rows.indexOfFirst { it.isCorrect == null }
+        if (firstPending == -1) {
+            current = rows.size - 1
+            finish()
+        } else {
+            current = firstPending
+            showCurrent(
+                isCorrecting = false, message = null, isOffline = false,
+            )
+        }
+        return true
     }
 
     /**
@@ -283,6 +353,7 @@ class LessonViewModel @Inject constructor(
         if (current !in corrections) return
         if (current + 1 < exercises.size) {
             current += 1
+            isResumed = false
             showCurrent(
                 isCorrecting = false, message = null, isOffline = false,
             )
@@ -301,12 +372,17 @@ class LessonViewModel @Inject constructor(
             // The home screen makes the copy as soon as it shows up.
             progressBackupRepository.markPending()
             val titleOf = courseUnit.concepts.associate { it.id to it.title }
+            // Desde Room, para contar también lo hecho antes de
+            // retomar la clase.
+            // ---
+            // From Room, so what was done before resuming also counts.
+            val saved = exerciseDao.bySession(id)
             _state.value = LessonState.Finished(
                 unitTitle = heading(courseUnit),
                 kind = kind,
-                correct = corrections.values.count { it.isCorrect },
-                total = exercises.size,
-                errors = corrections.values.flatMap { it.errors }.map {
+                correct = saved.count { it.isCorrect == true },
+                total = saved.size,
+                errors = conceptErrorDao.bySession(id).map {
                     "${titleOf[it.conceptId] ?: it.conceptId}: " +
                         it.description
                 },
@@ -333,6 +409,7 @@ class LessonViewModel @Inject constructor(
             isCorrecting = isCorrecting,
             message = message,
             isOffline = isOffline,
+            isResumed = isResumed,
         )
     }
 
