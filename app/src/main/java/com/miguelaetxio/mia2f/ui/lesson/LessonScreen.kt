@@ -40,6 +40,7 @@ fun LessonScreen(
     onBack: () -> Unit,
     kind: String,
     practiceConceptIds: List<String> = emptyList(),
+    onStartSkill: (String) -> Unit = {},
     viewModel: LessonViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(viewModel) { viewModel.start(kind, practiceConceptIds) }
@@ -74,7 +75,7 @@ fun LessonScreen(
                     onEnd = viewModel::endPractice,
                 )
             } else {
-                FinishedContent(current, onBack)
+                FinishedContent(current, onBack, onStartSkill)
             }
         }
     }
@@ -176,6 +177,7 @@ private fun WorkingContent(
 private fun FinishedContent(
     state: LessonState.Finished,
     onBack: () -> Unit,
+    onStartSkill: (String) -> Unit,
 ) {
     Text(
         when (state.kind) {
@@ -233,6 +235,29 @@ private fun FinishedContent(
     } else {
         Text("Errores:", style = MaterialTheme.typography.titleSmall)
         state.errors.forEach { Text("• $it") }
+    }
+    state.nextSkill?.let { skill ->
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "Segundo bloque: ${skill.label}",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    skill.averagePercent?.let {
+                        "Es tu destreza más floja ahora mismo (media " +
+                            "del $it % en tus últimas prácticas)."
+                    } ?: "Todavía no la has practicado.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = { onStartSkill(skill.kind) }) {
+                    Text("Seguir con ${skill.label.lowercase()}")
+                }
+            }
+        }
     }
     Button(onClick = onBack) { Text("Volver al inicio") }
 }

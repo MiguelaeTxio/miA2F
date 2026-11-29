@@ -16,6 +16,8 @@ import com.miguelaetxio.mia2f.data.study.ConceptError
 import com.miguelaetxio.mia2f.data.study.ConceptErrorDao
 import com.miguelaetxio.mia2f.data.study.Exercise
 import com.miguelaetxio.mia2f.data.study.ExerciseDao
+import com.miguelaetxio.mia2f.data.study.SkillBlock
+import com.miguelaetxio.mia2f.data.study.SkillPlanner
 import com.miguelaetxio.mia2f.data.study.StudyPlanner
 import com.miguelaetxio.mia2f.data.study.StudySession
 import com.miguelaetxio.mia2f.data.study.StudySessionDao
@@ -73,6 +75,7 @@ sealed class LessonState {
         val isRoundEnd: Boolean = false,
         val roundCorrect: Int = 0,
         val roundTotal: Int = 0,
+        val nextSkill: SkillBlock? = null,
     ) : LessonState()
 }
 
@@ -95,6 +98,7 @@ class LessonViewModel @Inject constructor(
     private val conceptErrorDao: ConceptErrorDao,
     private val progressBackupRepository: ProgressBackupRepository,
     private val writingSlipPolicy: WritingSlipPolicy,
+    private val skillPlanner: SkillPlanner,
 ) : ViewModel() {
 
     private val _state =
@@ -552,6 +556,14 @@ class LessonViewModel @Inject constructor(
                 errors = conceptErrorDao.bySession(id).map {
                     "${titleOf[it.conceptId] ?: it.conceptId}: " +
                         it.description
+                },
+                // Tras la escritura, la destreza más floja (S4, H09).
+                // ---
+                // After writing, the weakest skill (S4, H09).
+                nextSkill = if (kind == StudySession.KIND_LESSON) {
+                    skillPlanner.weakest()
+                } else {
+                    null
                 },
             )
         }

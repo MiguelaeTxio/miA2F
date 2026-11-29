@@ -109,6 +109,23 @@ private fun AppRoot(
             onBack = { showLesson = false },
             kind = lessonKind,
             practiceConceptIds = practiceIds,
+            onStartSkill = { kind ->
+                showLesson = false
+                when (kind) {
+                    StudySession.KIND_LISTENING -> {
+                        listeningRun += 1
+                        showListening = true
+                    }
+                    StudySession.KIND_READING -> {
+                        readingRun += 1
+                        showReading = true
+                    }
+                    StudySession.KIND_PRONUNCIATION -> {
+                        pronunciationRun += 1
+                        showPronunciation = true
+                    }
+                }
+            },
             viewModel = hiltViewModel(key = "lesson-$lessonRun"),
         )
         showPracticePicker -> PracticePickerScreen(

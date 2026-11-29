@@ -57,6 +57,25 @@ interface StudySessionDao {
     )
     fun observeSummaries(): Flow<List<SessionSummary>>
 
+    // Clases terminadas de un tipo, de la más reciente a la más
+    // antigua, con sus aciertos (S4, destreza más floja).
+    // ---
+    // Finished classes of a kind, newest first, with their correct
+    // answers (S4, weakest skill).
+    @Query(
+        "SELECT s.id, s.unit_id AS unitId, s.started_at AS startedAt, " +
+            "s.ended_at AS endedAt, s.kind, " +
+            "(SELECT COUNT(*) FROM exercise e WHERE e.session_id = s.id " +
+            "AND e.is_correct IS NOT NULL) AS answered, " +
+            "(SELECT COUNT(*) FROM exercise e WHERE e.session_id = s.id " +
+            "AND e.is_correct = 1) AS correct, " +
+            "(SELECT COUNT(*) FROM concept_error c " +
+            "WHERE c.session_id = s.id) AS errors " +
+            "FROM study_session s WHERE s.kind = :kind " +
+            "AND s.ended_at IS NOT NULL ORDER BY s.id DESC LIMIT :limit"
+    )
+    suspend fun recentFinished(kind: String, limit: Int): List<SessionSummary>
+
     @Query(
         "SELECT COUNT(*) FROM study_session WHERE kind = 'lesson' " +
             "AND ended_at IS NOT NULL AND id > (SELECT COALESCE(MAX(id), " +
