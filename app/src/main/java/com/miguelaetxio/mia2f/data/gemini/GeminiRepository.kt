@@ -300,7 +300,7 @@ class GeminiRepository @Inject constructor(
                             null
                         }
                     }
-                    val slips = parsed?.slips.orEmpty().mapNotNull {
+                    val reported = parsed?.slips.orEmpty().mapNotNull {
                         val type = SlipType.entries
                             .firstOrNull { t -> t.name == it.type }
                         val description = it.description?.trim()
@@ -309,6 +309,29 @@ class GeminiRepository @Inject constructor(
                         } else {
                             null
                         }
+                    }
+                    // Un despiste siempre cambia el texto: si la
+                    // corrección es idéntica a la respuesta, los
+                    // despistes que diga Gemini son inventados (S4).
+                    // ---
+                    // A slip always changes the text: if the correction
+                    // equals the answer, any slip Gemini reports is
+                    // made up (S4).
+                    val slips = if (corrected == answer.trim()) {
+                        if (reported.isNotEmpty()) {
+                            AppLog.log(
+                                LogArea.GEMINI,
+                                "corrección de ejercicio: despistes " +
+                                    "descartados (corrección idéntica a " +
+                                    "la respuesta) — " +
+                                    reported.joinToString {
+                                        it.type.name + ": " + it.description
+                                    },
+                            )
+                        }
+                        emptyList()
+                    } else {
+                        reported
                     }
                     TeacherResult.Success(
                         AnswerCorrection(
