@@ -48,17 +48,17 @@ class HistoryViewModel @Inject constructor(
             ?.let { "Unidad ${it.number}: ${it.title}" } ?: unitId
 
     /**
-     * Heading of a class: "Repaso" for a review; "Test · ",
+     * Heading of a class: "Repaso" for a review; "Examen · ",
      * "Pronunciación · " or "Escucha · " plus the unit; the unit for a
      * lesson.
      * ---
      * Título de una clase: «Repaso» para una prueba de repaso;
-     * «Test · », «Pronunciación · » o «Escucha · » y la unidad; la
+     * «Examen · », «Pronunciación · » o «Escucha · » y la unidad; la
      * unidad para una clase.
      */
     fun sessionTitle(kind: String, unitId: String): String = when (kind) {
         StudySession.KIND_REVIEW -> "Repaso"
-        StudySession.KIND_TEST -> "Test · " + unitTitle(unitId)
+        StudySession.KIND_TEST -> "Examen · " + unitTitle(unitId)
         StudySession.KIND_PRONUNCIATION ->
             "Pronunciación · " + unitTitle(unitId)
         StudySession.KIND_LISTENING -> "Escucha · " + unitTitle(unitId)

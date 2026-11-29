@@ -138,8 +138,9 @@ class GeminiRepository @Inject constructor(
         concepts = unit.concepts,
         prompt = "Unidad ${unit.number}: ${unit.title}\n\n" +
             "Conceptos de la unidad:\n" + describeConcepts(unit.concepts) +
-            "\n\nPrepara un test para comprobar si el alumno ya domina " +
-            "esta unidad y puede saltarla. $PER_CONCEPT_RULES",
+            "\n\nPrepara el examen final de esta unidad, para comprobar " +
+            "si el alumno la domina y puede pasar a la siguiente. " +
+            PER_CONCEPT_RULES,
     )
 
     /**

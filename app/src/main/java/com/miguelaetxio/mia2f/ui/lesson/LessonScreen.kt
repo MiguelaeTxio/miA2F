@@ -83,7 +83,7 @@ private fun WorkingContent(
     // The answer is cleared when the exercise changes.
     var answer by rememberSaveable(state.number) { mutableStateOf("") }
     Text(
-        (if (kind == StudySession.KIND_TEST) "Test · " else "") +
+        (if (kind == StudySession.KIND_TEST) "Examen · " else "") +
             state.unitTitle,
         style = MaterialTheme.typography.titleLarge,
     )
@@ -162,14 +162,22 @@ private fun FinishedContent(
 ) {
     Text(
         when (state.kind) {
-            StudySession.KIND_TEST -> "Test terminado"
+            StudySession.KIND_TEST -> "Examen terminado"
             StudySession.KIND_REVIEW -> "Repaso terminado"
             else -> "Clase terminada"
         },
         style = MaterialTheme.typography.headlineSmall,
     )
     Text(state.unitTitle, style = MaterialTheme.typography.titleMedium)
-    val grade = Grade(state.correct, state.total)
+    val grade = Grade(
+        state.correct,
+        state.total,
+        if (state.kind == StudySession.KIND_TEST) {
+            Grade.EXAM_PASS_PERCENT
+        } else {
+            Grade.CLASS_PASS_PERCENT
+        },
+    )
     Text(
         "Nota: ${grade.text}",
         style = MaterialTheme.typography.titleMedium,
@@ -182,17 +190,18 @@ private fun FinishedContent(
     Text(
         when {
             state.kind == StudySession.KIND_TEST && grade.isPassed ->
-                "Test aprobado: la unidad cuenta como superada y la " +
+                "Examen aprobado: la unidad queda superada y la " +
                     "siguiente clase pasa a la unidad siguiente."
             state.kind == StudySession.KIND_TEST ->
-                "Test suspendido: hace falta un 60 % de aciertos. Las " +
-                    "próximas clases siguen en esta unidad."
+                "Examen no superado: para pasar de unidad hace falta " +
+                    "un 80 %. Las próximas clases siguen en esta unidad " +
+                    "e insisten en lo que has fallado."
             state.kind == StudySession.KIND_REVIEW ->
                 "Los conceptos fallados se volverán a repasar."
             grade.isPassed ->
                 "Clase aprobada. Cuando hayas practicado todos los " +
                     "conceptos de la unidad con la última clase " +
-                    "aprobada, se pasa a la unidad siguiente."
+                    "aprobada, te tocará el examen de la unidad."
             else ->
                 "Clase suspendida: hace falta un 60 % de aciertos. La " +
                     "siguiente clase sigue en esta unidad."

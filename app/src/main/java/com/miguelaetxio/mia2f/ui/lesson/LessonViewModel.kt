@@ -94,12 +94,12 @@ class LessonViewModel @Inject constructor(
 
     /**
      * Starts the class once. kind is a StudySession kind: a lesson, a
-     * unit test (one exercise per concept, passed with 60 % right,
+     * unit exam (one exercise per concept, passed with 80 % right,
      * see Grade) or a review (one exercise per concept to review).
      * ---
      * Empieza la clase una sola vez. kind es un tipo de StudySession:
-     * una clase, un test de unidad (un ejercicio por concepto,
-     * aprobado con un 60 % de aciertos, ver Grade) o una prueba de
+     * una clase, un examen de unidad (un ejercicio por concepto,
+     * aprobado con un 80 % de aciertos, ver Grade) o una prueba de
      * repaso (un ejercicio por concepto que repasar).
      */
     fun start(kind: String) {
@@ -154,7 +154,7 @@ class LessonViewModel @Inject constructor(
                 planned = plan.unit
                 val isTest = kind == StudySession.KIND_TEST
                 _state.value = LessonState.Loading(
-                    (if (isTest) "Preparando el test de la unidad " else
+                    (if (isTest) "Preparando el examen de la unidad " else
                         "Preparando los ejercicios de la unidad ") +
                         "${planned.number}: ${planned.title}…"
                 )

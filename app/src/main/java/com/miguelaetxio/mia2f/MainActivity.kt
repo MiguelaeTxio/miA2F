@@ -172,6 +172,7 @@ private fun HomeScreen(
     backupViewModel: BackupViewModel = hiltViewModel(),
 ) {
     val isReviewDue by homeViewModel.isReviewDue.collectAsState()
+    val examReadyUnit by homeViewModel.examReadyUnit.collectAsState()
     val keySuffix by settingsViewModel.keySuffix.collectAsState()
     val course by courseViewModel.course.collectAsState()
     val courseNotice by courseViewModel.refreshNotice.collectAsState()
@@ -277,6 +278,33 @@ private fun HomeScreen(
                 }
             }
         }
+        examReadyUnit?.let { unit ->
+            // Destacado, pero sin bloquear «Empezar clase».
+            // ---
+            // Highlighted, without blocking "Start class".
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.primaryContainer,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        "Has practicado toda la Unidad ${unit.number} y " +
+                            "aprobado la última clase. Para pasar a la " +
+                            "siguiente toca el examen de la unidad: " +
+                            "hace falta un 80 %.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button(onClick = onStartTest) {
+                        Text("Hacer el examen de la unidad")
+                    }
+                }
+            }
+        }
         Button(onClick = onStartLesson, enabled = course != null) {
             Text("Empezar clase")
         }
@@ -287,7 +315,7 @@ private fun HomeScreen(
             Text("Escuchar un diálogo")
         }
         Button(onClick = onStartTest, enabled = course != null) {
-            Text("Hacer test para saltar unidad")
+            Text("Examen de unidad")
         }
         Button(onClick = onOpenProgress, enabled = course != null) {
             Text("Mi progreso")

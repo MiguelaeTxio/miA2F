@@ -16,11 +16,17 @@ enum class GradeLevel(val label: String, val minPercent: Int) {
 }
 
 /**
- * Grade of a class, test or review: correct exercises out of total.
+ * Grade of a class, exam or review: correct exercises out of total.
+ * passPercent is 60 for classes and 80 for the unit exam (S4).
  * ---
- * Nota de una clase, test o repaso: ejercicios bien sobre el total.
+ * Nota de una clase, examen o repaso: ejercicios bien sobre el total.
+ * passPercent es 60 en las clases y 80 en el examen de unidad (S4).
  */
-data class Grade(val correct: Int, val total: Int) {
+data class Grade(
+    val correct: Int,
+    val total: Int,
+    val passPercent: Int = CLASS_PASS_PERCENT,
+) {
 
     val percent: Int = if (total == 0) 0 else correct * 100 / total
 
@@ -32,7 +38,8 @@ data class Grade(val correct: Int, val total: Int) {
             level == GradeLevel.FAIL
     }
 
-    val isPassed: Boolean = level != GradeLevel.FAIL
+    val isPassed: Boolean =
+        total > 0 && correct * 100 >= passPercent * total
 
     /**
      * Text shown to the student, e.g. «4 de 5 (80 %) · Notable».
@@ -43,6 +50,16 @@ data class Grade(val correct: Int, val total: Int) {
 
     companion object {
 
+        // Aprobado de una clase (S4).
+        // ---
+        // Pass mark of a class (S4).
+        const val CLASS_PASS_PERCENT = 60
+
+        // Aprobado del examen de unidad, para pasar de unidad (S4).
+        // ---
+        // Pass mark of the unit exam, to move to the next unit (S4).
+        const val EXAM_PASS_PERCENT = 80
+
         /**
          * Grade of the given exercise results (null = not answered,
          * counts as wrong).
@@ -50,7 +67,10 @@ data class Grade(val correct: Int, val total: Int) {
          * Nota de los resultados dados (null = sin responder, cuenta
          * como mal).
          */
-        fun of(results: List<Boolean?>): Grade =
-            Grade(results.count { it == true }, results.size)
+        fun of(
+            results: List<Boolean?>,
+            passPercent: Int = CLASS_PASS_PERCENT,
+        ): Grade = Grade(results.count { it == true }, results.size,
+            passPercent)
     }
 }
