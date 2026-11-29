@@ -96,39 +96,20 @@ concepto y cuentan en «Mi progreso» como cualquier otro error.
 
 ---
 
+## COMPLETADAS EN S3 (2026-11-26)
+
+Puntos 1-6 de la hoja de ruta (detalle y commits en el registro de
+sesiones): 9 conceptos de fonética en `miCursos` (temario v2, con el
+*Précis de phonétique* de Inspire 2 como fuente), documentación
+comprobada, voz francesa, grabación, frases y evaluación con Gemini
+(audio en línea) y pantalla «Practicar pronunciación». Falta la
+verificación en el móvil.
+
+---
+
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
 
-1. **Conceptos de fonética del temario.** Contrastar con los
-   descriptores de control fonológico del A2 del MCER (y con el resto
-   de fuentes ya citadas en `course.json`) qué sonidos y rasgos de
-   pronunciación corresponden al nivel. Proponer a Miguel Ángel los
-   conceptos de fonética que faltan, con su unidad, y **solo con su
-   visto bueno** añadirlos a `miCursos` (validar con
-   `tools/validate_course.py` y subir `version` en `index.json` y en
-   `course.json`).
-2. **Documentación oficial vigente (§4.5):** `TextToSpeech` (idioma
-   `fr-FR`, `LANG_MISSING_DATA`/`LANG_NOT_SUPPORTED`, acción para
-   instalar voces, velocidad de habla); `MediaRecorder` con salida AAC
-   y permiso `RECORD_AUDIO`; parte de audio en línea de
-   `generateContent` v1beta (nombre exacto de los campos y tipo MIME
-   de AAC).
-3. **Voz francesa.** Clase única que arranca `TextToSpeech`, comprueba
-   el francés, reproduce a velocidad normal y lenta, y se libera al
-   salir. Si falta la voz, aviso con botón que lleva a instalarla.
-4. **Grabación.** Permiso de micrófono con explicación previa; grabar
-   hasta 15 segundos en un archivo temporal; botón para parar; borrar
-   el archivo en cuanto se envía.
-5. **Gemini.** En `GeminiRepository`: proponer 5 frases modelo de la
-   unidad (esquema con el concepto de cada una) y evaluar una
-   grabación contra su frase (esquema: lo que se oye, si es correcta,
-   comentario en castellano y errores por concepto de la unidad). El
-   prompt de evaluación pide basarse solo en el audio y decir si no se
-   oye bien en vez de suponer.
-6. **Pantalla «Practicar pronunciación».** Botón en el inicio. Por
-   frase: escucharla (normal o lenta), grabar, enviar, ver el
-   comentario y pasar a la siguiente. Cada evaluación se guarda en Room
-   al llegar, como en las clases. Historial con «Pronunciación».
-7. **Verificación en el móvil de Miguel Ángel.** Voz francesa
+1. **Verificación en el móvil de Miguel Ángel.** Voz francesa
    disponible; permiso de micrófono; una frase bien dicha y otra
    pronunciada mal a propósito, comprobando que el comentario se
    refiere a lo que de verdad se dijo; errores visibles en el

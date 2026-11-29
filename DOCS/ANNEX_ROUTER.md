@@ -36,6 +36,7 @@ Este archivo es ahora:
 | H05 | Copia y restauración del progreso en Drive | `DOCS/ANNEX_H05.md` |
 | H06 | Pronunciación | `DOCS/ANNEX_H06.md` |
 | H07 | Escucha | `DOCS/ANNEX_H07.md` |
+| H08 | Resolución de problemas y retoques en uso real | `DOCS/ANNEX_H08.md` |
 
 ---
 

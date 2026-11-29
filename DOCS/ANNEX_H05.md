@@ -118,43 +118,22 @@ nunca, `MASTER_DOCUMENT.md` §2.5), pronunciación (H06) y escucha
 
 ---
 
+## COMPLETADAS EN S3 (2026-11-26)
+
+Puntos 1-6 de la hoja de ruta (detalle y commits en el registro de
+sesiones): Google Cloud configurado con Miguel Ángel (Testing, como
+MiMoo, tras comprobar que publicar exige web y política de
+privacidad), documentación comprobada, formato de copia y
+restauración, capa de Drive, copia automática y manual con protección
+frente a sobrescribir la copia de otro móvil, y restauración. Desde el
+2026-11-27 la copia va en formato 2 (incluye los despistes de
+escritura, H03). Falta la verificación en los dos móviles.
+
+---
+
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
 
-1. **Google Cloud, guiado paso a paso con Miguel Ángel** en el proyecto
-   `mia2f-515910`: habilitar la Google Drive API; en Google Auth
-   Platform, Audience en modo Testing con su cuenta y la de su esposa
-   como test users, y el scope `drive.file` en Data Access; crear el
-   cliente OAuth **Android** (paquete y SHA-1 de
-   `SESSION_VARIABLES.md`) y el cliente **Web application**. Anotar en
-   `SESSION_VARIABLES.md` los nombres de los clientes (los valores no
-   hacen falta en el repositorio).
-2. **Documentación oficial vigente (§4.5)**, antes de escribir código:
-   `AuthorizationClient` y última versión estable de
-   `play-services-auth`; Drive v3 `files.create` y `files.update` con
-   subida `multipart` y descarga `alt=media`; y qué pasa con la
-   autorización en modo Testing pasados unos días (si Google vuelve a
-   pedir el permiso, la copia automática tiene que pedirlo de forma
-   legible, nunca fallar en silencio).
-3. **Formato de copia.** `ProgressBackup` (versión de formato, fecha,
-   nombre del alumno, versión de `study.db`, y las filas de las tres
-   tablas con sus `id`). Exportar desde Room y restaurar en una
-   transacción que vacía las tablas y las rellena; una copia con
-   versión de formato o de base de datos más nueva que la app se
-   rechaza con un mensaje claro.
-4. **Capa de Drive.** `DriveAuthorizationHelper` y `DriveApiService`
-   siguiendo MiMoo, y `ProgressBackupRepository`: buscar
-   `mia2f_progreso.json` creado por la app; crearlo si no existe o
-   sobrescribirlo si existe; descargar el último para restaurar.
-5. **Copia automática y manual.** Al terminar una clase, test o
-   repaso, copia en segundo plano sin bloquear al alumno. Si falta el
-   permiso o no hay conexión, se queda pendiente y el inicio lo dice
-   en una línea. En Ajustes: cuenta usada, fecha de la última copia
-   buena y botón «Copiar ahora».
-6. **Restaurar.** En Ajustes, «Restaurar desde Drive» con
-   confirmación (fecha de la copia, número de clases que trae). En el
-   primer arranque, tras poner el nombre, ofrecer restaurar si hay
-   copia en la cuenta elegida.
-7. **Verificación en los dos móviles.** Copia hecha sola tras una
+1. **Verificación en los dos móviles.** Copia hecha sola tras una
    clase; borrar los datos de la app (o reinstalarla), restaurar y
    comprobar que «Mi progreso» y el historial son idénticos a los de
    antes. En el de su esposa, comprobar que solo elige cuenta y acepta

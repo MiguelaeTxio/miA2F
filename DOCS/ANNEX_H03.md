@@ -130,68 +130,38 @@ decidió probarlo todo al final.
 
 ---
 
+## COMPLETADAS EN S3 (2026-11-27)
+
+- **Corrección menos estricta** (`f29dbde`), petición de Miguel Ángel
+  tras usar la app: un punto o un guion que faltaban hacían fallar el
+  ejercicio y el test. `correctAnswer` (clases, tests y repasos) lleva
+  `MINOR_SLIPS_RULE`: los despistes de escritura no son errores.
+- **Reincidencia** (`ff526c1`), segunda petición: un despiste es falta
+  leve y, a la tercera vez del mismo tipo, grave. Gemini los devuelve
+  en `slips` con su tipo (`SlipType`: puntuación, guiones, mayúsculas,
+  espacios, comillas y apóstrofos, letras por despiste);
+  `WritingSlipPolicy` decide en la app contando los avisos del mismo
+  tipo en las últimas 20 respuestas escritas (`REPEAT_WINDOW`, decisión
+  del modelo): 1.º y 2.º, «Detalle de escritura (aviso N de 3)»; 3.º en
+  adelante, «Falta grave por reincidencia», error del concepto del
+  ejercicio y ejercicio mal. Las tildes y la gramática cuentan siempre.
+  Room v3 con la tabla `writing_slip` (migración 2→3, SQL igual al que
+  genera Room); copia de Drive en formato 2 con `writingSlips`.
+
+---
+
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
 
-1. **Verificación previa (§4.5) y método.** Comprobar en la
-   documentación oficial de la Gemini Developer API: salida
-   estructurada (`generationConfig` con `responseMimeType`
-   `application/json` y el esquema de respuesta vigente), formato de
-   `contents` para varios turnos, y que `gemini-3.5-flash` sigue
-   siendo un identificador válido. Enlazar `MiguelaeTxio/FrancaisA2`
-   (`add_repo`, lectura) y leer su método de enseñanza y corrección.
-   Anotar en este anexo, en «Contexto técnico», lo comprobado y la
-   URL de cada fuente.
-2. **Registro local con Room.** Añadir Room (versiones verificadas,
-   procesador por KSP) y una base de datos con tres tablas:
-   `study_session` (id, unidad, inicio, fin), `exercise` (sesión,
-   concepto, enunciado, respuesta del alumno, corrección, correcta
-   sí/no, orden) y `concept_error` (sesión, ejercicio, concepto,
-   descripción breve). Módulo de Hilt para la base de datos y los DAO.
-   Criterio: compila en Actions y la app arranca igual que antes.
-3. **Qué toca trabajar.** `StudyPlanner` (o nombre equivalente) que,
-   a partir del curso guardado y del registro, elige la unidad de la
-   clase (la primera con conceptos aún no practicados; si todas lo
-   están, la de más errores recientes) y construye el **resumen de
-   progreso** que se envía a Gemini: conceptos ya practicados y
-   errores de las últimas sesiones con su concepto.
-4. **Gemini profesora.** En `GeminiRepository`, dos operaciones con
-   salida JSON estructurada:
-   - **Generar ejercicios:** recibe los conceptos de la unidad
-     (identificador, título, explicación, ejemplos) y el resumen de
-     progreso, y devuelve una lista corta de ejercicios escritos
-     (enunciado en castellano, concepto que trabaja).
-   - **Corregir una respuesta:** recibe el ejercicio, la respuesta y
-     los conceptos permitidos, y devuelve: correcta sí/no, frase
-     corregida, explicación en castellano y lista de errores con su
-     concepto.
-   Prompts con el método de `FrancaisA2` (punto 1). El modelo sigue
-   definido en un único punto. Toda respuesta que no cumpla el
-   esquema se trata como error legible, nunca como cierre en falso.
-5. **Pantalla «Clase».** Botón «Empezar clase» en el inicio
-   (desactivado sin temario guardado). La pantalla muestra la unidad,
-   un ejercicio cada vez con su campo de respuesta, la corrección con
-   `MarkdownText` y «Siguiente»; al terminar, un resumen de la clase.
-   Cada ejercicio corregido se guarda al momento en Room (si se cierra
-   la app a mitad, lo hecho no se pierde). Sin conexión: aviso legible
-   como el del inicio, sin texto técnico.
-6. **Historial de clases.** Pantalla accesible desde el inicio con la
-   lista de clases (fecha, unidad, ejercicios hechos, errores) y el
-   detalle de cada una.
-7. **Test para saltar unidad** (añadido en S2, acordado con Miguel
-   Ángel). Botón «Hacer test para saltar unidad» en el inicio. El test
-   es sobre la unidad que toca ahora, con un ejercicio por cada
-   concepto de la unidad, corregido por Gemini igual que en una clase
-   y guardado en el historial marcado como «Test». Se aprueba solo con
-   **todos los ejercicios bien**: la unidad cuenta como superada y la
-   siguiente clase pasa a la unidad siguiente. Si falla alguno, los
-   conceptos acertados cuentan como trabajados y las siguientes clases
-   se centran en los fallados.
-8. **Verificación en el móvil de Miguel Ángel.** Una clase completa
-   real; comprobar que las correcciones están en castellano, que no
-   callan errores, que los errores salen con su concepto, y que tras
-   cerrar y abrir la app la clase sigue en el historial. Además, un
-   test aprobado (la siguiente clase cambia de unidad) y uno con algún
-   fallo (la siguiente clase sigue en la unidad).
+1. **Verificación en el móvil de Miguel Ángel.** Una clase completa
+   real: correcciones en castellano, sin callar errores, cada error con
+   su concepto, y la clase en el historial tras cerrar y abrir la app.
+   Un test aprobado (la siguiente clase cambia de unidad) y uno con
+   algún fallo (sigue en la unidad). Despistes: una respuesta sin punto
+   final sale como «Detalle de escritura (aviso N de 3)» y la cuenta
+   como correcta; la tercera vez del mismo tipo sale «Falta grave por
+   reincidencia» y la cuenta como error. La actualización a Room v3 no
+   debe cerrar la app (si lo hace, `crash_log.txt` vía «Subir logs a
+   Drive»). Todo fallo, corregirlo con evidencia.
 
 ---
 

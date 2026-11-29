@@ -41,22 +41,47 @@ completa funciona antes de construir ningún ejercicio.
 
 ---
 
+## COMPLETADAS EN S3 (2026-11-26 a 2026-11-29)
+
+- **Android Developer Console** (`16a3619`): el paquete
+  `com.miguelaetxio.mia2f` figura como *Registered* y la huella SHA-256
+  como *Verified*; al ser un paquete nuevo no hace falta
+  `adi-registration.properties`. Pendiente retirado.
+- **Logs de diagnóstico y subida a Drive** (`14ee0b2`), pedidos por
+  Miguel Ángel antes de las pruebas en el móvil, como en MiMoo
+  (`com-actions-relay` §7). `data/log/AppLog`: un archivo por área en
+  `filesDir/logs` (`crash_log`, `app_debug`, `gemini_debug`,
+  `study_debug`, `speech_debug`, `drive_debug`), con fecha y hora por
+  línea, recorte a las últimas 400 líneas por encima de 200 KB y
+  captura de excepciones no capturadas. Se registra cada llamada a
+  Gemini (operación, duración, tamaños, código HTTP, cuerpo del error o
+  comienzo de una respuesta ilegible; la clave va en cabecera y nunca
+  se registra), Drive, el plan de cada clase y repaso, el temario, la
+  voz y la grabación. Ajustes → «Logs de diagnóstico» → «Subir logs a
+  Drive»: carpeta «miA2F - Intercambio Claude», cada archivo
+  sobrescrito en su sitio, `mia2f_logs_manifest.txt` el último.
+  Comprobado que el conector de Drive del modelo es la cuenta de
+  Miguel Ángel (ve las carpetas de intercambio de MiMoo y miBT); los
+  logs del móvil de Silvia irían a su propio Drive.
+- **Enlace para Silvia** entregado a Miguel Ángel (punto 8 en marcha).
+
+---
+
 ## HOJA DE RUTA
 
-1. Esqueleto Gradle (wrapper, catálogo de versiones, módulo `app`),
-   `MainActivity` Compose mínima y `.gitignore`.
-2. Workflow `build-and-deploy.yml`: compilación, anotaciones de error,
-   `manifest.json` y Release en `miA2FReleases`.
-3. Actualización in-app (patrón de `AppUpdateRepository` de MiMoo,
-   apuntando a `miA2FReleases`).
-4. Primer arranque: perfil de alumno (nombre).
-5. Ajustes: introducir la clave de la API de Gemini y guardarla cifrada.
-6. Botón «Probar conexión» que envía una frase en francés a Gemini y
-   muestra la corrección devuelta.
-7. Pasar la clave al segundo dispositivo por código QR: el móvil que
-   ya la tiene la muestra en Ajustes y el otro la escanea en el primer
-   arranque, sin tener que entrar en AI Studio.
-8. Verificación real en los dos dispositivos.
+1. **Verificación en el móvil de Silvia** (punto 8 del plan original):
+   instalar desde
+   `https://github.com/MiguelaeTxio/miA2FReleases/releases/latest/download/miA2F.apk`,
+   poner su nombre, escanear el QR que muestra el móvil de Miguel Ángel
+   en Ajustes → «Pasar la clave a otro móvil» y comprobar «Probar
+   conexión». Si algo falla, corregirlo con evidencia.
+2. **Primera subida real de logs.** Miguel Ángel pulsa Ajustes → «Subir
+   logs a Drive»; el modelo busca la carpeta «miA2F - Intercambio
+   Claude» con su conector de Drive, lee primero
+   `mia2f_logs_manifest.txt` y comprueba que la hora «Subida:» es
+   posterior a la petición (`com-actions-relay` §7). Si la carpeta no
+   aparece, la app y el conector usan cuentas distintas: resolverlo
+   antes de usar los logs para diagnosticar.
 
 ---
 

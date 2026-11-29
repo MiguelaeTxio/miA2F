@@ -51,48 +51,19 @@ escucha (H07).
 
 ---
 
+## COMPLETADAS EN S3 (2026-11-26)
+
+Puntos 1-4 de la hoja de ruta (detalle y commits en el registro de
+sesiones): estado de cada concepto (`ConceptProgressCalculator`), el
+planificador y Gemini usan ese estado, prueba de repaso cada 3 clases
+y pantalla «Mi progreso». Falta la verificación en el móvil.
+
+---
+
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
 
-1. **Estado de cada concepto.** Clase `ConceptProgressCalculator` (o
-   nombre equivalente) que, a partir de Room, da a cada concepto del
-   curso uno de estos estados:
-   - **Sin trabajar:** nunca acertado.
-   - **Acertado:** acertado al menos una vez y sin ningún error
-     registrado.
-   - **En observación:** tiene algún error y, después de la última
-     sesión con error de ese concepto, hay menos de dos sesiones
-     distintas en las que se acertó sin error.
-   - **Superado:** tiene algún error, pero después de la última sesión
-     con error hay al menos dos sesiones distintas en las que se
-     acertó sin error.
-   Además, todos los conceptos de una unidad con un test superado
-   (todos sus ejercicios bien) cuentan como superados desde ese test,
-   salvo que vuelvan a tener un error en una sesión posterior, que los
-   devuelve a «en observación».
-2. **El planificador usa el estado.** `StudyPlanner` elige la primera
-   unidad que tenga conceptos sin trabajar o en observación; si no
-   hay ninguna, la de más errores recientes, como hasta ahora. El
-   resumen de progreso que recibe Gemini pasa a listar los conceptos
-   por estado (en observación, con sus errores recientes; superados;
-   acertados) y la instrucción de ejercicios pide priorizar los que
-   están en observación.
-3. **Prueba de repaso (evaluación continua).** Cada 3 clases
-   terminadas desde el último repaso, el inicio muestra el botón «Hacer
-   prueba de repaso» (destacado, sin bloquear «Empezar clase»). La
-   prueba tiene un ejercicio por cada concepto en observación (hasta
-   8), y si hay menos de 5, completa hasta 5 con conceptos acertados o
-   superados de unidades ya trabajadas. Se guarda como sesión de tipo
-   `review` (valor nuevo de `kind`, sin cambiar el esquema) y cuenta
-   como una sesión más para el criterio del punto 1. Se reutilizan
-   `LessonScreen`/`LessonViewModel` y la operación de Gemini por
-   concepto (esquema con una propiedad obligatoria por concepto, como
-   `generateTest`), generalizada para recibir la lista de conceptos.
-4. **Pantalla «Mi progreso».** Botón en el inicio. Por unidad: número
-   de conceptos en cada estado y la lista de conceptos con su estado;
-   los que están en observación muestran sus errores recientes. Los
-   tests y repasos se distinguen en el historial («Test» / «Repaso»).
-5. **Verificación en el móvil de Miguel Ángel.** Junto con el punto 8
-   de H03: un concepto fallado aparece en observación; tras acertarlo
+1. **Verificación en el móvil de Miguel Ángel.** Junto con la
+   verificación de H03: un concepto fallado aparece en observación; tras acertarlo
    en dos sesiones distintas pasa a superado; tras 3 clases aparece
    la prueba de repaso y su resultado cambia los estados; «Mi
    progreso» refleja todo lo anterior.

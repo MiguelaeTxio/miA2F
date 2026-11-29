@@ -188,6 +188,12 @@ Gemini sobre el audio real.
 Diálogos cortos reproducidos con TTS y preguntas de comprensión
 corregidas por Gemini.
 
+### Hito 08 — Resolución de problemas y retoques en uso real
+(Ver `DOCS/ANNEX_H08.md`)
+Con la app ya en uso diario (Miguel Ángel y Silvia), las incidencias y
+los retoques que salgan al usarla: diagnóstico con los logs subidos a
+Drive y corrección con evidencia.
+
 ---
 
 ## 4. Directrices Técnicas Vinculantes

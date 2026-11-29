@@ -75,27 +75,18 @@ contesta preguntas de comprensión que corrige Gemini con el método de
 
 ---
 
+## COMPLETADAS EN S3 (2026-11-26)
+
+Puntos 1-4 de la hoja de ruta (detalle y commits en el registro de
+sesiones): documentación de voces comprobada, voz de diálogo con dos
+interlocutores, diálogo y preguntas con Gemini y pantalla «Escuchar un
+diálogo». Falta la verificación en el móvil.
+
+---
+
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
 
-1. **Documentación oficial vigente (§4.5):** `TextToSpeech.getVoices()`
-   y `setVoice()` (cómo elegir dos voces `fr-FR` y qué pasa si una
-   necesita red), `setPitch()`, `QUEUE_ADD` y
-   `UtteranceProgressListener` (saber cuándo acaba la última réplica).
-2. **Voz de diálogo.** Ampliar `FrenchVoice`: leer una lista de
-   réplicas con dos voces (o dos tonos), a velocidad normal o lenta;
-   estado «sonando» y botón para parar.
-3. **Gemini.** En `GeminiRepository`: generar el diálogo (réplicas con
-   interlocutor A/B) y 4 preguntas de comprensión en castellano, cada
-   una con su concepto de la unidad; y corregir la respuesta a una
-   pregunta (correcta o no, explicación en castellano y errores por
-   concepto), dándole el diálogo completo.
-4. **Pantalla «Escuchar un diálogo».** Botón en el inicio. Escuchar
-   (normal o despacio, sin límite) sin ver el texto; contestar las
-   preguntas una a una con corrección inmediata; al final,
-   transcripción y resumen. Cada corrección se guarda en Room al
-   llegar, con la transcripción en el `prompt`. Historial con
-   «Escucha · unidad».
-5. **Verificación en el móvil de Miguel Ángel.** Dos voces (o tonos)
+1. **Verificación en el móvil de Miguel Ángel.** Dos voces (o tonos)
    distinguibles; velocidad lenta; una respuesta bien y otra mal a
    propósito; transcripción al final; historial y «Mi progreso».
 
@@ -110,6 +101,3 @@ contesta preguntas de comprensión que corrige Gemini con el método de
 | S3 | 2026-11-26 | Punto 2 hecho (`2eb4a86`): `FrenchVoice.speakDialogue` (dos voces francesas instaladas y sin red, o tono 0.75 para el segundo interlocutor si solo hay una; `QUEUE_ADD`), `isSpeaking` y `stop()`. |
 | S3 | 2026-11-26 | Punto 3 hecho (`bf645e2`): `GeminiRepository.generateListening` (diálogo A/B de 6 a 10 réplicas y 4 preguntas en castellano con concepto) y `correctListeningAnswer` (juzga solo la comprensión, con el diálogo completo; respuesta esperada, explicación citando el francés, errores por concepto). |
 | S3 | 2026-11-26 | Punto 4 hecho a falta de verificar (`86f0843`): `ui/listening/` con botón en el inicio; reproducción normal/lenta/parar sin texto; preguntas con corrección inmediata; transcripción al final; prompt con pregunta + transcripción para el historial («Escucha · unidad»); sesión `listening`; copia en Drive pendiente al terminar. `VoiceNotice` pasa a `ui/common/`. Inicio con desplazamiento vertical. |
-| S3 | 2026-11-26 | **Desvío pedido por Miguel Ángel antes de las pruebas en el móvil:** logs de diagnóstico y subida a Drive, como en MiMoo (`com-actions-relay` §7). `data/log/AppLog` (un archivo por área en `filesDir/logs`: `crash_log`, `app_debug`, `gemini_debug`, `study_debug`, `speech_debug`, `drive_debug`; recorte a las últimas 400 líneas por encima de 200 KB; excepciones no capturadas al `crash_log`). Registro en cada llamada a Gemini (operación, duración, tamaños, código HTTP, cuerpo del error o respuesta ilegible, nunca la clave), Drive, planificador, temario, voz y grabación. Ajustes → «Logs de diagnóstico» → «Subir logs a Drive»: carpeta `miA2F - Intercambio Claude`, cada archivo sobrescrito en su sitio y `mia2f_logs_manifest.txt` el último. |
-| S3 | 2026-11-27 | **Cambio pedido por Miguel Ángel tras usar la app:** la corrección era demasiado estricta (un punto o un guion que faltaban bloqueaban el test). `GeminiRepository.correctAnswer` (clases, tests y repasos) añade `MINOR_SLIPS_RULE`: puntuación, guiones, mayúsculas, espacios, comillas/apóstrofos tipográficos y letras cambiadas por despiste que no forman otra palabra ni cambian la gramática no son errores; se mencionan como «Detalle de escritura» en la explicación. Las tildes y la gramática siguen contando. |
-| S3 | 2026-11-27 | **Reincidencia de despistes (Miguel Ángel):** un despiste de escritura es falta leve; a la tercera vez del mismo tipo es grave. Gemini los devuelve en `slips` con su tipo (`SlipType`: puntuación, guiones, mayúsculas, espacios, comillas y apóstrofos, letras por despiste) sin mencionarlos en la explicación; `WritingSlipPolicy` (en la app, no en Gemini) cuenta los avisos del mismo tipo en las últimas 20 respuestas escritas (`REPEAT_WINDOW`, decisión del modelo, ajustable): 1.º y 2.º, «Detalle de escritura (aviso N de 3)»; 3.º en adelante, «Falta grave por reincidencia», error del concepto del ejercicio y ejercicio mal. Room v3 con tabla `writing_slip` (migración 2→3); copia de Drive en formato 2 con `writingSlips` (las copias de formato 1 se siguen restaurando). Aplica a clases, tests y repasos. |
