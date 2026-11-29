@@ -310,28 +310,21 @@ class GeminiRepository @Inject constructor(
                             null
                         }
                     }
-                    // Un despiste siempre cambia el texto: si la
-                    // corrección es idéntica a la respuesta, los
-                    // despistes que diga Gemini son inventados (S4).
+                    // Despistes comprobados contra el texto real (S4).
                     // ---
-                    // A slip always changes the text: if the correction
-                    // equals the answer, any slip Gemini reports is
-                    // made up (S4).
-                    val slips = if (corrected == answer.trim()) {
-                        if (reported.isNotEmpty()) {
-                            AppLog.log(
-                                LogArea.GEMINI,
-                                "corrección de ejercicio: despistes " +
-                                    "descartados (corrección idéntica a " +
-                                    "la respuesta) — " +
-                                    reported.joinToString {
-                                        it.type.name + ": " + it.description
-                                    },
-                            )
-                        }
-                        emptyList()
-                    } else {
-                        reported
+                    // Slips checked against the real text (S4).
+                    val (slips, madeUp) = reported.partition {
+                        SlipCheck.isPossible(it.type, answer.trim(), corrected)
+                    }
+                    if (madeUp.isNotEmpty()) {
+                        AppLog.log(
+                            LogArea.GEMINI,
+                            "corrección de ejercicio: despistes " +
+                                "descartados por no estar en el texto — " +
+                                madeUp.joinToString {
+                                    it.type.name + ": " + it.description
+                                },
+                        )
                     }
                     TeacherResult.Success(
                         AnswerCorrection(
