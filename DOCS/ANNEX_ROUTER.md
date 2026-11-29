@@ -1,38 +1,78 @@
 # MIA2F — ENRUTADOR DE ANEXOS
 
-*Vive en `DOCS/ANNEX_ROUTER.md`. **Único archivo del repositorio con
-potestad para decir qué hito está EN PROGRESO.** Ningún otro archivo
-— `MASTER_DOCUMENT.md`, ningún `ANNEX_H0X.md`, `RESUMPTION_POINT.md` —
-contiene esa información.*
+*Vive en `DOCS/ANNEX_ROUTER.md`. Editar y commitear como cualquier otro
+archivo del proyecto, vía `newflow-android-edit`.*
 
 ---
 
-## PRINCIPIO FUNDAMENTAL
+## 1. Función
 
-Solo existen **dos** estados posibles para un hito: **EN PROGRESO** y
-**PAUSADO**. Nunca «completado».
+**Modelo de trabajo vigente desde 2026-11-29, decisión de Miguel Ángel:
+sesiones por tarea, no por hito.** Ya no hay un hito «EN PROGRESO» ni
+«PAUSADO»: todos los hitos están abiertos y cada sesión trabaja en una
+tarea (y sus tareas relacionadas), que puede caer en uno o varios
+hitos. Varias sesiones pueden estar abiertas a la vez.
 
-Debe haber **siempre exactamente un** hito EN PROGRESO. Todos los
-demás están PAUSADOS. Solo se crea el anexo de un hito cuando se abre
-por primera vez.
+Este archivo es ahora:
+
+1. **El índice de hitos** (tabla de abajo): qué anexo corresponde a
+   cada hito. `DOCS/MASTER_DOCUMENT.md` sigue siendo la descripción de
+   cada hito (§3).
+2. **El puntero a las sesiones abiertas:** son las bitácoras de
+   `DOCS/SESSION/BITACORAS/` (una por sesión, ver su `README.md`). La
+   carpeta es la «bitácora general»: no hay un archivo compartido que
+   editen todas, para que dos sesiones a la vez no choquen en git.
 
 ---
 
-## TABLA DE ESTADO
+## 2. Tabla de Enrutamiento
 
-| Hito | Anexo | Estado |
+| Hito | Título resumido | Anexo |
 |---|---|---|
-| H01 | `DOCS/ANNEX_H01.md` | PAUSADO |
-| H02 | `DOCS/ANNEX_H02.md` | PAUSADO |
-| H03 | `DOCS/ANNEX_H03.md` | PAUSADO |
-| H04 | `DOCS/ANNEX_H04.md` | PAUSADO |
-| H05 | `DOCS/ANNEX_H05.md` | PAUSADO |
-| H06 | `DOCS/ANNEX_H06.md` | PAUSADO |
-| H07 | `DOCS/ANNEX_H07.md` | ← **EN PROGRESO** |
+| H01 | Esqueleto, CI/CD, actualizaciones in-app y conexión con Gemini | `DOCS/ANNEX_H01.md` |
+| H02 | Repositorio de cursos y temario A2 según el MCER | `DOCS/ANNEX_H02.md` |
+| H03 | La profesora: sesiones con ejercicios y corrección | `DOCS/ANNEX_H03.md` |
+| H04 | Evaluación continua y criterio de superación | `DOCS/ANNEX_H04.md` |
+| H05 | Copia y restauración del progreso en Drive | `DOCS/ANNEX_H05.md` |
+| H06 | Pronunciación | `DOCS/ANNEX_H06.md` |
+| H07 | Escucha | `DOCS/ANNEX_H07.md` |
 
 ---
 
-## HISTORIAL DE CAMBIOS DE HITO
+## 3. Protocolo de Enrutamiento (desde 2026-11-29)
+
+1. La sesión arranca con la tarea que Miguel Ángel indica; no se
+   pregunta por dónde empezar.
+2. El modelo clasifica la tarea en su hito (tabla de la sección 2) y lo
+   declara en la bitácora de la sesión y en el PAH.
+3. Cada tarea relacionada que surja va a su propio hito, aunque no sea
+   el de la tarea inicial. Se anota en la tabla de tareas de la
+   bitácora.
+4. Al cerrar, `COMPLETADAS EN S{N}` en el anexo de cada hito tocado
+   (cada sesión escribe solo su entrada; hoja de ruta solo en lo
+   trabajado).
+
+---
+
+## 4. Hito nuevo
+
+Si una tarea no encaja en ningún hito, el modelo crea el hito nuevo sin
+preguntar y sin PCH: hace `git pull` antes (por si otra sesión usó el
+número), crea `DOCS/ANNEX_H{nn}.md`, añade la fila a la tabla de la
+sección 2 y su descripción a `DOCS/MASTER_DOCUMENT.md` §3, y lo anota
+en la bitácora.
+
+---
+
+## 5. Nota sobre H07
+
+H07 (Escucha) fue el último hito marcado EN PROGRESO en el modelo
+anterior. Se mantiene como un hito más del índice, sin marcador
+especial.
+
+---
+
+## 6. Histórico del modelo anterior (hito EN PROGRESO, hasta 2026-11-29)
 
 - **2026-11-26** — Inicialización del proyecto. H01 abierto EN
   PROGRESO.

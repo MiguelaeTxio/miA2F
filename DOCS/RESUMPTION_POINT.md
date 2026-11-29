@@ -1,10 +1,12 @@
 # PUNTO DE REANUDACIÓN — miA2F
 
 **Última sesión cerrada:** S2 (2026-11-26).
-**Hito con la hoja de ruta activa:** ver `DOCS/ANNEX_ROUTER.md`
+**Sesiones abiertas:** las bitácoras de `DOCS/SESSION/BITACORAS/`
 
-> El estado de los hitos vive **exclusivamente** en
-> `DOCS/ANNEX_ROUTER.md`. Este archivo no lo declara ni lo duplica.
+> Desde 2026-11-29 (sesiones por tarea) este archivo **no es el punto de
+> continuidad mientras una sesión está abierta**: lo es su bitácora.
+> Al cerrar la sesión se sigue actualizando como hasta ahora. El
+> índice de hitos vive en `DOCS/ANNEX_ROUTER.md`.
 
 ---
 
