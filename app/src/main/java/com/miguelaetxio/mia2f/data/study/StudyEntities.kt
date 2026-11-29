@@ -102,14 +102,14 @@ data class ConceptError(
 
 /**
  * A writing slip (punctuation, hyphen, capital letter...) found in an
- * answer. type is a SlipType name. isSerious is true when it was the
- * third time (or more) of the same type: then it also counted as an
- * error of the exercise.
+ * answer. type is a SlipType name. isSerious is true only for slips
+ * recorded before S4, when the third time of the same type counted as
+ * an error of the exercise; since S4 slips never count.
  * ---
  * Un despiste de escritura (puntuación, guion, mayúscula...) en una
- * respuesta. type es el nombre de un SlipType. isSerious es true
- * cuando era la tercera vez (o más) del mismo tipo: entonces contó
- * también como error del ejercicio.
+ * respuesta. type es el nombre de un SlipType. isSerious solo es true
+ * en despistes anteriores a S4, cuando la tercera vez del mismo tipo
+ * contaba como error del ejercicio; desde S4 nunca cuentan.
  */
 @Entity(
     tableName = "writing_slip",

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.miguelaetxio.mia2f.data.study.Grade
 import com.miguelaetxio.mia2f.data.study.StudySession
 import com.miguelaetxio.mia2f.ui.common.MarkdownText
 
@@ -168,25 +169,36 @@ private fun FinishedContent(
         style = MaterialTheme.typography.headlineSmall,
     )
     Text(state.unitTitle, style = MaterialTheme.typography.titleMedium)
-    Text("${state.correct} de ${state.total} ejercicios correctos.")
-    if (state.kind == StudySession.KIND_TEST) {
-        val passed = state.correct == state.total
-        Text(
-            if (passed) {
-                "Test superado: la unidad cuenta como superada y la " +
+    val grade = Grade(state.correct, state.total)
+    Text(
+        "Nota: ${grade.text}",
+        style = MaterialTheme.typography.titleMedium,
+        color = if (grade.isPassed) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.error
+        },
+    )
+    Text(
+        when {
+            state.kind == StudySession.KIND_TEST && grade.isPassed ->
+                "Test aprobado: la unidad cuenta como superada y la " +
                     "siguiente clase pasa a la unidad siguiente."
-            } else {
-                "Test no superado: hace falta tenerlo todo bien. Las " +
-                    "próximas clases se centran en los conceptos fallados."
-            },
-            style = MaterialTheme.typography.titleSmall,
-            color = if (passed) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.error
-            },
-        )
-    }
+            state.kind == StudySession.KIND_TEST ->
+                "Test suspendido: hace falta un 60 % de aciertos. Las " +
+                    "próximas clases siguen en esta unidad."
+            state.kind == StudySession.KIND_REVIEW ->
+                "Los conceptos fallados se volverán a repasar."
+            grade.isPassed ->
+                "Clase aprobada. Cuando hayas practicado todos los " +
+                    "conceptos de la unidad con la última clase " +
+                    "aprobada, se pasa a la unidad siguiente."
+            else ->
+                "Clase suspendida: hace falta un 60 % de aciertos. La " +
+                    "siguiente clase sigue en esta unidad."
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
     if (state.errors.isEmpty()) {
         Text("Sin errores en esta clase.")
     } else {

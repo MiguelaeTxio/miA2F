@@ -20,15 +20,15 @@ data class StudyPlan(
 )
 
 /**
- * Chooses the unit of the next class from the state of each concept:
- * the first unit with concepts not worked yet or under watch; if
- * there is none, the unit with most recent errors (ties go to the
- * earliest unit).
+ * Chooses the unit of the next class: the first unit not passed yet
+ * (rule of S4, ConceptProgressCalculator.passedUnits); if all are
+ * passed, the unit with most recent errors (ties go to the earliest
+ * unit).
  * ---
- * Elige la unidad de la siguiente clase según el estado de cada
- * concepto: la primera unidad con conceptos sin trabajar o en
- * observación; si no queda ninguna, la de más errores recientes (a
- * igualdad, la primera).
+ * Elige la unidad de la siguiente clase: la primera unidad aún no
+ * superada (regla de S4, ConceptProgressCalculator.passedUnits); si
+ * están todas superadas, la de más errores recientes (a igualdad, la
+ * primera).
  */
 @Singleton
 class StudyPlanner @Inject constructor(
@@ -40,18 +40,19 @@ class StudyPlanner @Inject constructor(
         val units = course.units.sortedBy { it.number }
         if (units.isEmpty()) return null
         val progress = conceptProgressCalculator.calculate(course)
+        val passed = conceptProgressCalculator.passedUnitIds(course)
         val recentErrors = conceptErrorDao.recent(RECENT_ERRORS_LIMIT)
         val unitOfConcept = units
             .flatMap { unit -> unit.concepts.map { it.id to unit } }
             .toMap()
-        val unit = units.firstOrNull { unit ->
-            unit.concepts.any { progress[it.id]?.status in PENDING }
-        } ?: units.maxBy { unit ->
-            recentErrors.count { unitOfConcept[it.conceptId] == unit }
-        }
+        val unit = units.firstOrNull { it.id !in passed }
+            ?: units.maxBy { unit ->
+                recentErrors.count { unitOfConcept[it.conceptId] == unit }
+            }
         AppLog.log(
             LogArea.STUDY,
-            "Plan: unidad ${unit.number} (${unit.id}); estados del curso " +
+            "Plan: unidad ${unit.number} (${unit.id}); unidades " +
+                "superadas: ${passed.size}; estados del curso " +
                 ConceptStatus.entries.joinToString(", ") { status ->
                     "${status.name}=" +
                         progress.values.count { it.status == status }
@@ -59,7 +60,7 @@ class StudyPlanner @Inject constructor(
         )
         return StudyPlan(
             unit = unit,
-            progressSummary = summarize(course, progress),
+            progressSummary = summarize(course, unit, progress),
         )
     }
 
@@ -105,6 +106,7 @@ class StudyPlanner @Inject constructor(
 
     private fun summarize(
         course: Course,
+        unit: CourseUnit,
         progress: Map<String, ConceptProgress>,
     ): String {
         val concepts = course.units
@@ -122,7 +124,15 @@ class StudyPlanner @Inject constructor(
                         .joinToString(" | ")
             }
             .ifEmpty { "- ninguno" }
-        return "Conceptos en observación (errores aún sin superar), " +
+        val notWorked = unit.concepts
+            .filter {
+                progress[it.id]?.status == ConceptStatus.NOT_WORKED
+            }
+            .joinToString("; ") { "${it.title} (${it.id})" }
+            .ifEmpty { "ninguno" }
+        return "Conceptos de esta unidad aún sin practicar: " +
+            "$notWorked\n" +
+            "Conceptos en observación (errores aún sin superar), " +
             "con sus errores más recientes:\n$watchedLines\n" +
             "Conceptos superados: ${titlesWith(ConceptStatus.PASSED)}\n" +
             "Conceptos acertados sin errores: " +
@@ -133,6 +143,5 @@ class StudyPlanner @Inject constructor(
         const val RECENT_ERRORS_LIMIT = 30
         const val REVIEW_MAX_CONCEPTS = 8
         const val REVIEW_MIN_CONCEPTS = 5
-        val PENDING = setOf(ConceptStatus.NOT_WORKED, ConceptStatus.WATCHED)
     }
 }

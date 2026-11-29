@@ -69,9 +69,9 @@ class GeminiRepository @Inject constructor(
             describeConcepts(unit.concepts) + "\n\n" +
             "Progreso del alumno:\n$progressSummary\n\n" +
             "Propón $EXERCISE_COUNT ejercicios escritos breves para esta " +
-            "clase. Da prioridad a los conceptos de la unidad que están " +
-            "en observación, insistiendo en sus errores recientes; " +
-            "después, a los que el alumno aún no ha trabajado. Cada " +
+            "clase. Da prioridad a los conceptos de la unidad que el " +
+            "alumno aún no ha practicado; después, a los que están en " +
+            "observación, insistiendo en sus errores recientes. Cada " +
             "ejercicio trabaja un solo " +
             "concepto de la lista y su enunciado va en castellano, con " +
             "las frases o palabras en francés que haga falta. El alumno " +
@@ -908,9 +908,12 @@ class GeminiRepository @Inject constructor(
             "Los despistes de escritura NO son errores: puntuación " +
                 "(PUNCTUATION: punto final, comas, signos), guiones " +
                 "(HYPHEN), mayúsculas (CAPITALS), espacios (SPACING), " +
-                "comillas o apóstrofos tipográficos (QUOTES) y una letra " +
-                "cambiada, repetida o comida por despiste cuando no " +
-                "forma otra palabra ni cambia la gramática (LETTER). No " +
+                "comillas o apóstrofos tipográficos (QUOTES) y una " +
+                "palabra mal tecleada que se reconoce sin duda (una " +
+                "letra cambiada, repetida o comida, p. ej. «étudent» " +
+                "por «étudiant») cuando no forma otra palabra, no " +
+                "cambia la gramática y no es justo lo que evalúa el " +
+                "ejercicio (LETTER). No " +
                 "van en «errors» ni hacen falsa «isCorrect»: van en " +
                 "«slips», uno por tipo, con una descripción breve en " +
                 "castellano, y no los menciones en «explanation» porque " +
@@ -955,7 +958,11 @@ class GeminiRepository @Inject constructor(
                 "en castellano y le pones ejercicios en francés. Corriges " +
                 "con honestidad directa, de forma constructiva y nunca " +
                 "condescendiente: no silencias ningún error real para no " +
-                "desanimarle, porque eso no le ayuda. No inventas reglas " +
+                "desanimarle, porque eso no le ayuda. Evalúas como una " +
+                "profesora real de A2: lo que cuenta es lo que el " +
+                "ejercicio pide y que el francés se entienda, no detalles " +
+                "que un profesor real no puntuaría a este nivel. No " +
+                "inventas reglas " +
                 "gramaticales: si dudas de una regla o de un uso, lo dices " +
                 "en vez de afirmarlo. Te ciñes a los conceptos de la " +
                 "unidad que se te dan y respondes solo con el JSON pedido."

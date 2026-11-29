@@ -94,13 +94,13 @@ class LessonViewModel @Inject constructor(
 
     /**
      * Starts the class once. kind is a StudySession kind: a lesson, a
-     * unit test (one exercise per concept, passed only with all of
-     * them right) or a review (one exercise per concept to review).
+     * unit test (one exercise per concept, passed with 60 % right,
+     * see Grade) or a review (one exercise per concept to review).
      * ---
      * Empieza la clase una sola vez. kind es un tipo de StudySession:
      * una clase, un test de unidad (un ejercicio por concepto,
-     * aprobado solo con todos bien) o una prueba de repaso (un
-     * ejercicio por concepto que repasar).
+     * aprobado con un 60 % de aciertos, ver Grade) o una prueba de
+     * repaso (un ejercicio por concepto que repasar).
      */
     fun start(kind: String) {
         if (started) return

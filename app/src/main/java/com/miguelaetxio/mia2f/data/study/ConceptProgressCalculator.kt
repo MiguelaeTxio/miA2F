@@ -39,16 +39,16 @@ data class ConceptProgress(
  * Gives every course concept its state with the FrancaisA2 criterion:
  * an error is only cleared when, after the last class with an error
  * on that concept, the concept was answered correctly without errors
- * in at least two different classes. A unit test with every exercise
- * right clears all the concepts of its unit from then on, unless they
- * have an error in a later class.
+ * in at least two different classes. A passed unit test (S4 grade)
+ * clears the concepts of its unit from then on, except those with an
+ * error in that test or in a later class.
  * ---
  * Da a cada concepto del curso su estado con el criterio de
  * FrancaisA2: un error solo se supera cuando, después de la última
  * clase con error de ese concepto, se acertó sin error en al menos dos
- * clases distintas. Un test de unidad con todos los ejercicios bien da
- * por superados todos los conceptos de su unidad desde entonces, salvo
- * que tengan un error en una clase posterior.
+ * clases distintas. Un test de unidad aprobado (nota de S4) da por
+ * superados los conceptos de su unidad desde entonces, salvo los que
+ * tengan un error en ese test o en una clase posterior.
  */
 @Singleton
 class ConceptProgressCalculator @Inject constructor(
@@ -63,6 +63,14 @@ class ConceptProgressCalculator @Inject constructor(
      */
     suspend fun calculate(course: Course): Map<String, ConceptProgress> =
         compute(course, exerciseDao.outcomes(), conceptErrorDao.all())
+
+    /**
+     * Ids of the units already passed (see passedUnits).
+     * ---
+     * Identificadores de las unidades ya superadas (ver passedUnits).
+     */
+    suspend fun passedUnitIds(course: Course): Set<String> =
+        passedUnits(course, exerciseDao.outcomes())
 
     companion object {
 
@@ -88,7 +96,10 @@ class ConceptProgressCalculator @Inject constructor(
             val lastPassedTestOfUnit = outcomes
                 .filter { it.kind == StudySession.KIND_TEST }
                 .groupBy { it.sessionId }
-                .filterValues { rows -> rows.all { it.isCorrect == true } }
+                .filterValues { rows ->
+                    rows.all { it.isCorrect != null } &&
+                        Grade.of(rows.map { it.isCorrect }).isPassed
+                }
                 .map { (sessionId, rows) -> rows.first().unitId to sessionId }
                 .groupBy({ it.first }, { it.second })
                 .mapValues { (_, ids) -> ids.max() }
@@ -120,6 +131,57 @@ class ConceptProgressCalculator @Inject constructor(
                     )
                 }
             }.toMap()
+        }
+
+        /**
+         * Units passed with Miguel Ángel's S4 rule: its test passed,
+         * or every concept of the unit practised at least once and the
+         * last finished class of the unit passed. Concepts with errors
+         * no longer block moving on; they go to the reviews. A class
+         * counts as finished when all its exercises are answered.
+         * ---
+         * Unidades superadas con la regla de Miguel Ángel de S4: su
+         * test aprobado, o todos los conceptos de la unidad practicados
+         * al menos una vez y la última clase terminada de la unidad
+         * aprobada. Los conceptos con errores ya no impiden avanzar; van
+         * a los repasos. Una clase cuenta como terminada cuando tiene
+         * todos sus ejercicios respondidos.
+         */
+        fun passedUnits(
+            course: Course,
+            outcomes: List<ExerciseOutcome>,
+        ): Set<String> {
+            val practised = outcomes
+                .filter { it.isCorrect != null }
+                .map { it.conceptId }
+                .toSet()
+            val finished = outcomes
+                .filter {
+                    it.kind == StudySession.KIND_LESSON ||
+                        it.kind == StudySession.KIND_TEST
+                }
+                .groupBy { it.sessionId }
+                .filterValues { rows -> rows.all { it.isCorrect != null } }
+            return course.units.filter { unit ->
+                val ofUnit = finished.filterValues {
+                    it.first().unitId == unit.id
+                }
+                fun passed(rows: List<ExerciseOutcome>): Boolean =
+                    Grade.of(rows.map { it.isCorrect }).isPassed
+                val testPassed = ofUnit.values.any {
+                    it.first().kind == StudySession.KIND_TEST && passed(it)
+                }
+                val lastLesson = ofUnit
+                    .filterValues {
+                        it.first().kind == StudySession.KIND_LESSON
+                    }
+                    .maxByOrNull { it.key }
+                    ?.value
+                testPassed || (
+                    unit.concepts.all { it.id in practised } &&
+                        lastLesson != null && passed(lastLesson)
+                    )
+            }.map { it.id }.toSet()
         }
     }
 }

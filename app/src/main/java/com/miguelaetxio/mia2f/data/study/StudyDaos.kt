@@ -40,6 +40,8 @@ interface StudySessionDao {
             "s.ended_at AS endedAt, s.kind, " +
             "(SELECT COUNT(*) FROM exercise e WHERE e.session_id = s.id " +
             "AND e.is_correct IS NOT NULL) AS answered, " +
+            "(SELECT COUNT(*) FROM exercise e WHERE e.session_id = s.id " +
+            "AND e.is_correct = 1) AS correct, " +
             "(SELECT COUNT(*) FROM concept_error c " +
             "WHERE c.session_id = s.id) AS errors " +
             "FROM study_session s ORDER BY s.started_at DESC"
@@ -56,9 +58,11 @@ interface StudySessionDao {
 }
 
 /**
- * One row of the class history: answered exercises and errors.
+ * One row of the class history: answered and correct exercises, and
+ * errors.
  * ---
- * Una fila del historial de clases: ejercicios respondidos y errores.
+ * Una fila del historial de clases: ejercicios respondidos y bien, y
+ * errores.
  */
 data class SessionSummary(
     val id: Long,
@@ -67,6 +71,7 @@ data class SessionSummary(
     val endedAt: Long?,
     val kind: String,
     val answered: Int,
+    val correct: Int,
     val errors: Int,
 )
 
@@ -153,17 +158,4 @@ interface WritingSlipDao {
 
     @Query("DELETE FROM writing_slip")
     suspend fun deleteAll()
-
-    // Avisos previos del mismo tipo en las últimas :window respuestas
-    // corregidas, sin contar la actual.
-    // ---
-    // Earlier slips of the same type in the last :window corrected
-    // answers, not counting the current one.
-    @Query(
-        "SELECT COUNT(*) FROM writing_slip WHERE type = :type " +
-            "AND exercise_id IN (SELECT id FROM exercise " +
-            "WHERE student_answer IS NOT NULL AND id != :exerciseId " +
-            "ORDER BY id DESC LIMIT :window)"
-    )
-    suspend fun countRecent(type: String, exerciseId: Long, window: Int): Int
 }
