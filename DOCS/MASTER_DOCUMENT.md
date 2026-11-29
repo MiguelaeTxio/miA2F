@@ -43,7 +43,7 @@ Además: pronunciación evaluada sobre la **grabación real** de la voz
 del alumno, y escucha con diálogos reproducidos por la voz francesa
 del dispositivo.
 
-**Prioridad de construcción:** ver §3 (H01 → H07).
+**Prioridad de construcción:** ver §3 (H01 → H10).
 
 ---
 
@@ -193,6 +193,18 @@ corregidas por Gemini.
 Con la app ya en uso diario (Miguel Ángel y Silvia), las incidencias y
 los retoques que salgan al usarla: diagnóstico con los logs subidos a
 Drive y corrección con evidencia.
+
+### Hito 09 — Clase completa con las cuatro destrezas
+(Ver `DOCS/ANNEX_H09.md`)
+«Empezar clase» como clase guiada: gramática y escritura siempre, más
+la destreza más floja del alumno; número de ejercicios decidido por la
+profesora; clases que se guardan y se retoman.
+
+### Hito 10 — Práctica libre por tema
+(Ver `DOCS/ANNEX_H10.md`)
+Practicar cualquier concepto del curso, aunque no se haya llegado a
+él, con rondas centradas en los fallos, sin cambiar el progreso del
+curso.
 
 ---
 

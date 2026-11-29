@@ -37,6 +37,8 @@ Este archivo es ahora:
 | H06 | Pronunciación | `DOCS/ANNEX_H06.md` |
 | H07 | Escucha | `DOCS/ANNEX_H07.md` |
 | H08 | Resolución de problemas y retoques en uso real | `DOCS/ANNEX_H08.md` |
+| H09 | Clase completa con las cuatro destrezas | `DOCS/ANNEX_H09.md` |
+| H10 | Práctica libre por tema | `DOCS/ANNEX_H10.md` |
 
 ---
 
