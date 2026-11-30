@@ -3,6 +3,8 @@ package com.miguelaetxio.mia2f.data.gemini
 import com.google.gson.Gson
 import com.miguelaetxio.mia2f.data.course.Concept
 import com.miguelaetxio.mia2f.data.course.CourseUnit
+import com.miguelaetxio.mia2f.data.games.GameKind
+import com.miguelaetxio.mia2f.data.games.GamePair
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.LogArea
 import com.miguelaetxio.mia2f.data.settings.ApiKeyStore
@@ -127,6 +129,96 @@ class GeminiRepository @Inject constructor(
             prompt, concepts.map { it.id }, PRACTICE_ROUND, PRACTICE_ROUND,
             "ronda de práctica",
         )
+    }
+
+    /**
+     * Asks Gemini for the word pairs of a matching game (S4, H11):
+     * between GAME_PAIRS_MIN and GAME_PAIRS_MAX, A2, from the units
+     * already reached (scope). Pairs repeating a left or right text
+     * are dropped, so no text is ever twice on the board. Never
+     * throws.
+     * ---
+     * Pide a Gemini las parejas de un juego de parejas (S4, H11):
+     * entre GAME_PAIRS_MIN y GAME_PAIRS_MAX, A2, de las unidades ya
+     * alcanzadas (scope). Se descartan las parejas que repiten un
+     * texto de la izquierda o de la derecha, para que ningún texto
+     * salga dos veces en el tablero. Nunca lanza.
+     */
+    suspend fun generateGamePairs(
+        kind: GameKind,
+        scope: String,
+    ): TeacherResult<List<GamePair>> {
+        val rule = when (kind) {
+            GameKind.RELATED ->
+                "«left» es un verbo francés en infinitivo y «right» un " +
+                    "sustantivo francés con su artículo, muy ligado a " +
+                    "esa acción (p. ej. «lire» y «un livre»). Cada " +
+                    "sustantivo solo puede encajar con su verbo, nunca " +
+                    "con otro verbo de la lista."
+            GameKind.BILINGUAL ->
+                "«left» es una palabra en castellano y «right» la misma " +
+                    "en francés, con artículo si es un sustantivo. Cada " +
+                    "palabra solo tiene una traducción posible en la " +
+                    "lista."
+            GameKind.PARTICIPLES ->
+                "«left» es un verbo francés irregular en infinitivo y " +
+                    "«right» su participio pasado (p. ej. «prendre» y " +
+                    "«pris»). Usa verbos irregulares frecuentes en A2; " +
+                    "ningún participio se repite."
+        }
+        val prompt = "Vocabulario del alumno (nivel A2), de las " +
+            "unidades a las que ya ha llegado:\n$scope\n\n" +
+            "Prepara entre $GAME_PAIRS_MIN y $GAME_PAIRS_MAX parejas " +
+            "distintas para un juego de emparejar contra el reloj. " +
+            "$rule Textos cortos, sin explicaciones."
+        val schema = mapOf(
+            "type" to "object",
+            "properties" to mapOf(
+                "pairs" to mapOf(
+                    "type" to "array",
+                    "minItems" to GAME_PAIRS_MIN,
+                    "maxItems" to GAME_PAIRS_MAX,
+                    "items" to mapOf(
+                        "type" to "object",
+                        "properties" to mapOf(
+                            "left" to mapOf("type" to "string"),
+                            "right" to mapOf("type" to "string"),
+                        ),
+                        "required" to listOf("left", "right"),
+                    ),
+                ),
+            ),
+            "required" to listOf("pairs"),
+        )
+        val label = "parejas de juego (${kind.name})"
+        return when (
+            val result = call(TEACHER_INSTRUCTION, prompt, schema, label)
+        ) {
+            is TeacherResult.Success -> {
+                val parsed = parse(result.value, PairsJson::class.java)
+                val lefts = mutableSetOf<String>()
+                val rights = mutableSetOf<String>()
+                val pairs = parsed?.pairs.orEmpty().mapNotNull {
+                    val left = it.left?.trim().orEmpty()
+                    val right = it.right?.trim().orEmpty()
+                    val isNew = left.isNotEmpty() && right.isNotEmpty() &&
+                        lefts.add(left.lowercase()) &&
+                        rights.add(right.lowercase())
+                    if (isNew) GamePair(left, right) else null
+                }
+                if (pairs.size < GAME_PAIRS_USABLE) {
+                    unreadable(label, result.value)
+                } else {
+                    AppLog.log(
+                        LogArea.GEMINI,
+                        "$label: ${pairs.size} parejas",
+                    )
+                    TeacherResult.Success(pairs)
+                }
+            }
+            is TeacherResult.Error -> result
+            TeacherResult.Offline -> TeacherResult.Offline
+        }
     }
 
     /**
@@ -951,6 +1043,10 @@ class GeminiRepository @Inject constructor(
 
     private class ExercisesJson(val exercises: List<ExerciseJson>?)
 
+    private class PairsJson(val pairs: List<PairJson>?)
+
+    private class PairJson(val left: String?, val right: String?)
+
     private class ExerciseJson(val conceptId: String?, val prompt: String?)
 
     private class CorrectionJson(
@@ -999,6 +1095,15 @@ class GeminiRepository @Inject constructor(
         // ---
         // Exercises per free-practice round (S4, H10).
         const val PRACTICE_ROUND = 10
+
+        // Parejas por partida (S4, H11): de sobra para las tres tandas
+        // con relleno; por debajo de USABLE no se puede jugar bien.
+        // ---
+        // Pairs per game (S4, H11): plenty for the three rounds with
+        // refills; below USABLE the game cannot be played well.
+        const val GAME_PAIRS_MIN = 40
+        const val GAME_PAIRS_MAX = 60
+        const val GAME_PAIRS_USABLE = 20
         const val SENTENCE_COUNT = 5
 
         // Petición de Miguel Ángel (S3): los despistes de escritura no

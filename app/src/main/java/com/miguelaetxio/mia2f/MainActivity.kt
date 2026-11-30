@@ -37,6 +37,9 @@ import com.miguelaetxio.mia2f.ui.backup.RestoreOffer
 import com.miguelaetxio.mia2f.ui.history.HistoryScreen
 import com.miguelaetxio.mia2f.ui.home.HomeViewModel
 import com.miguelaetxio.mia2f.ui.keytransfer.scanKeyQr
+import com.miguelaetxio.mia2f.data.games.GameKind
+import com.miguelaetxio.mia2f.ui.games.GameScreen
+import com.miguelaetxio.mia2f.ui.games.GamesScreen
 import com.miguelaetxio.mia2f.ui.lesson.LessonScreen
 import com.miguelaetxio.mia2f.ui.practice.PracticePickerScreen
 import com.miguelaetxio.mia2f.ui.listening.ListeningScreen
@@ -87,6 +90,9 @@ private fun AppRoot(
     }
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var showPracticePicker by rememberSaveable { mutableStateOf(false) }
+    var showGames by rememberSaveable { mutableStateOf(false) }
+    var gameKind by rememberSaveable { mutableStateOf<GameKind?>(null) }
+    var gameRun by rememberSaveable { mutableStateOf(0) }
     var practiceIds by rememberSaveable { mutableStateOf(listOf<String>()) }
     // Clave nueva en cada apertura para recalcular el progreso.
     // ---
@@ -127,6 +133,18 @@ private fun AppRoot(
                 }
             },
             viewModel = hiltViewModel(key = "lesson-$lessonRun"),
+        )
+        gameKind != null -> GameScreen(
+            kind = gameKind ?: GameKind.BILINGUAL,
+            onBack = { gameKind = null },
+            viewModel = hiltViewModel(key = "game-$gameRun"),
+        )
+        showGames -> GamesScreen(
+            onBack = { showGames = false },
+            onPlay = { kind ->
+                gameRun += 1
+                gameKind = kind
+            },
         )
         showPracticePicker -> PracticePickerScreen(
             onBack = { showPracticePicker = false },
@@ -193,6 +211,7 @@ private fun AppRoot(
                 showLesson = true
             },
             onStartPractice = { showPracticePicker = true },
+            onOpenGames = { showGames = true },
         )
     }
 }
@@ -206,6 +225,7 @@ private fun HomeScreen(
     onStartTest: () -> Unit,
     onStartReview: () -> Unit,
     onStartPractice: () -> Unit,
+    onOpenGames: () -> Unit,
     onStartPronunciation: () -> Unit,
     onStartListening: () -> Unit,
     onStartReading: () -> Unit,
@@ -355,6 +375,9 @@ private fun HomeScreen(
         }
         Button(onClick = onStartPractice, enabled = course != null) {
             Text("Práctica libre por tema")
+        }
+        Button(onClick = onOpenGames, enabled = course != null) {
+            Text("Juegos")
         }
         Button(onClick = onStartPronunciation, enabled = course != null) {
             Text("Practicar pronunciación")
