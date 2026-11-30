@@ -40,6 +40,7 @@ Este archivo es ahora:
 | H09 | Clase completa con las cuatro destrezas | `DOCS/ANNEX_H09.md` |
 | H10 | Práctica libre por tema | `DOCS/ANNEX_H10.md` |
 | H11 | Juegos de vocabulario | `DOCS/ANNEX_H11.md` |
+| H12 | Sincronización entre dispositivos | `DOCS/ANNEX_H12.md` |
 
 ---
 

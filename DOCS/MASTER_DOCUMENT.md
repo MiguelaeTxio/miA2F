@@ -43,7 +43,7 @@ Además: pronunciación evaluada sobre la **grabación real** de la voz
 del alumno, y escucha con diálogos reproducidos por la voz francesa
 del dispositivo.
 
-**Prioridad de construcción:** ver §3 (H01 → H11).
+**Prioridad de construcción:** ver §3 (H01 → H12).
 
 ---
 
@@ -210,6 +210,11 @@ curso.
 (Ver `DOCS/ANNEX_H11.md`)
 Sección Juegos: emparejar palabras en dos columnas contra el reloj
 (Relacionados, Bilingües, Participios), por tandas, con récords.
+
+### Hito 12 — Sincronización entre dispositivos
+(Ver `DOCS/ANNEX_H12.md`)
+Varios dispositivos con la misma cuenta juntan su progreso en la copia
+de Drive en vez de sustituirse.
 
 ---
 
