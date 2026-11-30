@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.backup.DriveAuthorization
 import com.miguelaetxio.mia2f.data.backup.DriveAuthorizationHelper
-import com.miguelaetxio.mia2f.data.backup.DriveCopy
 import com.miguelaetxio.mia2f.data.backup.DriveOutcome
 import com.miguelaetxio.mia2f.data.backup.ProgressBackupRepository
 import com.miguelaetxio.mia2f.data.study.StudySessionDao
@@ -21,12 +20,18 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Copy to Drive from the UI: automatic retry while something is
- * pending, "Copy now", and the Google permission screen when needed.
+ * Sync with Drive from the UI (S4, H12): automatic every time the home
+ * screen shows up (at most once a minute) if this device already
+ * synced or has something pending, "Sync now", and the Google
+ * permission screen when needed. Syncing joins the progress of all
+ * devices; it never replaces one with another.
  * ---
- * Copia en Drive desde la interfaz: reintento automático mientras
- * haya algo pendiente, «Copiar ahora» y la pantalla de permiso de
- * Google cuando hace falta.
+ * Sincronización con Drive desde la interfaz (S4, H12): automática
+ * cada vez que se muestra el inicio (como mucho una vez por minuto) si
+ * este dispositivo ya sincronizó o tiene algo pendiente, «Sincronizar
+ * ahora», y la pantalla de permiso de Google cuando hace falta.
+ * Sincronizar junta el progreso de todos los dispositivos; nunca
+ * sustituye uno por otro.
  */
 @HiltViewModel
 class BackupViewModel @Inject constructor(
@@ -35,12 +40,17 @@ class BackupViewModel @Inject constructor(
     studySessionDao: StudySessionDao,
 ) : ViewModel() {
 
-    private enum class Action { COPY, FIND }
-
     val lastBackupAt: StateFlow<Long?> = repository.lastBackupAt
     val isPending: StateFlow<Boolean> = repository.isPending
 
     private val _isBusy = MutableStateFlow(false)
+
+    /**
+     * True while syncing: classes must not start (ids are renumbered).
+     * ---
+     * True mientras sincroniza: no deben empezar clases (los id se
+     * renumeran).
+     */
     val isBusy: StateFlow<Boolean> = _isBusy.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
@@ -56,23 +66,12 @@ class BackupViewModel @Inject constructor(
     val consentRequest: StateFlow<IntentSenderRequest?> =
         _consentRequest.asStateFlow()
 
-    private val _hasForeignCopy = MutableStateFlow(false)
-
     /**
-     * True when Drive holds a copy from another phone and the student
-     * must choose between restoring it and replacing it.
+     * True on a device with no classes yet that has not answered the
+     * "already used miA2F on another device?" offer.
      * ---
-     * True cuando Drive tiene una copia de otro móvil y el alumno debe
-     * elegir entre restaurarla y sustituirla.
-     */
-    val hasForeignCopy: StateFlow<Boolean> = _hasForeignCopy.asStateFlow()
-
-    /**
-     * True on a phone with no classes yet that has not answered the
-     * "already used miA2F on another phone?" offer.
-     * ---
-     * True en un móvil sin clases todavía que no ha contestado la
-     * oferta «¿ya usabas miA2F en otro móvil?».
+     * True en un dispositivo sin clases todavía que no ha contestado
+     * la oferta «¿ya usabas miA2F en otro dispositivo?».
      */
     val showRestoreOffer: StateFlow<Boolean> = combine(
         studySessionDao.observeAll(),
@@ -80,43 +79,44 @@ class BackupViewModel @Inject constructor(
     ) { sessions, dismissed -> sessions.isEmpty() && !dismissed }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    private val _foundCopy = MutableStateFlow<DriveCopy?>(null)
-
-    /**
-     * Copy found in Drive, waiting for the student to confirm the
-     * restore.
-     * ---
-     * Copia encontrada en Drive, a la espera de que el alumno confirme
-     * la restauración.
-     */
-    val foundCopy: StateFlow<DriveCopy?> = _foundCopy.asStateFlow()
-
     // Tras rechazar el permiso no se vuelve a lanzar solo.
     // ---
     // After the permission is declined it is not launched again alone.
     private var consentDeclined = false
-    private var lastForce = false
-    private var lastAction = Action.COPY
+    private var lastAutoSyncAt = 0L
 
     /**
-     * Copies if something is pending; called when the home screen
-     * shows up. Never asks again for a permission already declined.
+     * Called when the home screen shows up: syncs if something is
+     * pending, or if this device already synced (then at most once a
+     * minute). Never asks again for a permission already declined.
      * ---
-     * Copia si hay algo pendiente; se llama al mostrarse el inicio.
-     * Nunca vuelve a pedir un permiso ya rechazado.
+     * Se llama al mostrarse el inicio: sincroniza si hay algo
+     * pendiente, o si este dispositivo ya sincronizó (entonces como
+     * mucho una vez por minuto). Nunca vuelve a pedir un permiso ya
+     * rechazado.
      */
-    fun copyIfPending() {
-        if (repository.isPending.value && !consentDeclined) copy(false)
+    fun syncOnHome() {
+        val now = System.currentTimeMillis()
+        val wanted = repository.isPending.value || repository.isLinked.value
+        if (!wanted || consentDeclined) return
+        // Lo pendiente se sube siempre; solo traer cambios va limitado.
+        // ---
+        // Pending changes always go up; only pulling is rate-limited.
+        val isRecent = now - lastAutoSyncAt < AUTO_SYNC_GAP
+        if (!repository.isPending.value && isRecent) return
+        lastAutoSyncAt = now
+        sync()
     }
 
     /**
-     * "Copy now"; force = true replaces a copy from another phone.
+     * "Sync now" (also "Recover my progress" on a new device).
      * ---
-     * «Copiar ahora»; force = true sustituye una copia de otro móvil.
+     * «Sincronizar ahora» (también «Recuperar mi progreso» en un
+     * dispositivo nuevo).
      */
-    fun copyNow(force: Boolean = false) {
+    fun syncNow() {
         consentDeclined = false
-        copy(force)
+        sync()
     }
 
     /**
@@ -129,126 +129,60 @@ class BackupViewModel @Inject constructor(
     }
 
     /**
-     * Result of the permission screen; continues the copy if granted.
+     * Result of the permission screen; continues syncing if granted.
      * ---
-     * Resultado de la pantalla de permiso; sigue con la copia si se
+     * Resultado de la pantalla de permiso; sigue sincronizando si se
      * concedió.
      */
     fun onConsentResult(data: Intent?) {
         when (val auth = authorizationHelper.fromConsentResult(data)) {
-            is DriveAuthorization.Authorized -> when (lastAction) {
-                Action.COPY -> copy(lastForce)
-                Action.FIND -> findCopy()
-            }
+            is DriveAuthorization.Authorized -> sync()
             is DriveAuthorization.NeedsUserConsent,
             is DriveAuthorization.Failed -> {
                 consentDeclined = true
                 _message.value = (auth as? DriveAuthorization.Failed)
                     ?.message ?: "Sin el permiso de Google no se puede " +
-                    "copiar el progreso en Drive."
+                    "sincronizar el progreso con Drive."
             }
         }
     }
 
     /**
-     * The student says this phone starts from scratch.
+     * The student says this device starts from scratch.
      * ---
-     * El alumno dice que este móvil empieza de cero.
+     * El alumno dice que este dispositivo empieza de cero.
      */
     fun dismissRestoreOffer() {
         repository.dismissRestoreOffer()
     }
 
-    /**
-     * Looks for the copy in the Drive of the chosen account; if there
-     * is one, it waits in foundCopy for confirmation.
-     * ---
-     * Busca la copia en el Drive de la cuenta elegida; si la hay,
-     * espera en foundCopy a que se confirme.
-     */
-    fun findCopy() {
+    private fun sync() {
         if (_isBusy.value) return
-        lastAction = Action.FIND
-        consentDeclined = false
         _isBusy.value = true
         viewModelScope.launch {
-            _message.value = when (val result = repository.download()) {
-                is DriveOutcome.Success -> {
-                    _foundCopy.value = result.value
-                    if (result.value == null) {
-                        "No hay ninguna copia de miA2F en el Drive de " +
-                            "esta cuenta."
-                    } else {
-                        null
-                    }
+            _message.value = when (val result = repository.sync()) {
+                is DriveOutcome.Success -> when (
+                    val added = result.value.addedSessions
+                ) {
+                    0 -> "Sincronizado con Drive."
+                    1 -> "Sincronizado: ha llegado 1 clase de tu otro " +
+                        "dispositivo."
+                    else -> "Sincronizado: han llegado $added clases de " +
+                        "tu otro dispositivo."
                 }
                 is DriveOutcome.NeedsConsent -> {
                     _consentRequest.value = result.request
                     null
                 }
                 DriveOutcome.Offline ->
-                    "Sin conexión: hace falta Internet para buscar la copia."
-                DriveOutcome.ForeignCopy -> null
+                    "Sin conexión: se sincronizará cuando vuelva Internet."
                 is DriveOutcome.Failed -> result.message
             }
             _isBusy.value = false
         }
     }
 
-    /**
-     * Replaces the local progress with the copy found.
-     * ---
-     * Sustituye el progreso local por la copia encontrada.
-     */
-    fun confirmRestore() {
-        val copy = _foundCopy.value ?: return
-        _foundCopy.value = null
-        _isBusy.value = true
-        viewModelScope.launch {
-            repository.restore(copy)
-            _hasForeignCopy.value = false
-            val classes = copy.backup.sessions.size
-            _message.value = "Progreso restaurado: " +
-                if (classes == 1) "1 clase." else "$classes clases."
-            _isBusy.value = false
-        }
-    }
-
-    /**
-     * The student does not restore the copy found.
-     * ---
-     * El alumno no restaura la copia encontrada.
-     */
-    fun cancelRestore() {
-        _foundCopy.value = null
-    }
-
-    private fun copy(force: Boolean) {
-        if (_isBusy.value) return
-        lastAction = Action.COPY
-        lastForce = force
-        _isBusy.value = true
-        viewModelScope.launch {
-            _message.value = when (val result = repository.upload(force)) {
-                is DriveOutcome.Success -> {
-                    _hasForeignCopy.value = false
-                    "Copia guardada en Drive."
-                }
-                is DriveOutcome.NeedsConsent -> {
-                    _consentRequest.value = result.request
-                    null
-                }
-                DriveOutcome.Offline ->
-                    "Sin conexión: la copia se hará cuando vuelva Internet."
-                DriveOutcome.ForeignCopy -> {
-                    _hasForeignCopy.value = true
-                    "Tu Drive ya tiene una copia hecha desde otro móvil. " +
-                        "En Ajustes puedes restaurarla o sustituirla por " +
-                        "el progreso de este móvil."
-                }
-                is DriveOutcome.Failed -> result.message
-            }
-            _isBusy.value = false
-        }
+    private companion object {
+        const val AUTO_SYNC_GAP = 60_000L
     }
 }

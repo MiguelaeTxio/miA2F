@@ -69,25 +69,29 @@ class ProgressBackupSerializer @Inject constructor(
     private val gson = Gson()
 
     /**
-     * Current progress as backup JSON.
+     * Current progress as a backup object.
      * ---
-     * El progreso actual como JSON de copia.
+     * El progreso actual como objeto de copia.
      */
-    suspend fun export(): String {
-        val backup = database.withTransaction {
-            ProgressBackup(
-                formatVersion = FORMAT_VERSION,
-                databaseVersion = StudyDatabase.VERSION,
-                exportedAt = System.currentTimeMillis(),
-                studentName = profileRepository.studentName.value,
-                sessions = studySessionDao.all(),
-                exercises = exerciseDao.all(),
-                errors = conceptErrorDao.all(),
-                writingSlips = writingSlipDao.all(),
-            )
-        }
-        return gson.toJson(backup)
+    suspend fun snapshot(): ProgressBackup = database.withTransaction {
+        ProgressBackup(
+            formatVersion = FORMAT_VERSION,
+            databaseVersion = StudyDatabase.VERSION,
+            exportedAt = System.currentTimeMillis(),
+            studentName = profileRepository.studentName.value,
+            sessions = studySessionDao.all(),
+            exercises = exerciseDao.all(),
+            errors = conceptErrorDao.all(),
+            writingSlips = writingSlipDao.all(),
+        )
     }
+
+    /**
+     * A backup as JSON.
+     * ---
+     * Una copia como JSON.
+     */
+    fun toJson(backup: ProgressBackup): String = gson.toJson(backup)
 
     /**
      * Reads and checks a backup JSON. A copy made by a newer app is
@@ -133,9 +137,11 @@ class ProgressBackupSerializer @Inject constructor(
     }
 
     /**
-     * Replaces the local progress with the backup.
+     * Replaces the local progress with the backup (since S4 always a
+     * merged one, see ProgressMerger).
      * ---
-     * Sustituye el progreso local por el de la copia.
+     * Sustituye el progreso local por el de la copia (desde S4 siempre
+     * una combinada, ver ProgressMerger).
      */
     suspend fun restore(backup: ProgressBackup) {
         database.withTransaction {

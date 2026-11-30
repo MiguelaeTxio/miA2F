@@ -240,6 +240,11 @@ private fun HomeScreen(
     val examReadyUnit by homeViewModel.examReadyUnit.collectAsState()
     val keySuffix by settingsViewModel.keySuffix.collectAsState()
     val course by courseViewModel.course.collectAsState()
+    // Mientras sincroniza no se empieza nada: los id se renumeran.
+    // ---
+    // Nothing starts while syncing: ids are renumbered.
+    val isSyncing by backupViewModel.isBusy.collectAsState()
+    val canStart = course != null && !isSyncing
     val courseNotice by courseViewModel.refreshNotice.collectAsState()
     val context = LocalContext.current
     var scanError by rememberSaveable { mutableStateOf<String?>(null) }
@@ -364,31 +369,31 @@ private fun HomeScreen(
                             "hace falta un 80 %.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Button(onClick = onStartTest) {
+                    Button(onClick = onStartTest, enabled = canStart) {
                         Text("Hacer el examen de la unidad")
                     }
                 }
             }
         }
-        Button(onClick = onStartLesson, enabled = course != null) {
+        Button(onClick = onStartLesson, enabled = canStart) {
             Text("Empezar clase")
         }
-        Button(onClick = onStartPractice, enabled = course != null) {
+        Button(onClick = onStartPractice, enabled = canStart) {
             Text("Práctica libre por tema")
         }
-        Button(onClick = onOpenGames, enabled = course != null) {
+        Button(onClick = onOpenGames, enabled = canStart) {
             Text("Juegos")
         }
-        Button(onClick = onStartPronunciation, enabled = course != null) {
+        Button(onClick = onStartPronunciation, enabled = canStart) {
             Text("Practicar pronunciación")
         }
-        Button(onClick = onStartListening, enabled = course != null) {
+        Button(onClick = onStartListening, enabled = canStart) {
             Text("Escuchar un diálogo")
         }
-        Button(onClick = onStartReading, enabled = course != null) {
+        Button(onClick = onStartReading, enabled = canStart) {
             Text("Leer un texto")
         }
-        Button(onClick = onStartTest, enabled = course != null) {
+        Button(onClick = onStartTest, enabled = canStart) {
             Text("Examen de unidad")
         }
         Button(onClick = onOpenProgress, enabled = course != null) {

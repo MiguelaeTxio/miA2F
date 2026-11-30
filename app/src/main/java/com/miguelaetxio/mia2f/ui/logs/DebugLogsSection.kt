@@ -82,7 +82,6 @@ class DebugLogsViewModel @Inject constructor(
                 }
                 DriveOutcome.Offline ->
                     "Sin conexión: no se han podido subir los logs."
-                DriveOutcome.ForeignCopy -> null
                 is DriveOutcome.Failed -> result.message
             }
             _isBusy.value = false

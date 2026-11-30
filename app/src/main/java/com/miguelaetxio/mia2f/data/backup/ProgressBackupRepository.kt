@@ -31,33 +31,28 @@ sealed class DriveOutcome<out T> {
 
     data object Offline : DriveOutcome<Nothing>()
 
-    /**
-     * Drive already holds a copy this phone never restored or wrote:
-     * overwriting it could wipe the progress made on another phone.
-     * ---
-     * Drive ya tiene una copia que este móvil nunca restauró ni
-     * escribió: sobrescribirla podría borrar el progreso de otro móvil.
-     */
-    data object ForeignCopy : DriveOutcome<Nothing>()
-
     data class Failed(val message: String) : DriveOutcome<Nothing>()
 }
 
 /**
- * A copy found in Drive, already read and checked.
+ * Result of a sync: when it ended and how many classes came from the
+ * other device.
  * ---
- * Una copia encontrada en Drive, ya leída y comprobada.
+ * Resultado de una sincronización: cuándo terminó y cuántas clases
+ * llegaron del otro dispositivo.
  */
-data class DriveCopy(val backup: ProgressBackup)
+data class SyncResult(val syncedAt: Long, val addedSessions: Int)
 
 /**
  * The student's single copy in their own Drive, mia2f_progreso.json:
- * created the first time and overwritten afterwards. With drive.file
- * the app only sees the files it created itself.
+ * created the first time and afterwards overwritten with the progress
+ * of all their devices joined (S4, H12). With drive.file the app only
+ * sees the files it created itself.
  * ---
  * La única copia del alumno en su propio Drive, mia2f_progreso.json:
- * se crea la primera vez y después se sobrescribe. Con drive.file la
- * app solo ve los archivos que creó ella.
+ * se crea la primera vez y después se sobrescribe con el progreso de
+ * todos sus dispositivos combinado (S4, H12). Con drive.file la app
+ * solo ve los archivos que creó ella.
  */
 @Singleton
 class ProgressBackupRepository @Inject constructor(
@@ -91,6 +86,18 @@ class ProgressBackupRepository @Inject constructor(
      * True mientras haya progreso sin copiar en Drive.
      */
     val isPending: StateFlow<Boolean> = _isPending.asStateFlow()
+
+    private val _isLinked =
+        MutableStateFlow(prefs.getBoolean(KEY_LINKED, false))
+
+    /**
+     * True once this device has synced with Drive at least once (so it
+     * may sync on its own without asking anything).
+     * ---
+     * True cuando este dispositivo ya ha sincronizado con Drive alguna
+     * vez (así puede sincronizar solo sin preguntar nada).
+     */
+    val isLinked: StateFlow<Boolean> = _isLinked.asStateFlow()
 
     private val _isRestoreOfferDismissed = MutableStateFlow(
         prefs.getBoolean(KEY_LINKED, false) ||
@@ -128,94 +135,64 @@ class ProgressBackupRepository @Inject constructor(
     }
 
     /**
-     * Uploads the current progress, overwriting the previous copy.
-     * Without force, a copy this phone never restored or wrote is not
-     * overwritten (ForeignCopy).
+     * Syncs with the Drive copy (S4, H12): downloads it, joins it with
+     * the local progress (ProgressMerger), replaces the local progress
+     * with the joined one if it brought anything, and uploads the
+     * joined one. Nothing from either device is lost. Call it only
+     * while no class is open: the ids are renumbered.
      * ---
-     * Sube el progreso actual, sobrescribiendo la copia anterior. Sin
-     * force, no se sobrescribe una copia que este móvil nunca restauró
-     * ni escribió (ForeignCopy).
+     * Sincroniza con la copia de Drive (S4, H12): la descarga, la junta
+     * con el progreso local (ProgressMerger), sustituye el local por el
+     * combinado si trajo algo, y sube el combinado. No se pierde nada
+     * de ningún dispositivo. Llamar solo sin ninguna clase abierta: los
+     * id se renumeran.
      */
-    suspend fun upload(force: Boolean = false): DriveOutcome<Long> =
-        withToken { bearer ->
-            val existing = findCopy(bearer)
-            if (existing != null && !force &&
-                !prefs.getBoolean(KEY_LINKED, false)
-            ) {
-                AppLog.log(
-                    LogArea.DRIVE,
-                    "Copia no subida: Drive ya tiene una de otro móvil " +
-                        "(${existing.id}, ${existing.modifiedTime})",
-                )
-                return@withToken DriveOutcome.ForeignCopy
+    suspend fun sync(): DriveOutcome<SyncResult> = withToken { bearer ->
+        val existing = findCopy(bearer)
+        val remote = existing?.let {
+            val json = driveApiService.download(bearer, it.id).string()
+            when (val read = serializer.read(json)) {
+                is BackupReadResult.Valid -> read.backup
+                is BackupReadResult.Invalid ->
+                    return@withToken DriveOutcome.Failed(read.message)
             }
-            val json = serializer.export()
-            val fileId = existing?.id ?: driveApiService.createFile(
-                bearer, DriveFileCreate(name = FILE_NAME, mimeType = JSON),
-            ).id
-            driveUploadApiService.uploadContent(
-                bearer, fileId, json.toRequestBody(JSON.toMediaType()),
-            )
-            val now = System.currentTimeMillis()
-            prefs.edit()
-                .putLong(KEY_LAST_BACKUP_AT, now)
-                .putBoolean(KEY_PENDING, false)
-                .putBoolean(KEY_LINKED, true)
-                .apply()
-            _lastBackupAt.value = now
-            _isPending.value = false
-            _isRestoreOfferDismissed.value = true
-            AppLog.log(
-                LogArea.DRIVE,
-                "Copia subida a $fileId (${json.length} car., " +
-                    "force=$force, existía=${existing != null})",
-            )
-            DriveOutcome.Success(now)
         }
-
-    /**
-     * Downloads and checks the copy; Success(null) if there is none.
-     * ---
-     * Descarga y comprueba la copia; Success(null) si no hay ninguna.
-     */
-    suspend fun download(): DriveOutcome<DriveCopy?> = withToken { bearer ->
-        val file = findCopy(bearer)
-        if (file == null) {
-            AppLog.log(LogArea.DRIVE, "Restaurar: no hay copia en Drive")
-            return@withToken DriveOutcome.Success(null)
+        val local = serializer.snapshot()
+        val merged = ProgressMerger.merge(local, remote)
+        // Comparación sin la hora de exportación, que siempre cambia.
+        // ---
+        // Compared without the export time, which always changes.
+        val isLocalChanged = merged.copy(exportedAt = 0L) !=
+            ProgressMerger.merge(local, null).copy(exportedAt = 0L)
+        if (isLocalChanged) {
+            serializer.restore(merged)
         }
-        val json = driveApiService.download(bearer, file.id).string()
-        AppLog.log(
-            LogArea.DRIVE,
-            "Restaurar: copia ${file.id} (${file.modifiedTime}) " +
-                "descargada, ${json.length} car.",
+        val json = serializer.toJson(merged)
+        val fileId = existing?.id ?: driveApiService.createFile(
+            bearer, DriveFileCreate(name = FILE_NAME, mimeType = JSON),
+        ).id
+        driveUploadApiService.uploadContent(
+            bearer, fileId, json.toRequestBody(JSON.toMediaType()),
         )
-        when (val read = serializer.read(json)) {
-            is BackupReadResult.Valid ->
-                DriveOutcome.Success(DriveCopy(read.backup))
-            is BackupReadResult.Invalid -> DriveOutcome.Failed(read.message)
-        }
-    }
-
-    /**
-     * Replaces the local progress with a copy already downloaded.
-     * ---
-     * Sustituye el progreso local por una copia ya descargada.
-     */
-    suspend fun restore(copy: DriveCopy) {
-        serializer.restore(copy.backup)
-        AppLog.log(
-            LogArea.DRIVE,
-            "Progreso restaurado: ${copy.backup.sessions.size} clases, " +
-                "${copy.backup.exercises.size} ejercicios, " +
-                "${copy.backup.errors.size} errores",
-        )
+        val now = System.currentTimeMillis()
         prefs.edit()
-            .putBoolean(KEY_LINKED, true)
+            .putLong(KEY_LAST_BACKUP_AT, now)
             .putBoolean(KEY_PENDING, false)
+            .putBoolean(KEY_LINKED, true)
             .apply()
+        _lastBackupAt.value = now
         _isPending.value = false
+        _isLinked.value = true
         _isRestoreOfferDismissed.value = true
+        val added = merged.sessions.size - local.sessions.size
+        AppLog.log(
+            LogArea.DRIVE,
+            "Sincronizado con $fileId: local ${local.sessions.size} " +
+                "clases, Drive ${remote?.sessions?.size ?: 0}, " +
+                "combinado ${merged.sessions.size} (+$added aquí), " +
+                "${json.length} car., local cambiado=$isLocalChanged",
+        )
+        DriveOutcome.Success(SyncResult(now, added))
     }
 
     /**
