@@ -43,7 +43,7 @@ Además: pronunciación evaluada sobre la **grabación real** de la voz
 del alumno, y escucha con diálogos reproducidos por la voz francesa
 del dispositivo.
 
-**Prioridad de construcción:** ver §3 (H01 → H10).
+**Prioridad de construcción:** ver §3 (H01 → H11).
 
 ---
 
@@ -205,6 +205,11 @@ profesora; clases que se guardan y se retoman.
 Practicar cualquier concepto del curso, aunque no se haya llegado a
 él, con rondas centradas en los fallos, sin cambiar el progreso del
 curso.
+
+### Hito 11 — Juegos de vocabulario
+(Ver `DOCS/ANNEX_H11.md`)
+Sección Juegos: emparejar palabras en dos columnas contra el reloj
+(Relacionados, Bilingües, Participios), por tandas, con récords.
 
 ---
 

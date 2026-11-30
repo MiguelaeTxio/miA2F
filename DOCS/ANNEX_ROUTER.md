@@ -39,6 +39,7 @@ Este archivo es ahora:
 | H08 | Resolución de problemas y retoques en uso real | `DOCS/ANNEX_H08.md` |
 | H09 | Clase completa con las cuatro destrezas | `DOCS/ANNEX_H09.md` |
 | H10 | Práctica libre por tema | `DOCS/ANNEX_H10.md` |
+| H11 | Juegos de vocabulario | `DOCS/ANNEX_H11.md` |
 
 ---
 
