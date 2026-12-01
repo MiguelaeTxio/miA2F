@@ -33,6 +33,25 @@ data class StudySession(
         // Reading comprehension (S4, H09).
         const val KIND_READING = "reading"
 
+        // Partes del examen de unidad además de la escrita (KIND_TEST):
+        // cada una se aprueba con un 80 % (Miguel Ángel, S4).
+        // ---
+        // Unit exam parts besides the written one (KIND_TEST): each is
+        // passed with 80 % (Miguel Ángel, S4).
+        const val KIND_EXAM_READING = "exam_reading"
+        const val KIND_EXAM_LISTENING = "exam_listening"
+        const val KIND_EXAM_SPEAKING = "exam_speaking"
+
+        // Las cuatro partes del examen, en orden, con su nombre.
+        // ---
+        // The four exam parts, in order, with their names.
+        val EXAM_PARTS = listOf(
+            KIND_TEST to "Escrita",
+            KIND_EXAM_READING to "Comprensión escrita",
+            KIND_EXAM_LISTENING to "Comprensión oral",
+            KIND_EXAM_SPEAKING to "Expresión oral",
+        )
+
         // Práctica libre por tema (S4, H10): no cuenta para el
         // progreso del curso.
         // ---

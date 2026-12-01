@@ -16,6 +16,7 @@ import com.miguelaetxio.mia2f.data.speech.VoiceRecorder
 import com.miguelaetxio.mia2f.data.speech.VoiceStatus
 import com.miguelaetxio.mia2f.data.study.ConceptError
 import com.miguelaetxio.mia2f.data.study.ConceptErrorDao
+import com.miguelaetxio.mia2f.data.study.ConceptProgressCalculator
 import com.miguelaetxio.mia2f.data.study.Exercise
 import com.miguelaetxio.mia2f.data.study.ExerciseDao
 import com.miguelaetxio.mia2f.data.study.StudyPlanner
@@ -67,6 +68,7 @@ sealed class PronunciationState {
         val correct: Int,
         val total: Int,
         val errors: List<String>,
+        val isExam: Boolean = false,
     ) : PronunciationState()
 }
 
@@ -93,6 +95,7 @@ class PronunciationViewModel @Inject constructor(
     private val progressBackupRepository: ProgressBackupRepository,
     private val voice: FrenchVoice,
     private val recorder: VoiceRecorder,
+    private val conceptProgressCalculator: ConceptProgressCalculator,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<PronunciationState>(
@@ -110,15 +113,19 @@ class PronunciationViewModel @Inject constructor(
     private var phase = RecordPhase.IDLE
     private var pending: Recording? = null
     private var started = false
+    private var isExam = false
 
     /**
-     * Starts once: the voice and the sentences.
+     * Starts once: the voice and the sentences. With isExam it is the
+     * speaking part of the unit exam (S4).
      * ---
-     * Empieza una sola vez: la voz y las frases.
+     * Empieza una sola vez: la voz y las frases. Con isExam es la
+     * parte oral del examen de unidad (S4).
      */
-    fun start() {
+    fun start(isExam: Boolean = false) {
         if (started) return
         started = true
+        this.isExam = isExam
         voice.start()
         load()
     }
@@ -273,6 +280,19 @@ class PronunciationViewModel @Inject constructor(
                 )
                 return@launch
             }
+            // Parte del examen: solo con el examen disponible (S4).
+            // ---
+            // Exam part: only while the exam is due (S4).
+            if (isExam && conceptProgressCalculator
+                    .examReadyUnit(course)?.id != plan.unit.id
+            ) {
+                _state.value = PronunciationState.Failed(
+                    "Esta parte del examen solo se puede hacer cuando el " +
+                        "examen de la unidad está disponible.",
+                    isOffline = false,
+                )
+                return@launch
+            }
             _state.value = PronunciationState.Loading(
                 "Preparando las frases de la unidad " +
                     "${plan.unit.number}: ${plan.unit.title}…"
@@ -303,7 +323,11 @@ class PronunciationViewModel @Inject constructor(
             StudySession(
                 unitId = courseUnit.id,
                 startedAt = System.currentTimeMillis(),
-                kind = StudySession.KIND_PRONUNCIATION,
+                kind = if (isExam) {
+                    StudySession.KIND_EXAM_SPEAKING
+                } else {
+                    StudySession.KIND_PRONUNCIATION
+                },
             )
         )
         val rows = sentences.mapIndexed { index, sentence ->
@@ -337,6 +361,7 @@ class PronunciationViewModel @Inject constructor(
                     "${titleOf[it.conceptId] ?: it.conceptId}: " +
                         it.description
                 },
+                isExam = isExam,
             )
         }
     }

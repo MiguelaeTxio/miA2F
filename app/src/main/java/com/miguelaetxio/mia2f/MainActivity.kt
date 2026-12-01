@@ -103,6 +103,7 @@ private fun AppRoot(
     var listeningRun by rememberSaveable { mutableStateOf(0) }
     var showListening by rememberSaveable { mutableStateOf(false) }
     var readingRun by rememberSaveable { mutableStateOf(0) }
+    var isExamPart by rememberSaveable { mutableStateOf(false) }
     var showReading by rememberSaveable { mutableStateOf(false) }
     var showProgress by rememberSaveable { mutableStateOf(false) }
     val name = studentName
@@ -110,7 +111,8 @@ private fun AppRoot(
     // pronunciación.
     // ---
     // Skill block of the class (S4): listening, reading or speaking.
-    fun startSkill(kind: String) {
+    fun startSkill(kind: String, isExam: Boolean = false) {
+        isExamPart = isExam
         when (kind) {
             StudySession.KIND_LISTENING -> {
                 listeningRun += 1
@@ -166,15 +168,18 @@ private fun AppRoot(
         showHistory -> HistoryScreen(onBack = { showHistory = false })
         showPronunciation -> PronunciationScreen(
             onBack = { showPronunciation = false },
+            isExam = isExamPart,
             viewModel = hiltViewModel(key = "pronunciation-$pronunciationRun"),
         )
         showListening -> ListeningScreen(
             onBack = { showListening = false },
+            isExam = isExamPart,
             viewModel = hiltViewModel(key = "listening-$listeningRun"),
         )
         showReading -> ListeningScreen(
             onBack = { showReading = false },
             isReading = true,
+            isExam = isExamPart,
             viewModel = hiltViewModel(key = "reading-$readingRun"),
         )
         showProgress -> ProgressScreen(
@@ -207,11 +212,25 @@ private fun AppRoot(
                 lessonKind = StudySession.KIND_LESSON
                 showLesson = true
             },
-            onStartSkill = ::startSkill,
-            onStartTest = {
-                lessonRun += 1
-                lessonKind = StudySession.KIND_TEST
-                showLesson = true
+            onStartSkill = { startSkill(it) },
+            onStartExamPart = { kind ->
+                if (kind == StudySession.KIND_TEST) {
+                    lessonRun += 1
+                    lessonKind = StudySession.KIND_TEST
+                    showLesson = true
+                } else {
+                    isExamPart = true
+                    startSkill(
+                        when (kind) {
+                            StudySession.KIND_EXAM_READING ->
+                                StudySession.KIND_READING
+                            StudySession.KIND_EXAM_LISTENING ->
+                                StudySession.KIND_LISTENING
+                            else -> StudySession.KIND_PRONUNCIATION
+                        },
+                        isExam = true,
+                    )
+                }
             },
             onStartReview = {
                 lessonRun += 1
@@ -231,7 +250,7 @@ private fun HomeScreen(
     onOpenCourse: () -> Unit,
     onStartLesson: () -> Unit,
     onStartSkill: (String) -> Unit,
-    onStartTest: () -> Unit,
+    onStartExamPart: (String) -> Unit,
     onStartReview: () -> Unit,
     onStartPractice: () -> Unit,
     onOpenGames: () -> Unit,
@@ -246,7 +265,7 @@ private fun HomeScreen(
     backupViewModel: BackupViewModel = hiltViewModel(),
 ) {
     val isReviewDue by homeViewModel.isReviewDue.collectAsState()
-    val examReadyUnit by homeViewModel.examReadyUnit.collectAsState()
+    val examStatus by homeViewModel.examStatus.collectAsState()
     val pendingSkill by homeViewModel.pendingSkill.collectAsState()
     val keySuffix by settingsViewModel.keySuffix.collectAsState()
     val course by courseViewModel.course.collectAsState()
@@ -358,7 +377,7 @@ private fun HomeScreen(
                 }
             }
         }
-        examReadyUnit?.let { unit ->
+        examStatus?.let { exam ->
             // Destacado, pero sin bloquear «Empezar clase».
             // ---
             // Highlighted, without blocking "Start class".
@@ -373,15 +392,33 @@ private fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        "Has practicado toda la Unidad ${unit.number} " +
-                            "en las cuatro destrezas y aprobado la última " +
-                            "clase. Para pasar a la siguiente toca el " +
-                            "examen de la unidad: hace falta un 80 %.",
+                        "Has practicado toda la Unidad " +
+                            "${exam.unit.number} en las cuatro destrezas " +
+                            "y aprobado la última clase. Para pasar a la " +
+                            "siguiente toca el examen de la unidad: " +
+                            "cuatro partes, un 80 % en cada una. Si " +
+                            "suspendes una, repites solo esa.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Button(onClick = onStartTest, enabled = canStart) {
-                        Text("Hacer el examen de la unidad")
+                    StudySession.EXAM_PARTS.forEach { (kind, label) ->
+                        Text(
+                            (if (kind in exam.passedKinds) "✓ " else "○ ") +
+                                label,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
+                    StudySession.EXAM_PARTS
+                        .firstOrNull { (kind, _) ->
+                            kind !in exam.passedKinds
+                        }
+                        ?.let { (kind, label) ->
+                            Button(
+                                onClick = { onStartExamPart(kind) },
+                                enabled = canStart,
+                            ) {
+                                Text("Examen: ${label.lowercase()}")
+                            }
+                        }
                 }
             }
         }

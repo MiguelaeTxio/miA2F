@@ -14,6 +14,7 @@ import com.miguelaetxio.mia2f.data.speech.FrenchVoice
 import com.miguelaetxio.mia2f.data.speech.VoiceStatus
 import com.miguelaetxio.mia2f.data.study.ConceptError
 import com.miguelaetxio.mia2f.data.study.ConceptErrorDao
+import com.miguelaetxio.mia2f.data.study.ConceptProgressCalculator
 import com.miguelaetxio.mia2f.data.study.Exercise
 import com.miguelaetxio.mia2f.data.study.ExerciseDao
 import com.miguelaetxio.mia2f.data.study.StudyPlanner
@@ -60,6 +61,7 @@ sealed class ListeningState {
         val errors: List<String>,
         val lines: List<DialogueLine>,
         val isReading: Boolean = false,
+        val isExam: Boolean = false,
     ) : ListeningState()
 }
 
@@ -84,6 +86,7 @@ class ListeningViewModel @Inject constructor(
     private val conceptErrorDao: ConceptErrorDao,
     private val progressBackupRepository: ProgressBackupRepository,
     private val voice: FrenchVoice,
+    private val conceptProgressCalculator: ConceptProgressCalculator,
 ) : ViewModel() {
 
     private val _state =
@@ -102,6 +105,7 @@ class ListeningViewModel @Inject constructor(
     private var lastAnswer: String? = null
     private var started = false
     private var isReading = false
+    private var isExam = false
 
     /**
      * Starts once: the voice and the practice. With isReading it is a
@@ -112,10 +116,11 @@ class ListeningViewModel @Inject constructor(
      * comprensión escrita (S4, H09): el texto se muestra, no se lee en
      * voz alta, y no hace falta la voz.
      */
-    fun start(isReading: Boolean = false) {
+    fun start(isReading: Boolean = false, isExam: Boolean = false) {
         if (started) return
         started = true
         this.isReading = isReading
+        this.isExam = isExam
         if (!isReading) voice.start()
         load()
     }
@@ -222,6 +227,15 @@ class ListeningViewModel @Inject constructor(
                 )
                 return@launch
             }
+            // Parte del examen: solo con el examen disponible (S4).
+            // ---
+            // Exam part: only while the exam is due (S4).
+            if (isExam && conceptProgressCalculator
+                    .examReadyUnit(course)?.id != plan.unit.id
+            ) {
+                _state.value = ListeningState.Failed(EXAM_LOCKED, false)
+                return@launch
+            }
             _state.value = ListeningState.Loading(
                 (if (isReading) "Preparando un texto de la unidad " else
                     "Preparando un diálogo de la unidad ") +
@@ -253,10 +267,11 @@ class ListeningViewModel @Inject constructor(
             StudySession(
                 unitId = courseUnit.id,
                 startedAt = System.currentTimeMillis(),
-                kind = if (isReading) {
-                    StudySession.KIND_READING
-                } else {
-                    StudySession.KIND_LISTENING
+                kind = when {
+                    isExam && isReading -> StudySession.KIND_EXAM_READING
+                    isExam -> StudySession.KIND_EXAM_LISTENING
+                    isReading -> StudySession.KIND_READING
+                    else -> StudySession.KIND_LISTENING
                 },
             )
         )
@@ -336,6 +351,7 @@ class ListeningViewModel @Inject constructor(
                 },
                 lines = lines,
                 isReading = isReading,
+                isExam = isExam,
             )
         }
     }
@@ -390,5 +406,7 @@ class ListeningViewModel @Inject constructor(
         fun speakerName(speaker: Int): String = if (speaker == 1) "B" else "A"
 
         private const val PLANNING = "Preparando la práctica…"
+        private const val EXAM_LOCKED = "Esta parte del examen solo se " +
+            "puede hacer cuando el examen de la unidad está disponible."
     }
 }

@@ -19,6 +19,13 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 /**
+ * The exam due: its unit and the kinds of the parts already passed.
+ * ---
+ * El examen que toca: su unidad y los tipos de las partes ya aprobadas.
+ */
+data class ExamStatus(val unit: CourseUnit, val passedKinds: Set<String>)
+
+/**
  * Home screen state from the class record.
  * ---
  * Estado del inicio a partir del registro de clases.
@@ -43,18 +50,29 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /**
-     * Unit whose exam is due (80 % to move on, S4), or null. Recomputed
-     * whenever the class record or the course change.
+     * Exam due (four parts, 80 % each, S4) with the parts already
+     * passed, or null. Recomputed whenever the class record or the
+     * course change.
      * ---
-     * Unidad a la que ya le toca el examen (80 % para avanzar, S4), o
-     * null. Se recalcula cuando cambian las clases o el temario.
+     * Examen que ya toca (cuatro partes, 80 % cada una, S4) con las
+     * partes ya aprobadas, o null. Se recalcula cuando cambian las
+     * clases o el temario.
      */
-    val examReadyUnit: StateFlow<CourseUnit?> = combine(
+    val examStatus: StateFlow<ExamStatus?> = combine(
         courseRepository.course,
         studySessionDao.observeSummaries(),
     ) { course, _ -> course }
         .mapLatest { course ->
-            course?.let { conceptProgressCalculator.examReadyUnit(it) }
+            val unit = course?.let {
+                conceptProgressCalculator.examReadyUnit(it)
+            } ?: return@mapLatest null
+            ExamStatus(
+                unit = unit,
+                passedKinds = conceptProgressCalculator.examPartsPassed()
+                    .filter { it.first == unit.id }
+                    .map { it.second }
+                    .toSet(),
+            )
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

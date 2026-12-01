@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.miguelaetxio.mia2f.data.study.Grade
+import com.miguelaetxio.mia2f.ui.listening.ExamPartResult
 import com.miguelaetxio.mia2f.data.speech.VoiceRecorder
 import com.miguelaetxio.mia2f.data.speech.VoiceStatus
 import com.miguelaetxio.mia2f.ui.common.MarkdownText
@@ -47,9 +49,10 @@ import com.miguelaetxio.mia2f.ui.common.VoiceNotice
 @Composable
 fun PronunciationScreen(
     onBack: () -> Unit,
+    isExam: Boolean = false,
     viewModel: PronunciationViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(viewModel) { viewModel.start() }
+    LaunchedEffect(viewModel) { viewModel.start(isExam) }
     val state by viewModel.state.collectAsState()
     val voiceStatus by viewModel.voiceStatus.collectAsState()
     Column(
@@ -59,6 +62,12 @@ fun PronunciationScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextButton(onClick = onBack) { Text("← Volver") }
+        if (isExam) {
+            Text(
+                "Examen · Expresión oral",
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
         VoiceNotice(
             status = voiceStatus,
             unavailableMessage = "Este móvil no tiene voz en francés: " +
@@ -214,11 +223,31 @@ private fun FinishedContent(
     onBack: () -> Unit,
 ) {
     Text(
-        "Práctica terminada",
+        if (state.isExam) "Parte oral terminada" else "Práctica terminada",
         style = MaterialTheme.typography.headlineSmall,
     )
     Text(state.unitTitle, style = MaterialTheme.typography.titleMedium)
-    Text("${state.correct} de ${state.total} frases bien dichas.")
+    val grade = Grade(
+        state.correct,
+        state.total,
+        if (state.isExam) {
+            Grade.EXAM_PASS_PERCENT
+        } else {
+            Grade.CLASS_PASS_PERCENT
+        },
+    )
+    Text(
+        "Nota: ${grade.text}",
+        style = MaterialTheme.typography.titleMedium,
+        color = if (grade.isPassed) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.error
+        },
+    )
+    if (state.isExam) {
+        ExamPartResult(grade.isPassed)
+    }
     if (state.errors.isEmpty()) {
         Text("Sin errores en esta práctica.")
     } else {

@@ -181,7 +181,7 @@ private fun FinishedContent(
 ) {
     Text(
         when (state.kind) {
-            StudySession.KIND_TEST -> "Examen terminado"
+            StudySession.KIND_TEST -> "Parte escrita terminada"
             StudySession.KIND_REVIEW -> "Repaso terminado"
             StudySession.KIND_PRACTICE -> "Práctica terminada"
             else -> "Clase terminada"
@@ -210,12 +210,11 @@ private fun FinishedContent(
     Text(
         when {
             state.kind == StudySession.KIND_TEST && grade.isPassed ->
-                "Examen aprobado: la unidad queda superada y la " +
-                    "siguiente clase pasa a la unidad siguiente."
+                "Parte escrita del examen aprobada. El examen sigue " +
+                    "desde el inicio con la parte que te quede."
             state.kind == StudySession.KIND_TEST ->
-                "Examen no superado: para pasar de unidad hace falta " +
-                    "un 80 %. Las próximas clases siguen en esta unidad " +
-                    "e insisten en lo que has fallado."
+                "Parte escrita no superada: hace falta un 80 %. Puedes " +
+                    "repetir solo esta parte desde el inicio."
             state.kind == StudySession.KIND_REVIEW ->
                 "Los conceptos fallados se volverán a repasar."
             state.kind == StudySession.KIND_PRACTICE ->

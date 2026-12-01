@@ -83,6 +83,14 @@ class ConceptProgressCalculator @Inject constructor(
     suspend fun examReadyUnit(course: Course): CourseUnit? =
         examReadyUnit(course, exerciseDao.outcomes())
 
+    /**
+     * Exam parts already passed (see examPartsPassed).
+     * ---
+     * Partes de examen ya aprobadas (ver examPartsPassed).
+     */
+    suspend fun examPartsPassed(): Set<Pair<String, String>> =
+        examPartsPassed(exerciseDao.outcomes())
+
     companion object {
 
         const val CLEAN_SESSIONS_TO_PASS = 2
@@ -149,34 +157,29 @@ class ConceptProgressCalculator @Inject constructor(
 
         /**
          * Units passed with Miguel Ángel's S4 rule: a unit is passed
-         * with its exam (unit test) finished with 80 %. A unit before
-         * one that already has answered classes also counts as passed:
-         * from S4 on that only happens after its exam, and it keeps
-         * the progress made under the earlier rules. A class or exam
-         * counts as finished when all its exercises are answered.
+         * when each of the four exam parts (written, reading,
+         * listening, speaking) has a finished attempt with 80 %; a
+         * failed part is retaken alone. A unit before one that already
+         * has answered classes also counts as passed: from S4 on that
+         * only happens after its exam, and it keeps the progress made
+         * under the earlier rules. A session counts as finished when
+         * all its exercises are answered.
          * ---
          * Unidades superadas con la regla de Miguel Ángel de S4: una
-         * unidad se supera con su examen (test de unidad) terminado
-         * con un 80 %. Una unidad anterior a otra que ya tiene clases
+         * unidad se supera cuando cada una de las cuatro partes del
+         * examen (escrita, lectura, escucha, pronunciación) tiene un
+         * intento terminado con un 80 %; una parte suspendida se
+         * repite sola. Una unidad anterior a otra que ya tiene clases
          * respondidas también cuenta como superada: desde S4 eso solo
          * ocurre tras su examen, y así se conserva el avance hecho con
-         * las reglas anteriores. Una clase o examen cuenta como
-         * terminado cuando tiene todos sus ejercicios respondidos.
+         * las reglas anteriores. Una sesión cuenta como terminada
+         * cuando tiene todos sus ejercicios respondidos.
          */
         fun passedUnits(
             course: Course,
             outcomes: List<ExerciseOutcome>,
         ): Set<String> {
-            val passed = finished(outcomes, StudySession.KIND_TEST)
-                .filterValues { rows ->
-                    Grade.of(
-                        rows.map { it.isCorrect },
-                        Grade.EXAM_PASS_PERCENT,
-                    ).isPassed
-                }
-                .values
-                .map { it.first().unitId }
-                .toSet()
+            val passedParts = examPartsPassed(outcomes)
             val numberOf = course.units.associate { it.id to it.number }
             val furthestLesson = outcomes
                 .filter {
@@ -186,10 +189,33 @@ class ConceptProgressCalculator @Inject constructor(
                 .mapNotNull { numberOf[it.unitId] }
                 .maxOrNull() ?: 0
             return course.units
-                .filter { it.id in passed || it.number < furthestLesson }
+                .filter { unit ->
+                    StudySession.EXAM_PARTS.all { (kind, _) ->
+                        (unit.id to kind) in passedParts
+                    } || unit.number < furthestLesson
+                }
                 .map { it.id }
                 .toSet()
         }
+
+        /**
+         * Exam parts passed (80 %), as (unit id, kind) pairs.
+         * ---
+         * Partes de examen aprobadas (80 %), como pares (unidad, tipo).
+         */
+        fun examPartsPassed(
+            outcomes: List<ExerciseOutcome>,
+        ): Set<Pair<String, String>> =
+            StudySession.EXAM_PARTS.flatMap { (kind, _) ->
+                finished(outcomes, kind).values
+                    .filter { rows ->
+                        Grade.of(
+                            rows.map { it.isCorrect },
+                            Grade.EXAM_PASS_PERCENT,
+                        ).isPassed
+                    }
+                    .map { it.first().unitId to kind }
+            }.toSet()
 
         /**
          * First unit not passed yet, if its exam is due: every concept

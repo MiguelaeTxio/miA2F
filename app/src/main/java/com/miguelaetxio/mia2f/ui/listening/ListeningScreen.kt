@@ -45,9 +45,10 @@ import com.miguelaetxio.mia2f.ui.common.VoiceNotice
 fun ListeningScreen(
     onBack: () -> Unit,
     isReading: Boolean = false,
+    isExam: Boolean = false,
     viewModel: ListeningViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(viewModel) { viewModel.start(isReading) }
+    LaunchedEffect(viewModel) { viewModel.start(isReading, isExam) }
     val state by viewModel.state.collectAsState()
     val voiceStatus by viewModel.voiceStatus.collectAsState()
     val isSpeaking by viewModel.isSpeaking.collectAsState()
@@ -69,7 +70,8 @@ fun ListeningScreen(
             }
             is ListeningState.Working -> {
                 Text(
-                    (if (isReading) "Lectura · " else "Escucha · ") +
+                    (if (isExam) "Examen · " else "") +
+                        (if (isReading) "Lectura · " else "Escucha · ") +
                         current.unitTitle,
                     style = MaterialTheme.typography.titleLarge,
                 )
@@ -229,7 +231,15 @@ private fun FinishedContent(
         style = MaterialTheme.typography.headlineSmall,
     )
     Text(state.unitTitle, style = MaterialTheme.typography.titleMedium)
-    val grade = Grade(state.correct, state.total)
+    val grade = Grade(
+        state.correct,
+        state.total,
+        if (state.isExam) {
+            Grade.EXAM_PASS_PERCENT
+        } else {
+            Grade.CLASS_PASS_PERCENT
+        },
+    )
     Text(
         "Nota: ${grade.text}",
         style = MaterialTheme.typography.titleMedium,
@@ -239,6 +249,9 @@ private fun FinishedContent(
             MaterialTheme.colorScheme.error
         },
     )
+    if (state.isExam) {
+        ExamPartResult(grade.isPassed)
+    }
     if (state.errors.isEmpty()) {
         Text("Sin errores en esta práctica.")
     } else {
@@ -275,4 +288,23 @@ private fun Notice(message: String, isError: Boolean) {
     } else {
         Text(message, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+/**
+ * Result line of an exam part (80 %, S4).
+ * ---
+ * Línea de resultado de una parte del examen (80 %, S4).
+ */
+@Composable
+fun ExamPartResult(isPassed: Boolean) {
+    Text(
+        if (isPassed) {
+            "Parte del examen aprobada. El examen sigue desde el inicio " +
+                "con la parte que te quede."
+        } else {
+            "Parte del examen no superada: hace falta un 80 %. Puedes " +
+                "repetir solo esta parte desde el inicio."
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
