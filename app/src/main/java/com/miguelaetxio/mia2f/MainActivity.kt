@@ -426,9 +426,6 @@ private fun HomeScreen(
         Button(onClick = onStartReading, enabled = canStart) {
             Text("Leer un texto")
         }
-        Button(onClick = onStartTest, enabled = canStart) {
-            Text("Examen de unidad")
-        }
         Button(onClick = onOpenProgress, enabled = course != null) {
             Text("Mi progreso")
         }

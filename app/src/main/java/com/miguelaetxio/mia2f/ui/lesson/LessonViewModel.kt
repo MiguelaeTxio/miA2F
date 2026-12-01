@@ -16,6 +16,7 @@ import com.miguelaetxio.mia2f.data.study.ConceptError
 import com.miguelaetxio.mia2f.data.study.ConceptErrorDao
 import com.miguelaetxio.mia2f.data.study.Exercise
 import com.miguelaetxio.mia2f.data.study.ExerciseDao
+import com.miguelaetxio.mia2f.data.study.ConceptProgressCalculator
 import com.miguelaetxio.mia2f.data.study.SkillBlock
 import com.miguelaetxio.mia2f.data.study.SkillPlanner
 import com.miguelaetxio.mia2f.data.study.StudyPlanner
@@ -92,6 +93,7 @@ sealed class LessonState {
 class LessonViewModel @Inject constructor(
     private val courseRepository: CourseRepository,
     private val studyPlanner: StudyPlanner,
+    private val conceptProgressCalculator: ConceptProgressCalculator,
     private val geminiRepository: GeminiRepository,
     private val studySessionDao: StudySessionDao,
     private val exerciseDao: ExerciseDao,
@@ -208,6 +210,21 @@ class LessonViewModel @Inject constructor(
                 }
                 planned = plan.unit
                 val isTest = kind == StudySession.KIND_TEST
+                // Siempre las cuatro destrezas (Miguel Ángel, S4): sin
+                // atajos al examen.
+                // ---
+                // Always the four skills (Miguel Ángel, S4): no
+                // shortcut to the exam.
+                val examUnit = conceptProgressCalculator.examReadyUnit(course)
+                if (isTest && examUnit?.id != planned.id) {
+                    _state.value = LessonState.Failed(
+                        "El examen de la unidad solo se puede hacer tras " +
+                            "practicar todos sus conceptos y las cuatro " +
+                            "destrezas, con la última clase aprobada.",
+                        isOffline = false,
+                    )
+                    return@launch
+                }
                 _state.value = LessonState.Loading(
                     (if (isTest) "Preparando el examen de la unidad " else
                         "Preparando los ejercicios de la unidad ") +
