@@ -557,11 +557,12 @@ class LessonViewModel @Inject constructor(
                     "${titleOf[it.conceptId] ?: it.conceptId}: " +
                         it.description
                 },
-                // Tras la escritura, la destreza más floja (S4, H09).
+                // Tras la escritura, el bloque de destreza de la clase
+                // (S4, H09).
                 // ---
-                // After writing, the weakest skill (S4, H09).
+                // After writing, the skill block of the class (S4, H09).
                 nextSkill = if (kind == StudySession.KIND_LESSON) {
-                    skillPlanner.weakest()
+                    skillPlanner.choose(courseUnit.id)
                 } else {
                     null
                 },

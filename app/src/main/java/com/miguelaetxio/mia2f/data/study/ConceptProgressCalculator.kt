@@ -193,13 +193,17 @@ class ConceptProgressCalculator @Inject constructor(
 
         /**
          * First unit not passed yet, if its exam is due: every concept
-         * of the unit practised at least once and the last finished
-         * class of the unit passed (60 %). Null otherwise.
+         * of the unit practised at least once, the last finished class
+         * of the unit passed (60 %) and the four skills done in the
+         * unit (listening, reading and speaking finished at least once
+         * each; Miguel Ángel, S4). Null otherwise.
          * ---
          * Primera unidad aún no superada, si ya le toca el examen:
          * todos los conceptos de la unidad practicados al menos una
-         * vez y la última clase terminada de la unidad aprobada
-         * (60 %). Null si no.
+         * vez, la última clase terminada de la unidad aprobada (60 %)
+         * y las cuatro destrezas hechas en la unidad (escucha, lectura
+         * y pronunciación terminadas al menos una vez cada una; Miguel
+         * Ángel, S4). Null si no.
          */
         fun examReadyUnit(
             course: Course,
@@ -216,11 +220,23 @@ class ConceptProgressCalculator @Inject constructor(
                 .filterValues { it.first().unitId == unit.id }
                 .maxByOrNull { it.key }
                 ?.value
+            val skillsDone = SKILL_KINDS.all { kind ->
+                finished(outcomes, kind).values.any {
+                    it.first().unitId == unit.id
+                }
+            }
             val isReady = unit.concepts.all { it.id in practised } &&
                 lastLesson != null &&
-                Grade.of(lastLesson.map { it.isCorrect }).isPassed
+                Grade.of(lastLesson.map { it.isCorrect }).isPassed &&
+                skillsDone
             return if (isReady) unit else null
         }
+
+        private val SKILL_KINDS = listOf(
+            StudySession.KIND_LISTENING,
+            StudySession.KIND_READING,
+            StudySession.KIND_PRONUNCIATION,
+        )
 
         private fun finished(
             outcomes: List<ExerciseOutcome>,

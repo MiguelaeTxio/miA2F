@@ -18,21 +18,40 @@ data class SkillBlock(
 )
 
 /**
- * Chooses the second block of the class (Miguel Ángel's decision, S4):
- * the weakest skill, by the average grade of its last RECENT finished
- * practices; a skill never practised goes first. Ties keep the order
- * listening, reading, speaking.
+ * Second block of every class (Miguel Ángel's decisions, S4): it is
+ * part of the class, not a suggestion. The skill is the first one not
+ * done yet in the unit (listening, reading, speaking); once all are
+ * done, the weakest by the average grade of its last RECENT finished
+ * practices. A block is pending while the last finished class is newer
+ * than the last finished skill practice; derived from the record, so
+ * it also travels between devices.
  * ---
- * Elige el segundo bloque de la clase (decisión de Miguel Ángel, S4):
- * la destreza más floja, por la nota media de sus últimas RECENT
- * prácticas terminadas; una destreza nunca practicada va primero. A
- * igualdad, el orden es escucha, lectura y pronunciación.
+ * Segundo bloque de cada clase (decisiones de Miguel Ángel, S4): forma
+ * parte de la clase, no es una sugerencia. La destreza es la primera
+ * aún no hecha en la unidad (escucha, lectura, pronunciación); con
+ * todas hechas, la más floja por la nota media de sus últimas RECENT
+ * prácticas terminadas. Hay un bloque pendiente mientras la última
+ * clase terminada sea más reciente que la última práctica de destreza
+ * terminada; se deduce del registro, así que también viaja entre
+ * dispositivos.
  */
 class SkillPlanner @Inject constructor(
     private val studySessionDao: StudySessionDao,
 ) {
 
-    suspend fun weakest(): SkillBlock {
+    /**
+     * The skill block for a class of unitId (logged if isLogged).
+     * ---
+     * El bloque de destreza para una clase de unitId (al log si
+     * isLogged).
+     */
+    suspend fun choose(
+        unitId: String,
+        isLogged: Boolean = true,
+    ): SkillBlock {
+        val missing = SKILLS.firstOrNull { (kind, _) ->
+            !studySessionDao.hasFinished(kind, unitId)
+        }
         val blocks = SKILLS.map { (kind, label) ->
             val done = studySessionDao.recentFinished(kind, RECENT)
                 .filter { it.answered > 0 }
@@ -43,13 +62,36 @@ class SkillPlanner @Inject constructor(
                     done.sumOf { it.correct * 100 / it.answered } / done.size,
             )
         }
-        val chosen = blocks.minBy { it.averagePercent ?: -1 }
-        AppLog.log(
+        val chosen = missing?.let { (kind, _) ->
+            blocks.first { it.kind == kind }
+        } ?: blocks.minBy { it.averagePercent ?: -1 }
+        if (isLogged) AppLog.log(
             LogArea.STUDY,
-            "Destreza más floja: ${chosen.kind}; medias " +
+            "Bloque de destreza para $unitId: ${chosen.kind} (" +
+                (if (missing != null) "sin hacer en la unidad" else
+                    "la más floja") + "); medias " +
                 blocks.joinToString { "${it.kind}=${it.averagePercent}" },
         )
         return chosen
+    }
+
+    /**
+     * The block still owed by the last finished class, or null.
+     * ---
+     * El bloque que aún debe la última clase terminada, o null.
+     */
+    suspend fun pending(): SkillBlock? {
+        val lesson = studySessionDao
+            .recentFinished(StudySession.KIND_LESSON, 1)
+            .firstOrNull() ?: return null
+        val lastSkill = SKILLS.mapNotNull { (kind, _) ->
+            studySessionDao.recentFinished(kind, 1).firstOrNull()?.id
+        }.maxOrNull() ?: 0L
+        return if (lesson.id > lastSkill) {
+            choose(lesson.unitId, isLogged = false)
+        } else {
+            null
+        }
     }
 
     private companion object {

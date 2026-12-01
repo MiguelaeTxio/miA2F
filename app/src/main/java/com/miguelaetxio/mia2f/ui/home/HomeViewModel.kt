@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.study.ConceptProgressCalculator
+import com.miguelaetxio.mia2f.data.study.SkillBlock
+import com.miguelaetxio.mia2f.data.study.SkillPlanner
 import com.miguelaetxio.mia2f.data.study.StudySessionDao
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +29,7 @@ class HomeViewModel @Inject constructor(
     studySessionDao: StudySessionDao,
     courseRepository: CourseRepository,
     conceptProgressCalculator: ConceptProgressCalculator,
+    skillPlanner: SkillPlanner,
 ) : ViewModel() {
 
     /**
@@ -53,6 +56,18 @@ class HomeViewModel @Inject constructor(
         .mapLatest { course ->
             course?.let { conceptProgressCalculator.examReadyUnit(it) }
         }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * Skill block still owed by the last class (S4), or null: «Start
+     * class» goes there first.
+     * ---
+     * Bloque de destreza que aún debe la última clase (S4), o null:
+     * «Empezar clase» va primero ahí.
+     */
+    val pendingSkill: StateFlow<SkillBlock?> = studySessionDao
+        .observeSummaries()
+        .mapLatest { skillPlanner.pending() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private companion object {

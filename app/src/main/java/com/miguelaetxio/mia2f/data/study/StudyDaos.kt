@@ -76,6 +76,15 @@ interface StudySessionDao {
     )
     suspend fun recentFinished(kind: String, limit: Int): List<SessionSummary>
 
+    // ¿Hay alguna sesión terminada de este tipo en esta unidad? (S4)
+    // ---
+    // Is there any finished session of this kind in this unit? (S4)
+    @Query(
+        "SELECT COUNT(*) > 0 FROM study_session WHERE kind = :kind " +
+            "AND unit_id = :unitId AND ended_at IS NOT NULL"
+    )
+    suspend fun hasFinished(kind: String, unitId: String): Boolean
+
     @Query(
         "SELECT COUNT(*) FROM study_session WHERE kind = 'lesson' " +
             "AND ended_at IS NOT NULL AND id > (SELECT COALESCE(MAX(id), " +

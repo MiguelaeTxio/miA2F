@@ -222,20 +222,15 @@ private fun FinishedContent(
                 "La práctica libre no cambia tu progreso en el curso."
             grade.isPassed ->
                 "Clase aprobada. Cuando hayas practicado todos los " +
-                    "conceptos de la unidad con la última clase " +
-                    "aprobada, te tocará el examen de la unidad."
+                    "conceptos de la unidad y las cuatro destrezas, con " +
+                    "la última clase aprobada, te tocará el examen de " +
+                    "la unidad."
             else ->
                 "Clase suspendida: hace falta un 60 % de aciertos. La " +
                     "siguiente clase sigue en esta unidad."
         },
         style = MaterialTheme.typography.bodyMedium,
     )
-    if (state.errors.isEmpty()) {
-        Text("Sin errores en esta clase.")
-    } else {
-        Text("Errores:", style = MaterialTheme.typography.titleSmall)
-        state.errors.forEach { Text("• $it") }
-    }
     state.nextSkill?.let { skill ->
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -243,23 +238,31 @@ private fun FinishedContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Segundo bloque: ${skill.label}",
+                    "La clase sigue: ${skill.label}",
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    skill.averagePercent?.let {
-                        "Es tu destreza más floja ahora mismo (media " +
-                            "del $it % en tus últimas prácticas)."
-                    } ?: "Todavía no la has practicado.",
+                    "Segundo bloque de la clase: sin él la clase no " +
+                        "está completa.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Button(onClick = { onStartSkill(skill.kind) }) {
-                    Text("Seguir con ${skill.label.lowercase()}")
+                    Text("Continuar: ${skill.label.lowercase()}")
                 }
             }
         }
     }
-    Button(onClick = onBack) { Text("Volver al inicio") }
+    if (state.errors.isEmpty()) {
+        Text("Sin errores en esta clase.")
+    } else {
+        Text("Errores:", style = MaterialTheme.typography.titleSmall)
+        state.errors.forEach { Text("• $it") }
+    }
+    if (state.nextSkill == null) {
+        Button(onClick = onBack) { Text("Volver al inicio") }
+    } else {
+        OutlinedButton(onClick = onBack) { Text("Dejarlo para luego") }
+    }
 }
 
 @Composable

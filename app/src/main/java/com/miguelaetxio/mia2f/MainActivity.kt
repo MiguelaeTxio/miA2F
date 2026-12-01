@@ -106,6 +106,26 @@ private fun AppRoot(
     var showReading by rememberSaveable { mutableStateOf(false) }
     var showProgress by rememberSaveable { mutableStateOf(false) }
     val name = studentName
+    // Bloque de destreza de la clase (S4): escucha, lectura o
+    // pronunciación.
+    // ---
+    // Skill block of the class (S4): listening, reading or speaking.
+    fun startSkill(kind: String) {
+        when (kind) {
+            StudySession.KIND_LISTENING -> {
+                listeningRun += 1
+                showListening = true
+            }
+            StudySession.KIND_READING -> {
+                readingRun += 1
+                showReading = true
+            }
+            StudySession.KIND_PRONUNCIATION -> {
+                pronunciationRun += 1
+                showPronunciation = true
+            }
+        }
+    }
     when {
         name == null ->
             ProfileSetupScreen(onSave = profileViewModel::saveStudentName)
@@ -117,20 +137,7 @@ private fun AppRoot(
             practiceConceptIds = practiceIds,
             onStartSkill = { kind ->
                 showLesson = false
-                when (kind) {
-                    StudySession.KIND_LISTENING -> {
-                        listeningRun += 1
-                        showListening = true
-                    }
-                    StudySession.KIND_READING -> {
-                        readingRun += 1
-                        showReading = true
-                    }
-                    StudySession.KIND_PRONUNCIATION -> {
-                        pronunciationRun += 1
-                        showPronunciation = true
-                    }
-                }
+                startSkill(kind)
             },
             viewModel = hiltViewModel(key = "lesson-$lessonRun"),
         )
@@ -200,6 +207,7 @@ private fun AppRoot(
                 lessonKind = StudySession.KIND_LESSON
                 showLesson = true
             },
+            onStartSkill = ::startSkill,
             onStartTest = {
                 lessonRun += 1
                 lessonKind = StudySession.KIND_TEST
@@ -222,6 +230,7 @@ private fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenCourse: () -> Unit,
     onStartLesson: () -> Unit,
+    onStartSkill: (String) -> Unit,
     onStartTest: () -> Unit,
     onStartReview: () -> Unit,
     onStartPractice: () -> Unit,
@@ -238,6 +247,7 @@ private fun HomeScreen(
 ) {
     val isReviewDue by homeViewModel.isReviewDue.collectAsState()
     val examReadyUnit by homeViewModel.examReadyUnit.collectAsState()
+    val pendingSkill by homeViewModel.pendingSkill.collectAsState()
     val keySuffix by settingsViewModel.keySuffix.collectAsState()
     val course by courseViewModel.course.collectAsState()
     // Mientras sincroniza no se empieza nada: los id se renumeran.
@@ -363,10 +373,10 @@ private fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        "Has practicado toda la Unidad ${unit.number} y " +
-                            "aprobado la última clase. Para pasar a la " +
-                            "siguiente toca el examen de la unidad: " +
-                            "hace falta un 80 %.",
+                        "Has practicado toda la Unidad ${unit.number} " +
+                            "en las cuatro destrezas y aprobado la última " +
+                            "clase. Para pasar a la siguiente toca el " +
+                            "examen de la unidad: hace falta un 80 %.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(onClick = onStartTest, enabled = canStart) {
@@ -375,8 +385,31 @@ private fun HomeScreen(
                 }
             }
         }
-        Button(onClick = onStartLesson, enabled = canStart) {
-            Text("Empezar clase")
+        // El bloque de destreza forma parte de la clase (S4): mientras
+        // esté pendiente, «Empezar clase» lleva a él.
+        // ---
+        // The skill block is part of the class (S4): while it is
+        // pending, "Start class" leads to it.
+        pendingSkill?.let {
+            Text(
+                "Tu última clase sigue con un bloque de " +
+                    "${it.label.lowercase()}: termínalo antes de " +
+                    "empezar otra.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Button(
+            onClick = {
+                pendingSkill?.let { onStartSkill(it.kind) }
+                    ?: onStartLesson()
+            },
+            enabled = canStart,
+        ) {
+            Text(
+                pendingSkill?.let {
+                    "Continuar la clase: ${it.label.lowercase()}"
+                } ?: "Empezar clase"
+            )
         }
         Button(onClick = onStartPractice, enabled = canStart) {
             Text("Práctica libre por tema")
