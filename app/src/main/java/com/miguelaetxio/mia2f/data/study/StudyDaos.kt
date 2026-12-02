@@ -85,6 +85,17 @@ interface StudySessionDao {
     )
     suspend fun hasFinished(kind: String, unitId: String): Boolean
 
+    // Por hora de fin, no por id: una clase retomada conserva su id
+    // antiguo pero termina más tarde (S4).
+    // ---
+    // By end time, not by id: a resumed class keeps its old id but
+    // ends later (S4).
+    @Query(
+        "SELECT * FROM study_session WHERE kind = :kind " +
+            "AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1"
+    )
+    suspend fun lastFinished(kind: String): StudySession?
+
     @Query(
         "SELECT COUNT(*) FROM study_session WHERE kind = 'lesson' " +
             "AND ended_at IS NOT NULL AND id > (SELECT COALESCE(MAX(id), " +
@@ -149,7 +160,8 @@ interface ExerciseDao {
     // Without free practice, which does not count (S4).
     @Query(
         "SELECT e.concept_id AS conceptId, e.session_id AS sessionId, " +
-            "s.unit_id AS unitId, s.kind, e.is_correct AS isCorrect " +
+            "s.unit_id AS unitId, s.kind, e.is_correct AS isCorrect, " +
+            "s.ended_at AS endedAt " +
             "FROM exercise e JOIN study_session s ON s.id = e.session_id " +
             "WHERE s.kind != 'practice'"
     )
@@ -158,9 +170,13 @@ interface ExerciseDao {
 
 /**
  * One exercise with the class it belongs to, for the concept states.
+ * endedAt is when the class ended (null if unfinished): a resumed
+ * class keeps its old id but ends later (S4).
  * ---
  * Un ejercicio con la clase a la que pertenece, para los estados de
- * los conceptos.
+ * los conceptos. endedAt es cuándo terminó la clase (null si no ha
+ * terminado): una clase retomada conserva su id antiguo pero termina
+ * más tarde (S4).
  */
 data class ExerciseOutcome(
     val conceptId: String,
@@ -168,6 +184,7 @@ data class ExerciseOutcome(
     val unitId: String,
     val kind: String,
     val isCorrect: Boolean?,
+    val endedAt: Long?,
 )
 
 /**

@@ -242,10 +242,13 @@ class ConceptProgressCalculator @Inject constructor(
                 .filter { it.isCorrect != null }
                 .map { it.conceptId }
                 .toSet()
+            // Por hora de fin: una clase retomada conserva su id (S4).
+            // ---
+            // By end time: a resumed class keeps its id (S4).
             val lastLesson = finished(outcomes, StudySession.KIND_LESSON)
                 .filterValues { it.first().unitId == unit.id }
-                .maxByOrNull { it.key }
-                ?.value
+                .values
+                .maxByOrNull { it.first().endedAt ?: 0L }
             val skillsDone = SKILL_KINDS.all { kind ->
                 finished(outcomes, kind).values.any {
                     it.first().unitId == unit.id

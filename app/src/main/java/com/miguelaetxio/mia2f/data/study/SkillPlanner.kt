@@ -22,18 +22,19 @@ data class SkillBlock(
  * part of the class, not a suggestion. The skill is the first one not
  * done yet in the unit (listening, reading, speaking); once all are
  * done, the weakest by the average grade of its last RECENT finished
- * practices. A block is pending while the last finished class is newer
- * than the last finished skill practice; derived from the record, so
- * it also travels between devices.
+ * practices. A block is pending while the last class ended after the
+ * last skill practice ended (by end time: a resumed class keeps its
+ * old id); derived from the record, so it also travels between
+ * devices.
  * ---
  * Segundo bloque de cada clase (decisiones de Miguel Ángel, S4): forma
  * parte de la clase, no es una sugerencia. La destreza es la primera
  * aún no hecha en la unidad (escucha, lectura, pronunciación); con
  * todas hechas, la más floja por la nota media de sus últimas RECENT
  * prácticas terminadas. Hay un bloque pendiente mientras la última
- * clase terminada sea más reciente que la última práctica de destreza
- * terminada; se deduce del registro, así que también viaja entre
- * dispositivos.
+ * clase haya terminado después que la última práctica de destreza
+ * (por hora de fin: una clase retomada conserva su id antiguo); se
+ * deduce del registro, así que también viaja entre dispositivos.
  */
 class SkillPlanner @Inject constructor(
     private val studySessionDao: StudySessionDao,
@@ -82,12 +83,12 @@ class SkillPlanner @Inject constructor(
      */
     suspend fun pending(): SkillBlock? {
         val lesson = studySessionDao
-            .recentFinished(StudySession.KIND_LESSON, 1)
-            .firstOrNull() ?: return null
-        val lastSkill = SKILLS.mapNotNull { (kind, _) ->
-            studySessionDao.recentFinished(kind, 1).firstOrNull()?.id
+            .lastFinished(StudySession.KIND_LESSON) ?: return null
+        val lessonEnd = lesson.endedAt ?: return null
+        val lastSkillEnd = SKILLS.mapNotNull { (kind, _) ->
+            studySessionDao.lastFinished(kind)?.endedAt
         }.maxOrNull() ?: 0L
-        return if (lesson.id > lastSkill) {
+        return if (lessonEnd > lastSkillEnd) {
             choose(lesson.unitId, isLogged = false)
         } else {
             null
