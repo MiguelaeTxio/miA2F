@@ -6,9 +6,15 @@ import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.DebugLogFile
 import com.miguelaetxio.mia2f.data.log.LogArea
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
@@ -90,6 +96,14 @@ class ProgressBackupRepository @Inject constructor(
     private val _isLinked =
         MutableStateFlow(prefs.getBoolean(KEY_LINKED, false))
 
+    // Subidas en segundo plano tras cada cambio, una sincronización
+    // cada vez.
+    // ---
+    // Background uploads after each change, one sync at a time.
+    private val backgroundScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val syncMutex = Mutex()
+
     /**
      * True once this device has synced with Drive at least once (so it
      * may sync on its own without asking anything).
@@ -125,29 +139,53 @@ class ProgressBackupRepository @Inject constructor(
     }
 
     /**
-     * Records that the progress changed and needs a new copy.
+     * Records that the progress changed and, on a device that already
+     * synced, uploads it right away in the background (S4): the other
+     * devices see it without waiting for this one to show the home
+     * screen again. The upload never touches the local progress, so it
+     * is safe while a class is open.
      * ---
-     * Anota que el progreso ha cambiado y necesita una copia nueva.
+     * Anota que el progreso ha cambiado y, en un dispositivo que ya
+     * sincronizó, lo sube enseguida en segundo plano (S4): los demás
+     * dispositivos lo ven sin esperar a que este vuelva a mostrar el
+     * inicio. La subida no toca el progreso local, así que es segura
+     * con una clase abierta.
      */
     fun markPending() {
         prefs.edit().putBoolean(KEY_PENDING, true).apply()
         _isPending.value = true
+        if (_isLinked.value) {
+            backgroundScope.launch { sync(updateLocal = false) }
+        }
     }
 
     /**
      * Syncs with the Drive copy (S4, H12): downloads it, joins it with
      * the local progress (ProgressMerger), replaces the local progress
      * with the joined one if it brought anything, and uploads the
-     * joined one. Nothing from either device is lost. Call it only
-     * while no class is open: the ids are renumbered.
+     * joined one. Nothing from either device is lost. With
+     * updateLocal it may renumber the local ids, so call it only while
+     * no class is open; without it, it only uploads (the local
+     * progress gets the other devices' classes on the next full sync).
+     * One sync at a time.
      * ---
      * Sincroniza con la copia de Drive (S4, H12): la descarga, la junta
      * con el progreso local (ProgressMerger), sustituye el local por el
      * combinado si trajo algo, y sube el combinado. No se pierde nada
-     * de ningún dispositivo. Llamar solo sin ninguna clase abierta: los
-     * id se renumeran.
+     * de ningún dispositivo. Con updateLocal puede renumerar los id
+     * locales, así que solo sin ninguna clase abierta; sin él, solo
+     * sube (el progreso local recibe las clases de los demás
+     * dispositivos en la siguiente sincronización completa). Una
+     * sincronización cada vez.
      */
-    suspend fun sync(): DriveOutcome<SyncResult> = withToken { bearer ->
+    suspend fun sync(
+        updateLocal: Boolean = true,
+    ): DriveOutcome<SyncResult> =
+        syncMutex.withLock { syncLocked(updateLocal) }
+
+    private suspend fun syncLocked(
+        updateLocal: Boolean,
+    ): DriveOutcome<SyncResult> = withToken { bearer ->
         val existing = findCopy(bearer)
         val remote = existing?.let {
             val json = driveApiService.download(bearer, it.id).string()
@@ -164,7 +202,7 @@ class ProgressBackupRepository @Inject constructor(
         // Compared without the export time, which always changes.
         val isLocalChanged = merged.copy(exportedAt = 0L) !=
             ProgressMerger.merge(local, null).copy(exportedAt = 0L)
-        if (isLocalChanged) {
+        if (isLocalChanged && updateLocal) {
             serializer.restore(merged)
         }
         val json = serializer.toJson(merged)
@@ -184,10 +222,15 @@ class ProgressBackupRepository @Inject constructor(
         _isPending.value = false
         _isLinked.value = true
         _isRestoreOfferDismissed.value = true
-        val added = merged.sessions.size - local.sessions.size
+        val added = if (updateLocal) {
+            merged.sessions.size - local.sessions.size
+        } else {
+            0
+        }
         AppLog.log(
             LogArea.DRIVE,
-            "Sincronizado con $fileId: local ${local.sessions.size} " +
+            (if (updateLocal) "Sincronizado" else "Subido") +
+                " con $fileId: local ${local.sessions.size} " +
                 "clases, Drive ${remote?.sessions?.size ?: 0}, " +
                 "combinado ${merged.sessions.size} (+$added aquí), " +
                 "${json.length} car., local cambiado=$isLocalChanged",
