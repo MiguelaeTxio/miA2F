@@ -8,6 +8,7 @@ import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.study.ConceptProgress
 import com.miguelaetxio.mia2f.data.study.ConceptProgressCalculator
 import com.miguelaetxio.mia2f.data.study.ConceptStatus
+import com.miguelaetxio.mia2f.data.study.StudyPlanner
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,12 +28,22 @@ data class ConceptRow(
 )
 
 /**
- * One unit with the state of each of its concepts.
+ * Where a unit stands in the course (S4): passed, the one in progress
+ * (what "Continue progress" works on) or still to do.
  * ---
- * Una unidad con el estado de cada uno de sus conceptos.
+ * Dónde está una unidad en el curso (S4): superada, la que está en
+ * curso (la que trabaja «Continuar progreso») o por hacer.
+ */
+enum class UnitState { PASSED, CURRENT, PENDING }
+
+/**
+ * One unit with its state and the state of each of its concepts.
+ * ---
+ * Una unidad con su estado y el de cada uno de sus conceptos.
  */
 data class UnitProgress(
     val unit: CourseUnit,
+    val state: UnitState,
     val rows: List<ConceptRow>,
 ) {
     fun count(status: ConceptStatus): Int =
@@ -50,6 +61,7 @@ data class UnitProgress(
 class ProgressViewModel @Inject constructor(
     courseRepository: CourseRepository,
     private val conceptProgressCalculator: ConceptProgressCalculator,
+    private val studyPlanner: StudyPlanner,
 ) : ViewModel() {
 
     private val _units = MutableStateFlow<List<UnitProgress>?>(null)
@@ -66,11 +78,18 @@ class ProgressViewModel @Inject constructor(
         viewModelScope.launch {
             courseRepository.course.filterNotNull().collect { course ->
                 val progress = conceptProgressCalculator.calculate(course)
+                val passed = conceptProgressCalculator.passedUnitIds(course)
+                val current = studyPlanner.plan(course)?.unit?.id
                 _units.value = course.units
                     .sortedBy { it.number }
                     .map { unit ->
                         UnitProgress(
                             unit = unit,
+                            state = when (unit.id) {
+                                current -> UnitState.CURRENT
+                                in passed -> UnitState.PASSED
+                                else -> UnitState.PENDING
+                            },
                             rows = unit.concepts.mapNotNull { concept ->
                                 progress[concept.id]?.let {
                                     ConceptRow(concept, it)
