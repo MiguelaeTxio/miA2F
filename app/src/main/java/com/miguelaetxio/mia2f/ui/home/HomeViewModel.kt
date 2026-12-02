@@ -77,11 +77,11 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
-     * Skill block still owed by the last class (S4), or null: «Start
-     * class» goes there first.
+     * Skill block still owed by the last class (S4), or null:
+     * "Continue progress" goes there first.
      * ---
      * Bloque de destreza que aún debe la última clase (S4), o null:
-     * «Empezar clase» va primero ahí.
+     * «Continuar progreso» va primero ahí.
      */
     val pendingSkill: StateFlow<SkillBlock?> = studySessionDao
         .observeSummaries()

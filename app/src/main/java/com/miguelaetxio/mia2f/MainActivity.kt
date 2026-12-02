@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -16,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -277,6 +279,7 @@ private fun HomeScreen(
     val courseNotice by courseViewModel.refreshNotice.collectAsState()
     val context = LocalContext.current
     var scanError by rememberSaveable { mutableStateOf<String?>(null) }
+    var showNextStep by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .padding(24.dp)
@@ -347,9 +350,9 @@ private fun HomeScreen(
         RestoreOffer(backupViewModel)
         PendingBackupNotice(backupViewModel)
         if (isReviewDue && course != null) {
-            // Destacado, pero sin bloquear «Empezar clase».
+            // Destacado, pero sin bloquear «Continuar progreso».
             // ---
-            // Highlighted, without blocking "Start class".
+            // Highlighted, without blocking "Continue progress".
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor =
@@ -377,75 +380,93 @@ private fun HomeScreen(
                 }
             }
         }
-        examStatus?.let { exam ->
-            // Destacado, pero sin bloquear «Empezar clase».
-            // ---
-            // Highlighted, without blocking "Start class".
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor =
-                        MaterialTheme.colorScheme.primaryContainer,
-                ),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        "Has practicado toda la Unidad " +
-                            "${exam.unit.number} en las cuatro destrezas " +
-                            "y aprobado la última clase. Para pasar a la " +
-                            "siguiente toca el examen de la unidad: " +
-                            "cuatro partes, un 80 % en cada una. Si " +
-                            "suspendes una, repites solo esa.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    StudySession.EXAM_PARTS.forEach { (kind, label) ->
-                        Text(
-                            (if (kind in exam.passedKinds) "✓ " else "○ ") +
-                                label,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    StudySession.EXAM_PARTS
-                        .firstOrNull { (kind, _) ->
-                            kind !in exam.passedKinds
-                        }
-                        ?.let { (kind, label) ->
-                            Button(
-                                onClick = { onStartExamPart(kind) },
-                                enabled = canStart,
-                            ) {
-                                Text("Examen: ${label.lowercase()}")
-                            }
-                        }
-                }
-            }
-        }
-        // El bloque de destreza forma parte de la clase (S4): mientras
-        // esté pendiente, «Empezar clase» lleva a él.
+        // «Continuar progreso» (Miguel Ángel, S4): lleva siempre a lo
+        // que toca. Bloque de destreza pendiente, luego examen, luego
+        // clase (nueva o retomada). Para el bloque y el examen avisa
+        // antes de qué toca y por qué.
         // ---
-        // The skill block is part of the class (S4): while it is
-        // pending, "Start class" leads to it.
-        pendingSkill?.let {
-            Text(
-                "Tu última clase sigue con un bloque de " +
-                    "${it.label.lowercase()}: termínalo antes de " +
-                    "empezar otra.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        // "Continue progress" (Miguel Ángel, S4): always leads to
+        // what comes next. Pending skill block, then exam, then class
+        // (new or resumed). For the block and the exam it first says
+        // what comes and why.
+        val nextExamPart = examStatus?.let { exam ->
+            StudySession.EXAM_PARTS.firstOrNull { (kind, _) ->
+                kind !in exam.passedKinds
+            }
         }
         Button(
             onClick = {
-                pendingSkill?.let { onStartSkill(it.kind) }
-                    ?: onStartLesson()
+                if (pendingSkill != null || nextExamPart != null) {
+                    showNextStep = true
+                } else {
+                    onStartLesson()
+                }
             },
             enabled = canStart,
         ) {
-            Text(
-                pendingSkill?.let {
-                    "Continuar la clase: ${it.label.lowercase()}"
-                } ?: "Empezar clase"
+            Text("Continuar progreso")
+        }
+        if (showNextStep) {
+            val skill = pendingSkill
+            val exam = examStatus
+            AlertDialog(
+                onDismissRequest = { showNextStep = false },
+                title = {
+                    Text(if (skill != null) "Tu clase sigue" else
+                        "Te toca el examen")
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (skill != null) {
+                            Text(
+                                "Ya hiciste la parte escrita de tu última " +
+                                    "clase. Ahora te toca el bloque de " +
+                                    "${skill.label.lowercase()}."
+                            )
+                        } else if (exam != null && nextExamPart != null) {
+                            Text(
+                                "Ya has hecho todas las clases de la " +
+                                    "Unidad ${exam.unit.number}: te toca " +
+                                    "el examen. Cuatro partes, un 80 % en " +
+                                    "cada una; si suspendes una, repites " +
+                                    "solo esa."
+                            )
+                            StudySession.EXAM_PARTS.forEach { (kind, label) ->
+                                Text(
+                                    (if (kind in exam.passedKinds) {
+                                        "✓ $label (hecha)"
+                                    } else {
+                                        "○ $label"
+                                    }),
+                                )
+                            }
+                            Text(
+                                "Ahora te toca: " +
+                                    nextExamPart.second.lowercase() + ".",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showNextStep = false
+                            when {
+                                skill != null -> onStartSkill(skill.kind)
+                                nextExamPart != null ->
+                                    onStartExamPart(nextExamPart.first)
+                            }
+                        },
+                    ) { Text("Empezar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNextStep = false }) {
+                        Text("Ahora no")
+                    }
+                },
             )
         }
         Button(onClick = onStartPractice, enabled = canStart) {
