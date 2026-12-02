@@ -45,7 +45,9 @@ fun AuxiliaryGameScreen(
         when (val current = state) {
             is AuxiliaryState.Intro -> {
                 Text(
-                    "Sale un participio y pulsas con qué auxiliar va. " +
+                    "Sale un participio con su infinitivo y pulsas con " +
+                        "qué auxiliar va: los de la regla de Dr. y Mrs. " +
+                        "Vandertramp, pronominales y verbos con avoir. " +
                         "Tienes ${seconds(AuxiliaryGame.START_MILLIS)} s " +
                         "para ${AuxiliaryGame.QUESTIONS} participios: lo " +
                         "que tardas en contestar se resta del tiempo, y " +
@@ -120,14 +122,24 @@ private fun Playing(
             MaterialTheme.colorScheme.onSurface
         },
     )
-    Text(
-        state.participle.text,
-        fontSize = 44.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp),
-    )
+    // El infinitivo deshace la ambigüedad: levé es avoir con lever
+    // pero être con se lever.
+    // ---
+    // The infinitive removes the ambiguity: levé is avoir for lever
+    // but être for se lever.
+    Column(modifier = Modifier.padding(vertical = 16.dp)) {
+        Text(
+            state.participle.infinitive,
+            fontSize = 22.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            state.participle.text,
+            fontSize = 44.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     state.lastWasRight?.let { isRight ->
         Text(
             (if (isRight) "✓ Bien: " else "✗ Era con ") +
