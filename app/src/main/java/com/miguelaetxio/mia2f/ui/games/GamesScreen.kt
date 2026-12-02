@@ -43,6 +43,7 @@ class GamesViewModel @Inject constructor(
 fun GamesScreen(
     onBack: () -> Unit,
     onPlay: (GameKind) -> Unit,
+    onPlayAuxiliary: () -> Unit,
     viewModel: GamesViewModel = hiltViewModel(),
 ) {
     Column(
@@ -84,6 +85,43 @@ fun GamesScreen(
                     )
                     Button(onClick = { onPlay(kind) }) { Text("Jugar") }
                 }
+            }
+        }
+        // Juego distinto: participio y auxiliar contra la banca (S4).
+        // ---
+        // A different game: participle and auxiliary against the bank.
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "Être o avoir",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    "Sale un participio y pulsas con qué auxiliar va. " +
+                        "Lo que tardas se resta de tu tiempo; fallar " +
+                        "resta el doble.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val bestLeft = viewModel.recordStore.bestAuxiliaryLeft()
+                val bestReached =
+                    viewModel.recordStore.bestAuxiliaryReached()
+                Text(
+                    when {
+                        bestLeft > 0 -> "Récord: te sobraron " +
+                            String.format(
+                                java.util.Locale.getDefault(), "%.1f",
+                                bestLeft / 1000.0,
+                            ) + " s"
+                        bestReached > 0 ->
+                            "Récord: llegaste al participio $bestReached"
+                        else -> "Sin récord todavía"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Button(onClick = onPlayAuxiliary) { Text("Jugar") }
             }
         }
     }

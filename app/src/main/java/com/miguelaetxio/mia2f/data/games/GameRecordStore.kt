@@ -53,6 +53,43 @@ class GameRecordStore @Inject constructor(
     fun saveRound(kind: GameKind, round: Int, points: Int): Boolean =
         saveIfBetter(roundKey(kind, round), points)
 
+    /**
+     * "Être or avoir": best time left (ms) after the 17 participles,
+     * 0 if never completed.
+     * ---
+     * «Être o avoir»: mejor tiempo sobrante (ms) tras los 17
+     * participios, 0 si nunca se ha completado.
+     */
+    fun bestAuxiliaryLeft(): Long = prefs.getLong(KEY_AUX_LEFT, 0L)
+
+    /**
+     * "Être or avoir": furthest participle reached (1-based).
+     * ---
+     * «Être o avoir»: participio más lejano alcanzado (desde 1).
+     */
+    fun bestAuxiliaryReached(): Int = prefs.getInt(KEY_AUX_REACHED, 0)
+
+    /**
+     * Saves an "être or avoir" game; true if it beats the record:
+     * more time left when completed, or further reached otherwise.
+     * ---
+     * Guarda una partida de «être o avoir»; true si bate el récord:
+     * más tiempo sobrante si se completó, o más lejos si no.
+     */
+    fun saveAuxiliary(reached: Int, millisLeft: Long): Boolean {
+        val bestReached = bestAuxiliaryReached()
+        val bestLeft = bestAuxiliaryLeft()
+        val isRecord = reached > bestReached ||
+            (reached == bestReached && millisLeft > bestLeft)
+        if (isRecord) {
+            prefs.edit()
+                .putInt(KEY_AUX_REACHED, reached)
+                .putLong(KEY_AUX_LEFT, millisLeft)
+                .apply()
+        }
+        return isRecord
+    }
+
     private fun saveIfBetter(key: String, points: Int): Boolean {
         if (points <= prefs.getInt(key, 0)) return false
         prefs.edit().putInt(key, points).apply()
@@ -66,5 +103,7 @@ class GameRecordStore @Inject constructor(
 
     private companion object {
         const val PREFS_NAME = "game_records"
+        const val KEY_AUX_LEFT = "auxiliary_left"
+        const val KEY_AUX_REACHED = "auxiliary_reached"
     }
 }

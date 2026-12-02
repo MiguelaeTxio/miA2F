@@ -40,6 +40,7 @@ import com.miguelaetxio.mia2f.ui.history.HistoryScreen
 import com.miguelaetxio.mia2f.ui.home.HomeViewModel
 import com.miguelaetxio.mia2f.ui.keytransfer.scanKeyQr
 import com.miguelaetxio.mia2f.data.games.GameKind
+import com.miguelaetxio.mia2f.ui.games.AuxiliaryGameScreen
 import com.miguelaetxio.mia2f.ui.games.GameScreen
 import com.miguelaetxio.mia2f.ui.games.GamesScreen
 import com.miguelaetxio.mia2f.ui.lesson.LessonScreen
@@ -95,6 +96,7 @@ private fun AppRoot(
     var showGames by rememberSaveable { mutableStateOf(false) }
     var gameKind by rememberSaveable { mutableStateOf<GameKind?>(null) }
     var gameRun by rememberSaveable { mutableStateOf(0) }
+    var showAuxiliaryGame by rememberSaveable { mutableStateOf(false) }
     var practiceIds by rememberSaveable { mutableStateOf(listOf<String>()) }
     // Clave nueva en cada apertura para recalcular el progreso.
     // ---
@@ -150,11 +152,19 @@ private fun AppRoot(
             onBack = { gameKind = null },
             viewModel = hiltViewModel(key = "game-$gameRun"),
         )
+        showAuxiliaryGame -> AuxiliaryGameScreen(
+            onBack = { showAuxiliaryGame = false },
+            viewModel = hiltViewModel(key = "auxiliary-$gameRun"),
+        )
         showGames -> GamesScreen(
             onBack = { showGames = false },
             onPlay = { kind ->
                 gameRun += 1
                 gameKind = kind
+            },
+            onPlayAuxiliary = {
+                gameRun += 1
+                showAuxiliaryGame = true
             },
         )
         showPracticePicker -> PracticePickerScreen(
