@@ -103,7 +103,7 @@ class GameRecordStore @Inject constructor(
 
     private companion object {
         const val PREFS_NAME = "game_records"
-        const val KEY_AUX_LEFT = "auxiliary_left"
-        const val KEY_AUX_REACHED = "auxiliary_reached"
+        const val KEY_AUX_LEFT = "auxiliary_left_34"
+        const val KEY_AUX_REACHED = "auxiliary_reached_34"
     }
 }

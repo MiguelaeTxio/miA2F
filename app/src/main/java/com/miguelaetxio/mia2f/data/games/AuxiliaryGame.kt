@@ -8,33 +8,43 @@ package com.miguelaetxio.mia2f.data.games
 data class Participle(val text: String, val isEtre: Boolean)
 
 /**
- * "Être or avoir" game (S4, H11): fixed list, no Gemini, so it starts
- * at once and every participle has a single right answer. Verbs that
- * take both auxiliaries (passer, monter, descendre, sortir, rentrer,
- * retourner) and pronominal verbs are left out on purpose.
+ * "Être or avoir" game (S4, H11): fixed lists, no Gemini, so it starts
+ * at once. Every game has the 17 classic être participles ("maison
+ * d'être"; sortir, monter, descendre, passer, rentrer and retourner
+ * count as être, their intransitive use studied at A2) plus 17 avoir
+ * participles that change each game, shuffled. No pronominal verbs.
  * ---
- * Juego «Être o avoir» (S4, H11): lista fija, sin Gemini, para que
- * empiece al instante y cada participio tenga una sola respuesta. Se
- * dejan fuera a propósito los verbos que admiten los dos auxiliares
- * (passer, monter, descendre, sortir, rentrer, retourner) y los
- * pronominales.
+ * Juego «Être o avoir» (S4, H11): listas fijas, sin Gemini, para que
+ * empiece al instante. Cada partida lleva los 17 participios clásicos
+ * de être («maison d'être»; sortir, monter, descendre, passer,
+ * rentrer y retourner cuentan como être, su uso intransitivo que se
+ * estudia en A2) y 17 de avoir que cambian en cada partida,
+ * barajados. Sin verbos pronominales.
  */
 object AuxiliaryGame {
 
-    // Decisión de Miguel Ángel (S4): 17 participios, banca de 10 s,
-    // acertar resta el tiempo tardado y fallar el doble.
+    // Decisión de Miguel Ángel (S4): los 17 de être y otros 17 de
+    // avoir; acertar resta el tiempo tardado y fallar el doble. Banca
+    // de 20 s: el mismo ritmo que 10 s para 17 (unos 0,59 s cada uno).
     // ---
-    // Miguel Ángel's decision (S4): 17 participles, 10 s bank, a right
-    // answer costs the time taken and a wrong one twice as much.
-    const val QUESTIONS = 17
-    const val START_MILLIS = 10_000L
+    // Miguel Ángel's decision (S4): the 17 être ones and 17 more with
+    // avoir; a right answer costs the time taken and a wrong one twice
+    // as much. 20 s bank: the same pace as 10 s for 17 (about 0.59 s
+    // each).
+    const val AVOIR_PER_GAME = 17
+    const val START_MILLIS = 20_000L
     const val WRONG_FACTOR = 2
 
     private val ETRE = listOf(
-        "allé", "venu", "arrivé", "parti", "entré", "resté", "tombé",
-        "né", "mort", "devenu", "revenu", "parvenu", "intervenu",
-        "redevenu",
+        "allé", "venu", "arrivé", "parti", "entré", "sorti", "monté",
+        "descendu", "né", "mort", "resté", "tombé", "retourné", "passé",
+        "devenu", "revenu", "rentré",
     )
+
+    // Participios por partida: los 17 de être y AVOIR_PER_GAME de avoir.
+    // ---
+    // Participles per game: the 17 être ones and AVOIR_PER_GAME avoir.
+    val QUESTIONS = ETRE.size + AVOIR_PER_GAME
 
     private val AVOIR = listOf(
         "mangé", "fini", "pris", "fait", "vu", "eu", "été", "bu", "lu",
@@ -46,17 +56,15 @@ object AuxiliaryGame {
     )
 
     /**
-     * The participles of one game: about half with être, shuffled.
+     * The participles of one game: all the être ones and a different
+     * set of avoir ones each time, shuffled.
      * ---
-     * Los participios de una partida: cerca de la mitad con être,
-     * barajados.
+     * Los participios de una partida: todos los de être y unos de
+     * avoir distintos cada vez, barajados.
      */
-    fun newGame(): List<Participle> {
-        val etre = ETRE.shuffled().take(QUESTIONS / 2)
-        val avoir = AVOIR.shuffled().take(QUESTIONS - etre.size)
-        return (
-            etre.map { Participle(it, isEtre = true) } +
-                avoir.map { Participle(it, isEtre = false) }
-            ).shuffled()
-    }
+    fun newGame(): List<Participle> = (
+        ETRE.map { Participle(it, isEtre = true) } +
+            AVOIR.shuffled().take(AVOIR_PER_GAME)
+                .map { Participle(it, isEtre = false) }
+        ).shuffled()
 }
