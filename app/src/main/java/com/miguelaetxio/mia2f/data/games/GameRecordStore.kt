@@ -54,41 +54,21 @@ class GameRecordStore @Inject constructor(
         saveIfBetter(roundKey(kind, round), points)
 
     /**
-     * "Être or avoir": best time left (ms) after the 17 participles,
-     * 0 if never completed.
+     * "Être or avoir": most right answers in one game (Miguel Ángel,
+     * S4: the record is about getting them right, not going far).
      * ---
-     * «Être o avoir»: mejor tiempo sobrante (ms) tras los 17
-     * participios, 0 si nunca se ha completado.
+     * «Être o avoir»: más aciertos en una partida (Miguel Ángel, S4:
+     * el récord es acertar, no llegar lejos).
      */
-    fun bestAuxiliaryLeft(): Long = prefs.getLong(KEY_AUX_LEFT, 0L)
+    fun bestAuxiliaryRight(): Int = prefs.getInt(KEY_AUX_RIGHT, 0)
 
     /**
-     * "Être or avoir": furthest participle reached (1-based).
+     * Saves an "être or avoir" game; true if it beats the record.
      * ---
-     * «Être o avoir»: participio más lejano alcanzado (desde 1).
+     * Guarda una partida de «être o avoir»; true si bate el récord.
      */
-    fun bestAuxiliaryReached(): Int = prefs.getInt(KEY_AUX_REACHED, 0)
-
-    /**
-     * Saves an "être or avoir" game; true if it beats the record:
-     * more time left when completed, or further reached otherwise.
-     * ---
-     * Guarda una partida de «être o avoir»; true si bate el récord:
-     * más tiempo sobrante si se completó, o más lejos si no.
-     */
-    fun saveAuxiliary(reached: Int, millisLeft: Long): Boolean {
-        val bestReached = bestAuxiliaryReached()
-        val bestLeft = bestAuxiliaryLeft()
-        val isRecord = reached > bestReached ||
-            (reached == bestReached && millisLeft > bestLeft)
-        if (isRecord) {
-            prefs.edit()
-                .putInt(KEY_AUX_REACHED, reached)
-                .putLong(KEY_AUX_LEFT, millisLeft)
-                .apply()
-        }
-        return isRecord
-    }
+    fun saveAuxiliary(right: Int): Boolean =
+        saveIfBetter(KEY_AUX_RIGHT, right)
 
     private fun saveIfBetter(key: String, points: Int): Boolean {
         if (points <= prefs.getInt(key, 0)) return false
@@ -103,7 +83,6 @@ class GameRecordStore @Inject constructor(
 
     private companion object {
         const val PREFS_NAME = "game_records"
-        const val KEY_AUX_LEFT = "auxiliary_left_50cap"
-        const val KEY_AUX_REACHED = "auxiliary_reached_50cap"
+        const val KEY_AUX_RIGHT = "auxiliary_right_50cap"
     }
 }

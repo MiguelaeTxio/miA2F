@@ -106,19 +106,13 @@ fun GamesScreen(
                         "tope que baja con cada fallo.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                val bestLeft = viewModel.recordStore.bestAuxiliaryLeft()
-                val bestReached =
-                    viewModel.recordStore.bestAuxiliaryReached()
+                val bestRight =
+                    viewModel.recordStore.bestAuxiliaryRight()
                 Text(
-                    when {
-                        bestLeft > 0 -> "Récord: te sobraron " +
-                            String.format(
-                                java.util.Locale.getDefault(), "%.1f",
-                                bestLeft / 1000.0,
-                            ) + " s"
-                        bestReached > 0 ->
-                            "Récord: llegaste al participio $bestReached"
-                        else -> "Sin récord todavía"
+                    if (bestRight > 0) {
+                        "Récord: $bestRight aciertos"
+                    } else {
+                        "Sin récord todavía"
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )

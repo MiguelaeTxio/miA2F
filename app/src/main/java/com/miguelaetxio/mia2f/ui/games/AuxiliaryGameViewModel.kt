@@ -22,8 +22,7 @@ import javax.inject.Inject
  * Lo que muestra la pantalla de «être o avoir».
  */
 sealed class AuxiliaryState {
-    data class Intro(val bestReached: Int, val bestLeft: Long) :
-        AuxiliaryState()
+    data class Intro(val bestRight: Int) : AuxiliaryState()
 
     /**
      * lastWasRight is null while answering, or the result of the last
@@ -202,10 +201,7 @@ class AuxiliaryGameViewModel @Inject constructor(
         clock?.cancel()
         val reached = if (isCompleted) participles.size else index + 1
         val left = bank.coerceAtLeast(0)
-        val isRecord = recordStore.saveAuxiliary(
-            reached = reached,
-            millisLeft = if (isCompleted) left else 0L,
-        )
+        val isRecord = recordStore.saveAuxiliary(right)
         AppLog.log(
             LogArea.STUDY,
             "Juego être/avoir: $reached/${participles.size}, $right " +
@@ -223,8 +219,7 @@ class AuxiliaryGameViewModel @Inject constructor(
     }
 
     private fun intro() = AuxiliaryState.Intro(
-        bestReached = recordStore.bestAuxiliaryReached(),
-        bestLeft = recordStore.bestAuxiliaryLeft(),
+        bestRight = recordStore.bestAuxiliaryRight(),
     )
 
     private companion object {

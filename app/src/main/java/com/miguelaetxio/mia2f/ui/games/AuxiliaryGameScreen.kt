@@ -65,19 +65,16 @@ fun AuxiliaryGameScreen(
                         "(el fondo se va poniendo rojo): si se agota, " +
                         "es fallo. Cada fallo baja el tope " +
                         "${seconds(AuxiliaryGame.CAP_STEP_MILLIS)} s, " +
-                        "hasta ${seconds(AuxiliaryGame.CAP_MIN_MILLIS)} s.",
+                        "hasta ${seconds(AuxiliaryGame.CAP_MIN_MILLIS)} " +
+                        "s. El récord es el número de aciertos.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    when {
-                        current.bestLeft > 0 ->
-                            "Récord: te sobraron " +
-                                "${seconds(current.bestLeft)} s"
-                        current.bestReached > 0 ->
-                            "Récord: llegaste al participio " +
-                                "${current.bestReached} de " +
-                                "${AuxiliaryGame.QUESTIONS}"
-                        else -> "Sin récord todavía"
+                    if (current.bestRight > 0) {
+                        "Récord: ${current.bestRight} aciertos de " +
+                            "${AuxiliaryGame.QUESTIONS}"
+                    } else {
+                        "Sin récord todavía"
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )

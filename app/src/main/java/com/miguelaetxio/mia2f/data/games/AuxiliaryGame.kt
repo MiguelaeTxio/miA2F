@@ -48,14 +48,14 @@ object AuxiliaryGame {
     const val WRONG_FACTOR = 2
 
     // Tope por participio (Miguel Ángel, S4): pasado, cuenta como
-    // fallo. Empieza en 1,5 s y cada fallo (error o tope agotado) lo
+    // fallo. Empieza en 1,75 s y cada fallo (error o tope agotado) lo
     // baja 0,25 s para el resto de la partida, con suelo de 0,5 s.
     // ---
     // Per-participle cap (Miguel Ángel, S4): past it, it counts as a
-    // wrong answer. Starts at 1.5 s and every fault (wrong answer or
+    // wrong answer. Starts at 1.75 s and every fault (wrong answer or
     // timeout) lowers it by 0.25 s for the rest of the game, down to
     // 0.5 s.
-    const val CAP_START_MILLIS = 1_500L
+    const val CAP_START_MILLIS = 1_750L
     const val CAP_STEP_MILLIS = 250L
     const val CAP_MIN_MILLIS = 500L
 
