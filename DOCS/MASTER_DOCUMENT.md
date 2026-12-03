@@ -43,7 +43,7 @@ Además: pronunciación evaluada sobre la **grabación real** de la voz
 del alumno, y escucha con diálogos reproducidos por la voz francesa
 del dispositivo.
 
-**Prioridad de construcción:** ver §3 (H01 → H12).
+**Prioridad de construcción:** ver §3 (H01 → H13).
 
 ---
 
@@ -215,6 +215,11 @@ Sección Juegos: emparejar palabras en dos columnas contra el reloj
 (Ver `DOCS/ANNEX_H12.md`)
 Varios dispositivos con la misma cuenta juntan su progreso en la copia
 de Drive en vez de sustituirse.
+
+### Hito 13 — Interfaz: cristal biselado, sin scroll y con menos toques
+(Ver `DOCS/ANNEX_H13.md`)
+Rediseño visual de toda la app: placas de cristal biselado sobre fondo
+oscuro, pantallas que caben sin desplazar y menos toques para llegar.
 
 ---
 

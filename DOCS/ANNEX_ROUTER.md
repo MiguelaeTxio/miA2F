@@ -41,6 +41,7 @@ Este archivo es ahora:
 | H10 | Práctica libre por tema | `DOCS/ANNEX_H10.md` |
 | H11 | Juegos de vocabulario | `DOCS/ANNEX_H11.md` |
 | H12 | Sincronización entre dispositivos | `DOCS/ANNEX_H12.md` |
+| H13 | Interfaz: cristal biselado, sin scroll y con menos toques | `DOCS/ANNEX_H13.md` |
 
 ---
 
