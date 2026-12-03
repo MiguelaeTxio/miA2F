@@ -104,7 +104,7 @@ fun ConcordanceGameScreen(
                         "tardas en contestar se resta del tiempo, y si " +
                         "fallas se resta el doble. Cada frase tiene un " +
                         "tope de " +
-                        "${seconds(AuxiliaryGame.CAP_START_MILLIS)} s " +
+                        "${seconds(ConcordanceGame.CAP_START_MILLIS)} s " +
                         "(el fondo se va poniendo rojo): si se agota, " +
                         "es fallo. Cada fallo baja el tope " +
                         "${seconds(AuxiliaryGame.CAP_STEP_MILLIS)} s, " +

@@ -44,6 +44,19 @@ object ConcordanceGame {
     const val QUESTIONS = 50
     const val OPTIONS = 3
 
+    // Tope inicial por frase más largo que en «Être o avoir»: hay que
+    // leer una frase y elegir entre tres (Miguel Ángel, S5: «hiper
+    // difícil»). Baja igual: 0,25 s por fallo hasta 0,5 s.
+    // ---
+    // Longer starting cap per sentence than in "Être o avoir": a
+    // sentence to read and three options (Miguel Ángel, S5: "far too
+    // hard"). It drops the same: 0.25 s per fault down to 0.5 s.
+    const val CAP_START_MILLIS = 2_500L
+
+    fun capFor(faults: Int): Long =
+        (CAP_START_MILLIS - faults * AuxiliaryGame.CAP_STEP_MILLIS)
+            .coerceAtLeast(AuxiliaryGame.CAP_MIN_MILLIS)
+
     // Solo il, elle, ils, elles y sujetos nominales (Miguel Ángel, S4):
     // nada de je, tu, nous ni vous. Sin sujetos mixtos.
     // ---

@@ -48,7 +48,7 @@ sealed class ConcordanceState {
         val lastWasRight: Boolean?,
         val chosen: String? = null,
         val elapsed: Long = 0L,
-        val capMillis: Long = AuxiliaryGame.CAP_START_MILLIS,
+        val capMillis: Long = ConcordanceGame.CAP_START_MILLIS,
         val isTimeout: Boolean = false,
     ) : ConcordanceState()
 
@@ -187,7 +187,7 @@ class ConcordanceGameViewModel @Inject constructor(
             right = right,
             wrong = wrong,
             lastWasRight = null,
-            capMillis = AuxiliaryGame.capFor(wrong),
+            capMillis = ConcordanceGame.capFor(wrong),
         )
         clock?.cancel()
         clock = viewModelScope.launch {
