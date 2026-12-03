@@ -33,15 +33,21 @@ sigue mientras el alumno quiera.
 
 ---
 
-## HOJA DE RUTA
+## COMPLETADAS EN S4 (2026-11-29)
 
-1. **Elegir conceptos** desde el temario (uno o varios, de cualquier
-   unidad).
-2. **Rondas adaptativas:** ronda de ejercicios; la siguiente se centra
-   en los conceptos y errores fallados; botón para seguir o terminar.
-3. **Registro** en el historial (tipo propio de sesión), excluido del
-   cálculo de progreso del curso.
-4. **Verificación en el móvil.**
+Puntos 1-3 (`1694920`): botón «Práctica libre por tema», selector de
+conceptos por unidad, rondas de 10 ejercicios
+(`GeminiRepository.generatePractice`; la siguiente se centra en los
+fallos de la anterior), «Otra ronda» / «Terminar práctica». Tipo
+`practice` fuera de los cálculos de progreso.
+
+---
+
+## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
+
+1. **Verificación en el móvil:** elegir conceptos de una unidad no
+   alcanzada, hacer dos rondas (la segunda insiste en lo fallado) y
+   comprobar que «Mi progreso» y «Continuar progreso» no cambian.
 
 ---
 
@@ -49,4 +55,4 @@ sigue mientras el alumno quiera.
 
 | Sesión | Fecha | Trabajo realizado |
 |---|---|---|
-| S4 | 2026-11-29 | Hito creado con su hoja de ruta. |
+| S4 | 2026-11-29 | Hito creado con su hoja de ruta; puntos 1-3 construidos. |

@@ -58,6 +58,20 @@ sesiones): estado de cada concepto (`ConceptProgressCalculator`), el
 planificador y Gemini usan ese estado, prueba de repaso cada 3 clases
 y pantalla «Mi progreso». Falta la verificación en el móvil.
 
+## COMPLETADAS EN S4 (2026-11-29 a 2026-12-01)
+
+- **Notas por porcentaje** (`02487d7`, decisión de Miguel Ángel):
+  `Grade.kt` — Suspenso < 60 %, Aprobado 60 %, Notable 70 %,
+  Sobresaliente 90 %. Clase aprobada al 60 %.
+- **Examen de unidad al 80 %** (`0ecce02`) para pasar de unidad;
+  sustituye al «test para saltar unidad». Unidades ya superadas por
+  la regla antigua se conservan si hay clases de una unidad posterior.
+- **Examen con las cuatro destrezas** (`2595243`, `0209c08`): partes
+  escrita, lectura, escucha y oral (`EXAM_PARTS`), 80 % en cada una;
+  unidad superada con las cuatro aprobadas; una parte suspendida se
+  repite sola. Sin atajo al examen: solo tras las clases de la unidad
+  con las cuatro destrezas hechas.
+
 ---
 
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
@@ -66,7 +80,10 @@ y pantalla «Mi progreso». Falta la verificación en el móvil.
    verificación de H03: un concepto fallado aparece en observación; tras acertarlo
    en dos sesiones distintas pasa a superado; tras 3 clases aparece
    la prueba de repaso y su resultado cambia los estados; «Mi
-   progreso» refleja todo lo anterior.
+   progreso» refleja todo lo anterior. Examen de unidad: tras las
+   clases, «Continuar progreso» lleva a las cuatro partes por orden;
+   una parte por debajo del 80 % se repite sola y la unidad solo se
+   supera con las cuatro aprobadas.
 
 ---
 
@@ -80,3 +97,4 @@ y pantalla «Mi progreso». Falta la verificación en el móvil.
 | S3 | 2026-11-26 | Punto 3 hecho a falta de verificar (`5c3c900`): «Hacer prueba de repaso» destacado tras 3 clases normales terminadas desde el último repaso terminado (los tests no cuentan). Conceptos en observación hasta 8, completados hasta 5 con acertados o superados al azar. Sesión `review` con unidad sintética `review`. `GeminiRepository.generatePerConcept` común a test y repaso; `LessonViewModel`/`LessonScreen` pasan de `isTest` a `kind`; `HomeViewModel` nuevo. |
 | S3 | 2026-11-26 | Punto 4 hecho a falta de verificar (`e530efb`): pantalla «Mi progreso» (`ui/progress/`), recuentos por estado en cada unidad y conceptos con su estado al abrirla; el ViewModel se crea con clave nueva en cada apertura. Historial con «Test · unidad» y «Repaso». |
 | S3 | 2026-11-26 | Miguel Ángel deja la verificación (punto 5) para el final. PCH a H05. |
+| S4 | 2026-11-29 | Notas por porcentaje, examen de unidad al 80 % y examen de cuatro partes (ver COMPLETADAS EN S4). |

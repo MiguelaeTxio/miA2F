@@ -44,12 +44,24 @@ progreso en vez de sustituirse, sin perder nada de ninguno.
 
 ---
 
-## HOJA DE RUTA
+## COMPLETADAS EN S4 (2026-11-30 a 2026-12-02)
 
-1. **Combinación y sincronización** (hecho en S4).
-2. **Verificación con el móvil y la tablet:** actualizar los dos,
-   sincronizar en ambos y comprobar que cada uno tiene las clases de
-   los dos.
+- Combinación y sincronización (`285ce6d`), diseño de arriba.
+- Subida al terminar cada sesión (`bd1b73c`): solo se sincronizaba al
+  mostrarse el inicio y lo hecho en el móvil por la noche no llegaba a
+  la tablet. `markPending` sube enseguida en segundo plano
+  (`sync(updateLocal = false)`), con un Mutex que serializa.
+- «Progreso perdido» (2026-12-02): los logs del móvil mostraron local
+  34, Drive 34, combinado 34; no se perdió nada. Lo que fallaba era el
+  bloque pendiente calculado por id (`ca22e95`, H09).
+
+---
+
+## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
+
+1. **Verificación con el móvil y la tablet:** actualizar los dos;
+   terminar una clase en uno y, al abrir el otro, comprobar que la
+   tiene y que «Continuar progreso» ofrece lo mismo en ambos.
 
 ---
 
@@ -58,3 +70,4 @@ progreso en vez de sustituirse, sin perder nada de ninguno.
 | Sesión | Fecha | Trabajo realizado |
 |---|---|---|
 | S4 | 2026-11-30 | Hito creado; combinación y sincronización construidas. |
+| S4 | 2026-12-02 | Subida en segundo plano al terminar cada sesión. |

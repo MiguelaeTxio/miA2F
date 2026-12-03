@@ -148,6 +148,19 @@ decidió probarlo todo al final.
   Room v3 con la tabla `writing_slip` (migración 2→3, SQL igual al que
   genera Room); copia de Drive en formato 2 con `writingSlips`.
 
+## COMPLETADAS EN S4 (2026-11-29 a 2026-12-03)
+
+- **Despistes inventados por Gemini** (`1001257`, `5fb5068`): con la
+  corrección idéntica a la respuesta se descartan los despistes;
+  `SlipCheck` solo acepta un despiste de puntuación, guiones, comillas
+  o mayúsculas si esos caracteres difieren entre respuesta y
+  corrección (Gemini decía «falta el punto final» habiéndolo).
+- **Profesora como en A2 real** (`02487d7`): los despistes nunca
+  suspenden (deroga la reincidencia de S3); una palabra mal tecleada
+  reconocible es despiste.
+- **Número de ejercicios** lo decide la profesora, entre 8 y 20
+  (`3be3156`, ver H09).
+
 ---
 
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
@@ -157,9 +170,9 @@ decidió probarlo todo al final.
    su concepto, y la clase en el historial tras cerrar y abrir la app.
    Un test aprobado (la siguiente clase cambia de unidad) y uno con
    algún fallo (sigue en la unidad). Despistes: una respuesta sin punto
-   final sale como «Detalle de escritura (aviso N de 3)» y la cuenta
-   como correcta; la tercera vez del mismo tipo sale «Falta grave por
-   reincidencia» y la cuenta como error. La actualización a Room v3 no
+   final sale como detalle de escritura, cuenta como correcta y nunca
+   suspende; una respuesta con punto final no recibe ningún aviso de
+   punto. La actualización a Room v3 no
    debe cerrar la app (si lo hace, `crash_log.txt` vía «Subir logs a
    Drive»). Todo fallo, corregirlo con evidencia.
 

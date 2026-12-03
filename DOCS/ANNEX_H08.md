@@ -38,6 +38,20 @@ tienen otro sitio o mezclan varios.
 3. Un commit por corrección, con compilación verde comprobada, y
    verificación en el móvil con criterio objetivo.
 
+## COMPLETADAS EN S4 (2026-11-29 a 2026-12-03)
+
+- Despistes de puntuación inventados por Gemini (`1001257`,
+  `5fb5068`, detalle en H03).
+- «Mi progreso» por colores (`9616dd6`): cada unidad con su color,
+  lo superado en tono suave, lo pendiente en gris, sin números
+  pequeños.
+- Ajustes como engranaje ⚙ arriba a la derecha del inicio
+  (`6c1b018`); se retira el botón del final de la lista.
+- Incidencia «progreso perdido» (2026-12-02): los logs del móvil
+  demostraron que no se perdió nada; el fallo real era el bloque
+  pendiente calculado por id en vez de por hora de fin (`ca22e95`,
+  detalle en H09/H12).
+
 ---
 
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
@@ -50,7 +64,9 @@ tienen otro sitio o mezclan varios.
    subida de logs), H03 punto 1 (clases, tests, historial y
    despistes), H04 punto 1 (estados de los conceptos, repaso, «Mi
    progreso»), H05 punto 1 (copia y restauración en los dos móviles),
-   H06 punto 1 (pronunciación) y H07 punto 1 (escucha).
+   H06 punto 1 (pronunciación), H07 punto 1 (escucha), H09, H10,
+   H11 y H12 (sus puntos de verificación). De H08: «Mi progreso» por
+   colores y el engranaje de Ajustes, a la vista en el móvil.
 
 ---
 
@@ -59,3 +75,4 @@ tienen otro sitio o mezclan varios.
 | Sesión | Fecha | Trabajo realizado |
 |---|---|---|
 | S3 | 2026-11-29 | Hito creado en el cierre de S3. |
+| S4 | 2026-11-29 a 2026-12-03 | Despistes inventados, «Mi progreso» por colores, engranaje de Ajustes, diagnóstico del «progreso perdido». |

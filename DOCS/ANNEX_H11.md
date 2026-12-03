@@ -41,12 +41,60 @@ alumno se supere a sí mismo.»
 
 ---
 
-## HOJA DE RUTA
+## COMPLETADAS EN S4 (2026-11-30 a 2026-12-03)
 
-1. **Sección Juegos** con los tres juegos y sus récords.
-2. **Juego de parejas** con tandas, temporizador, relleno y puntos.
-3. **Récords** de partida y por tanda, con aviso de récord nuevo.
-4. **Verificación en el móvil.**
+- **Parejas contra el reloj** (`48a6889`): sección Juegos con
+  Relacionados, Bilingües y Participios, tres tandas, relleno al
+  quedar 2 parejas, puntos por aciertos por minuto y récords
+  (`GameRecordStore`).
+- **Être o avoir** (`c605560` … `4041674`), diseñado con Miguel Ángel
+  por iteraciones. Reglas finales:
+  - Partida de 50: los 17 de la regla de Dr. y Mrs. Vandertramp, 8
+    pronominales al azar de 16 y 25 verbos de avoir al azar de 40
+    (`AuxiliaryGame`, lista fija sin Gemini). Cada participio sale con
+    su infinitivo (levé: lever/avoir frente a se lever/être).
+  - Banca de 30 s: el tiempo hasta pulsar se resta; fallar resta el
+    doble.
+  - Tope por participio: 1,75 s al empezar; cada fallo (error o tope
+    agotado) lo baja 0,25 s, con suelo de 0,5 s. Agotarlo es fallo.
+  - Tres fallos seguidos acaban la partida.
+  - Fondo que vira al rojo mientras corre el tope; destello verde o
+    rojo al resolver; pitido corto al acertar y tono de error al
+    fallar (`ToneGenerator`, sin archivos de audio).
+  - «Preparados… Listos… ¡YA!» con pitidos antes de empezar.
+  - Créditos finales: GAME OVER (o FIN), motivo, aciertos, fallos,
+    participios jugados, récord y la lista «Para repasar» con los
+    fallados.
+  - Récord: número de aciertos de la partida (clave
+    `auxiliary_right_50cap`).
+
+---
+
+## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
+
+1. **Juego nuevo «Concordancias»** (petición de Miguel Ángel al cerrar
+   S4), del mismo estilo que «Être o avoir» y con sus mismas reglas
+   (banca de 30 s con fallo al doble, tope de 1,75 s que baja 0,25 s
+   por fallo hasta 0,5 s, tres fallos seguidos acaban, fondo al rojo,
+   destellos, sonidos, cuenta atrás, créditos con «Para repasar» y
+   récord por aciertos, con su propia clave):
+   - En pantalla, sujeto + auxiliar être conjugado + hueco, y tres
+     botones con tres concordancias del mismo participio al azar
+     (p. ej. «Elles sont ___»: allé / allée / allées). Una es la
+     correcta; las otras dos, dos de las demás formas (-é, -ée, -és,
+     -ées, o la forma propia si el participio es irregular: né, venu,
+     mort…).
+   - Participios de los verbos de être del juego anterior, incluidos
+     los pronominales con su pronombre («Elle s'est ___»: levé / levée
+     / levés).
+   - Solo sujetos con género y número inequívocos: il, elle, ils,
+     elles y sujetos nominales (Marie, Paul et Luc, mes sœurs, les
+     garçons…). Nada de je, tu, nous ni vous.
+   - Partida de 50 preguntas, como el juego anterior.
+   - Tarjeta propia en la sección Juegos con su récord.
+2. **Verificación en el móvil** de los juegos: parejas (tandas,
+   relleno, récords), «Être o avoir» (todas las reglas de arriba) y
+   «Concordancias» cuando exista.
 
 ---
 
@@ -55,3 +103,4 @@ alumno se supere a sí mismo.»
 | Sesión | Fecha | Trabajo realizado |
 |---|---|---|
 | S4 | 2026-11-30 | Hito creado con sus decisiones y hoja de ruta. |
+| S4 | 2026-11-30 a 2026-12-03 | Parejas contra el reloj y «Être o avoir» construidos. |

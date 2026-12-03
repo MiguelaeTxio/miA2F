@@ -1,6 +1,6 @@
 # PUNTO DE REANUDACIÓN — miA2F
 
-**Última sesión cerrada:** S3 (2026-11-26 a 2026-11-29).
+**Última sesión cerrada:** S4 (2026-11-29 a 2026-12-03).
 **Sesiones abiertas:** las bitácoras de `DOCS/SESSION/BITACORAS/`
 
 > Desde 2026-11-29 (sesiones por tarea) este archivo **no es el punto de
@@ -12,20 +12,20 @@
 
 ## Qué hacer en la siguiente sesión — EMPEZAR POR AQUÍ
 
-La app ya está en uso diario (Miguel Ángel y Silvia). Lo que toca es
-**resolución de errores y retoques**: hito H08
-(`DOCS/ANNEX_H08.md`), con su método (logs subidos a Drive antes que
-suposiciones).
+Miguel Ángel dejó fijada la tarea de la próxima sesión al cerrar S4:
+**construir el juego «Concordancias»** (hito H11,
+`DOCS/ANNEX_H11.md`, Hoja de Ruta punto 1, con el diseño completo).
 
-1. Abrir la bitácora de la sesión (`newflow-android-pisa` PASO 1.5) y
-   empezar directamente por la tarea que indique Miguel Ángel,
-   clasificándola en su hito.
-2. Si trae un fallo, pedir «Subir logs a Drive» y leer el manifiesto
-   antes de diagnosticar.
+1. Abrir la bitácora de la sesión (`newflow-android-pisa` PASO 1.5) con
+   esa tarea en H11 y empezar directamente a construirla, reutilizando
+   el código de «Être o avoir» (`data/games/AuxiliaryGame.kt`,
+   `ui/games/AuxiliaryGame*`).
+2. Si Miguel Ángel trae además un fallo, pedir «Subir logs a Drive» y
+   leer el manifiesto antes de diagnosticar (método de H08).
 
 ## Pendientes conocidos
 
-- Verificaciones en el móvil aún sin hacer, cada una en el punto 1 de
-  la hoja de ruta de su anexo: H01 (móvil de Silvia y primera subida
-  de logs), H03 (clases, tests, despistes y paso a Room v3), H04, H05,
-  H06 y H07. Se cierran según se compruebe cada una con el uso.
+- Verificaciones en el móvil aún sin hacer, cada una en su anexo:
+  H01, H03, H04, H05, H06, H07, H08, H09, H10, H11 y H12 (este último
+  con el móvil y la tablet). Se cierran según Miguel Ángel las
+  compruebe con el uso; cualquier fallo, corregirlo con evidencia.
