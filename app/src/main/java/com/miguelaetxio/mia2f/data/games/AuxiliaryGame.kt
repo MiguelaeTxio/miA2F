@@ -68,7 +68,7 @@ object AuxiliaryGame {
         (CAP_START_MILLIS - faults * CAP_STEP_MILLIS)
             .coerceAtLeast(CAP_MIN_MILLIS)
 
-    private val VANDERTRAMP = listOf(
+    val VANDERTRAMP = listOf(
         "aller" to "allé", "venir" to "venu", "arriver" to "arrivé",
         "partir" to "parti", "entrer" to "entré", "sortir" to "sorti",
         "monter" to "monté", "descendre" to "descendu",
@@ -78,7 +78,7 @@ object AuxiliaryGame {
         "revenir" to "revenu", "rentrer" to "rentré",
     )
 
-    private val PRONOMINAL = listOf(
+    val PRONOMINAL = listOf(
         "se lever" to "levé", "se laver" to "lavé",
         "se coucher" to "couché", "se réveiller" to "réveillé",
         "s'habiller" to "habillé", "se promener" to "promené",

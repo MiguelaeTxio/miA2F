@@ -48,6 +48,7 @@ import com.miguelaetxio.mia2f.ui.home.HomeViewModel
 import com.miguelaetxio.mia2f.ui.keytransfer.scanKeyQr
 import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.ui.games.AuxiliaryGameScreen
+import com.miguelaetxio.mia2f.ui.games.ConcordanceGameScreen
 import com.miguelaetxio.mia2f.ui.games.GameScreen
 import com.miguelaetxio.mia2f.ui.games.GamesScreen
 import com.miguelaetxio.mia2f.ui.lesson.LessonScreen
@@ -104,6 +105,7 @@ private fun AppRoot(
     var gameKind by rememberSaveable { mutableStateOf<GameKind?>(null) }
     var gameRun by rememberSaveable { mutableStateOf(0) }
     var showAuxiliaryGame by rememberSaveable { mutableStateOf(false) }
+    var showConcordanceGame by rememberSaveable { mutableStateOf(false) }
     var practiceIds by rememberSaveable { mutableStateOf(listOf<String>()) }
     // Clave nueva en cada apertura para recalcular el progreso.
     // ---
@@ -163,6 +165,10 @@ private fun AppRoot(
             onBack = { showAuxiliaryGame = false },
             viewModel = hiltViewModel(key = "auxiliary-$gameRun"),
         )
+        showConcordanceGame -> ConcordanceGameScreen(
+            onBack = { showConcordanceGame = false },
+            viewModel = hiltViewModel(key = "concordance-$gameRun"),
+        )
         showGames -> GamesScreen(
             onBack = { showGames = false },
             onPlay = { kind ->
@@ -172,6 +178,10 @@ private fun AppRoot(
             onPlayAuxiliary = {
                 gameRun += 1
                 showAuxiliaryGame = true
+            },
+            onPlayConcordance = {
+                gameRun += 1
+                showConcordanceGame = true
             },
         )
         showPracticePicker -> PracticePickerScreen(

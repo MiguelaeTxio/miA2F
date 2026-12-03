@@ -44,6 +44,7 @@ fun GamesScreen(
     onBack: () -> Unit,
     onPlay: (GameKind) -> Unit,
     onPlayAuxiliary: () -> Unit,
+    onPlayConcordance: () -> Unit,
     viewModel: GamesViewModel = hiltViewModel(),
 ) {
     Column(
@@ -117,6 +118,37 @@ fun GamesScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Button(onClick = onPlayAuxiliary) { Text("Jugar") }
+            }
+        }
+        // Concordancia del participio con être, mismas reglas (S5).
+        // ---
+        // Participle agreement with être, same rules (S5).
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "Concordancias",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    "Sale un sujeto con être y pulsas la forma del " +
+                        "participio que concuerda: «Elles sont allées». " +
+                        "Mismas reglas de tiempo que «Être o avoir».",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val bestRight =
+                    viewModel.recordStore.bestConcordanceRight()
+                Text(
+                    if (bestRight > 0) {
+                        "Récord: $bestRight aciertos"
+                    } else {
+                        "Sin récord todavía"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Button(onClick = onPlayConcordance) { Text("Jugar") }
             }
         }
     }

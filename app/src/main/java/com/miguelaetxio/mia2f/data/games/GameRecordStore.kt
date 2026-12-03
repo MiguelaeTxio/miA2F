@@ -70,6 +70,21 @@ class GameRecordStore @Inject constructor(
     fun saveAuxiliary(right: Int): Boolean =
         saveIfBetter(KEY_AUX_RIGHT, right)
 
+    /**
+     * "Concordances": most right answers in one game, with its own key.
+     * ---
+     * «Concordancias»: más aciertos en una partida, con su propia clave.
+     */
+    fun bestConcordanceRight(): Int = prefs.getInt(KEY_CONCORD_RIGHT, 0)
+
+    /**
+     * Saves a "Concordances" game; true if it beats the record.
+     * ---
+     * Guarda una partida de «Concordancias»; true si bate el récord.
+     */
+    fun saveConcordance(right: Int): Boolean =
+        saveIfBetter(KEY_CONCORD_RIGHT, right)
+
     private fun saveIfBetter(key: String, points: Int): Boolean {
         if (points <= prefs.getInt(key, 0)) return false
         prefs.edit().putInt(key, points).apply()
@@ -84,5 +99,6 @@ class GameRecordStore @Inject constructor(
     private companion object {
         const val PREFS_NAME = "game_records"
         const val KEY_AUX_RIGHT = "auxiliary_right_50cap"
+        const val KEY_CONCORD_RIGHT = "concordance_right_50cap"
     }
 }
