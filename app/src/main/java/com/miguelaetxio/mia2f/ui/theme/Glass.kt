@@ -136,6 +136,7 @@ fun GlassButtonBox(
     accent: Color = Mia2fColors.Blue,
     enabled: Boolean = true,
     corner: Dp = 22.dp,
+    strength: Float = 1f,
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -149,7 +150,7 @@ fun GlassButtonBox(
                 scaleY = scale
                 alpha = if (enabled) 1f else 0.4f
             }
-            .glass(accent = accent, corner = corner)
+            .glass(accent = accent, corner = corner, strength = strength)
             .clip(RoundedCornerShape(corner))
             .clickable(
                 interactionSource = interaction,
