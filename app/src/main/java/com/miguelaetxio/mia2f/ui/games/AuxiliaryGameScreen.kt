@@ -1,5 +1,7 @@
 package com.miguelaetxio.mia2f.ui.games
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +46,29 @@ fun AuxiliaryGameScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val normal = MaterialTheme.colorScheme.background
+    // Pitido corto al acertar y otro distinto al fallar (Miguel Ángel,
+    // S4). Si el sistema no da el generador de tonos, sin sonido.
+    // ---
+    // Short beep when right and a different one when wrong (Miguel
+    // Ángel, S4). If the system gives no tone generator, no sound.
+    val tones = remember {
+        runCatching {
+            ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME)
+        }.getOrNull()
+    }
+    DisposableEffect(tones) { onDispose { tones?.release() } }
+    val playing = state as? AuxiliaryState.Playing
+    LaunchedEffect(playing?.number, playing?.lastWasRight) {
+        when (playing?.lastWasRight) {
+            true -> tones?.startTone(
+                ToneGenerator.TONE_PROP_BEEP, RIGHT_TONE_MILLIS,
+            )
+            false -> tones?.startTone(
+                ToneGenerator.TONE_SUP_ERROR, WRONG_TONE_MILLIS,
+            )
+            null -> Unit
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -219,5 +247,8 @@ private fun seconds(millis: Long): String =
 private const val LOW_MILLIS = 3000L
 private const val BUTTON_HEIGHT = 88
 private const val MAX_SHIFT = 0.85f
+private const val TONE_VOLUME = 80
+private const val RIGHT_TONE_MILLIS = 120
+private const val WRONG_TONE_MILLIS = 250
 private val FLASH_RED = Color(0xFFE53935)
 private val FLASH_GREEN = Color(0xFF43A047)
