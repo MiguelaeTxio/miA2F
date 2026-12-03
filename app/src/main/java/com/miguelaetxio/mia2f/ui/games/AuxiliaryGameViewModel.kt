@@ -28,11 +28,13 @@ sealed class AuxiliaryState {
     /**
      * lastWasRight is null while answering, or the result of the last
      * answer during the short pause between participles (clock
-     * stopped).
+     * stopped). elapsed is the time on this participle, for the red
+     * shift; isTimeout, that the cap ran out.
      * ---
      * lastWasRight es null mientras se contesta, o el resultado de la
      * última respuesta durante la pausa breve entre participios (reloj
-     * parado).
+     * parado). elapsed es el tiempo en este participio, para el
+     * corrimiento al rojo; isTimeout, que se agotó el tope.
      */
     data class Playing(
         val number: Int,
@@ -41,6 +43,9 @@ sealed class AuxiliaryState {
         val right: Int,
         val wrong: Int,
         val lastWasRight: Boolean?,
+        val elapsed: Long = 0L,
+        val capMillis: Long = AuxiliaryGame.CAP_START_MILLIS,
+        val isTimeout: Boolean = false,
     ) : AuxiliaryState()
 
     data class Over(
@@ -102,9 +107,26 @@ class AuxiliaryGameViewModel @Inject constructor(
     fun answer(isEtre: Boolean) {
         val playing = _state.value as? AuxiliaryState.Playing ?: return
         if (playing.lastWasRight != null) return
+        val elapsed = (System.currentTimeMillis() - shownAt)
+            .coerceAtMost(playing.capMillis)
+        resolve(
+            playing,
+            isRight = isEtre == playing.participle.isEtre,
+            elapsed = elapsed,
+            isTimeout = false,
+        )
+    }
+
+    // Acierto, fallo o tope agotado (que cuenta como fallo).
+    // ---
+    // Right, wrong or cap run out (which counts as wrong).
+    private fun resolve(
+        playing: AuxiliaryState.Playing,
+        isRight: Boolean,
+        elapsed: Long,
+        isTimeout: Boolean,
+    ) {
         clock?.cancel()
-        val elapsed = System.currentTimeMillis() - shownAt
-        val isRight = isEtre == playing.participle.isEtre
         if (isRight) right += 1 else wrong += 1
         bank -= if (isRight) elapsed else elapsed * AuxiliaryGame.WRONG_FACTOR
         if (bank <= 0) {
@@ -116,6 +138,8 @@ class AuxiliaryGameViewModel @Inject constructor(
             right = right,
             wrong = wrong,
             lastWasRight = isRight,
+            elapsed = elapsed,
+            isTimeout = isTimeout,
         )
         viewModelScope.launch {
             delay(PAUSE)
@@ -143,20 +167,33 @@ class AuxiliaryGameViewModel @Inject constructor(
             right = right,
             wrong = wrong,
             lastWasRight = null,
+            capMillis = AuxiliaryGame.capFor(wrong),
         )
         clock?.cancel()
         clock = viewModelScope.launch {
             while (true) {
                 delay(TICK)
-                val left = bank - (System.currentTimeMillis() - shownAt)
+                val elapsed = System.currentTimeMillis() - shownAt
+                val left = bank - elapsed
                 if (left <= 0) {
                     bank = 0
                     end(isCompleted = false)
                     break
                 }
-                (_state.value as? AuxiliaryState.Playing)?.let {
-                    _state.value = it.copy(millisLeft = left)
+                val playing = _state.value as? AuxiliaryState.Playing ?: break
+                if (elapsed >= playing.capMillis) {
+                    resolve(
+                        playing,
+                        isRight = false,
+                        elapsed = playing.capMillis,
+                        isTimeout = true,
+                    )
+                    break
                 }
+                _state.value = playing.copy(
+                    millisLeft = left,
+                    elapsed = elapsed,
+                )
             }
         }
     }

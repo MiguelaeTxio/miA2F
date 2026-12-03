@@ -102,7 +102,8 @@ fun GamesScreen(
                 Text(
                     "Sale un participio y pulsas con qué auxiliar va. " +
                         "Lo que tardas se resta de tu tiempo; fallar " +
-                        "resta el doble.",
+                        "resta el doble, y cada participio tiene un " +
+                        "tope que baja con cada fallo.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 val bestLeft = viewModel.recordStore.bestAuxiliaryLeft()

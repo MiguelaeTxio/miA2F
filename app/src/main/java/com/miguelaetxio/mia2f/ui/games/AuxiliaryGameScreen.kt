@@ -1,8 +1,10 @@
 package com.miguelaetxio.mia2f.ui.games
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,8 +40,12 @@ fun AuxiliaryGameScreen(
     viewModel: AuxiliaryGameViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val normal = MaterialTheme.colorScheme.background
     Column(
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundFor(state, normal))
+            .padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextButton(onClick = onBack) { Text("← Volver") }
@@ -51,7 +59,13 @@ fun AuxiliaryGameScreen(
                         "Tienes ${seconds(AuxiliaryGame.START_MILLIS)} s " +
                         "para ${AuxiliaryGame.QUESTIONS} participios: lo " +
                         "que tardas en contestar se resta del tiempo, y " +
-                        "si fallas se resta el doble.",
+                        "si fallas se resta el doble. Cada participio " +
+                        "tiene un tope de " +
+                        "${seconds(AuxiliaryGame.CAP_START_MILLIS)} s " +
+                        "(el fondo se va poniendo rojo): si se agota, " +
+                        "es fallo. Cada fallo baja el tope " +
+                        "${seconds(AuxiliaryGame.CAP_STEP_MILLIS)} s, " +
+                        "hasta ${seconds(AuxiliaryGame.CAP_MIN_MILLIS)} s.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -109,7 +123,8 @@ private fun Playing(
 ) {
     Text(
         "${state.number} de ${AuxiliaryGame.QUESTIONS} · " +
-            "${state.right} bien · ${state.wrong} mal",
+            "${state.right} bien · ${state.wrong} mal · " +
+            "tope ${seconds(state.capMillis)} s",
         style = MaterialTheme.typography.bodyMedium,
     )
     Text(
@@ -142,8 +157,11 @@ private fun Playing(
     }
     state.lastWasRight?.let { isRight ->
         Text(
-            (if (isRight) "✓ Bien: " else "✗ Era con ") +
-                if (state.participle.isEtre) "être" else "avoir",
+            when {
+                isRight -> "✓ Bien: "
+                state.isTimeout -> "⏱ Tiempo: era con "
+                else -> "✗ Era con "
+            } + if (state.participle.isEtre) "être" else "avoir",
             color = if (isRight) {
                 MaterialTheme.colorScheme.primary
             } else {
@@ -177,8 +195,32 @@ private fun Playing(
     }
 }
 
+// Corrimiento al rojo mientras corre el tope del participio; al
+// resolverlo, destello verde (acierto) o rojo (fallo o tope) durante
+// la pausa, y vuelta al color normal con el siguiente participio.
+// ---
+// Red shift while the participle's cap runs; once resolved, a green
+// (right) or red (wrong or timeout) flash during the pause, and back
+// to the normal colour with the next participle.
+private fun backgroundFor(state: AuxiliaryState, normal: Color): Color {
+    val playing = state as? AuxiliaryState.Playing ?: return normal
+    return when (playing.lastWasRight) {
+        true -> FLASH_GREEN
+        false -> FLASH_RED
+        null -> lerp(
+            normal,
+            FLASH_RED,
+            (playing.elapsed.toFloat() / playing.capMillis)
+                .coerceIn(0f, 1f) * MAX_SHIFT,
+        )
+    }
+}
+
 private fun seconds(millis: Long): String =
     String.format(Locale.getDefault(), "%.1f", millis / 1000.0)
 
 private const val LOW_MILLIS = 3000L
 private const val BUTTON_HEIGHT = 88
+private const val MAX_SHIFT = 0.85f
+private val FLASH_RED = Color(0xFFE53935)
+private val FLASH_GREEN = Color(0xFF43A047)
