@@ -25,6 +25,15 @@ sealed class AuxiliaryState {
     data class Intro(val bestRight: Int) : AuxiliaryState()
 
     /**
+     * "Preparados, listos, ¡ya!" before the first participle; step
+     * goes 1, 2, 3.
+     * ---
+     * «Preparados, listos, ¡ya!» antes del primer participio; step va
+     * 1, 2, 3.
+     */
+    data class Countdown(val step: Int) : AuxiliaryState()
+
+    /**
      * lastWasRight is null while answering, or the result of the last
      * answer during the short pause between participles (clock
      * stopped). elapsed is the time on this participle, for the red
@@ -47,15 +56,25 @@ sealed class AuxiliaryState {
         val isTimeout: Boolean = false,
     ) : AuxiliaryState()
 
+    /**
+     * End of the game; misses are the participles got wrong, for the
+     * end credits.
+     * ---
+     * Fin de partida; misses son los participios fallados, para los
+     * créditos finales.
+     */
     data class Over(
-        val isCompleted: Boolean,
+        val reason: EndReason,
         val reached: Int,
         val right: Int,
         val wrong: Int,
         val millisLeft: Long,
         val isRecord: Boolean,
+        val misses: List<Participle>,
     ) : AuxiliaryState()
 }
+
+enum class EndReason { COMPLETED, OUT_OF_TIME, WRONG_STREAK }
 
 /**
  * Runs one "être or avoir" game (S4, H11): a 10 s bank; each
@@ -82,7 +101,10 @@ class AuxiliaryGameViewModel @Inject constructor(
     private var shownAt = 0L
     private var right = 0
     private var wrong = 0
+    private var streak = 0
+    private val misses = mutableListOf<Participle>()
     private var clock: Job? = null
+    private var countdown: Job? = null
 
     /**
      * Starts a new game.
@@ -95,7 +117,17 @@ class AuxiliaryGameViewModel @Inject constructor(
         bank = AuxiliaryGame.START_MILLIS
         right = 0
         wrong = 0
-        show()
+        streak = 0
+        misses.clear()
+        clock?.cancel()
+        countdown?.cancel()
+        countdown = viewModelScope.launch {
+            for (step in 1..COUNTDOWN_STEPS) {
+                _state.value = AuxiliaryState.Countdown(step)
+                delay(COUNTDOWN_STEP_MILLIS)
+            }
+            show()
+        }
     }
 
     /**
@@ -126,10 +158,17 @@ class AuxiliaryGameViewModel @Inject constructor(
         isTimeout: Boolean,
     ) {
         clock?.cancel()
-        if (isRight) right += 1 else wrong += 1
+        if (isRight) {
+            right += 1
+            streak = 0
+        } else {
+            wrong += 1
+            streak += 1
+            misses += playing.participle
+        }
         bank -= if (isRight) elapsed else elapsed * AuxiliaryGame.WRONG_FACTOR
         if (bank <= 0) {
-            end(isCompleted = false)
+            end(EndReason.OUT_OF_TIME)
             return
         }
         _state.value = playing.copy(
@@ -143,7 +182,12 @@ class AuxiliaryGameViewModel @Inject constructor(
         viewModelScope.launch {
             delay(PAUSE)
             index += 1
-            if (index < participles.size) show() else end(isCompleted = true)
+            when {
+                streak >= AuxiliaryGame.WRONG_STREAK_LIMIT ->
+                    end(EndReason.WRONG_STREAK)
+                index < participles.size -> show()
+                else -> end(EndReason.COMPLETED)
+            }
         }
     }
 
@@ -154,6 +198,7 @@ class AuxiliaryGameViewModel @Inject constructor(
      */
     fun backToIntro() {
         clock?.cancel()
+        countdown?.cancel()
         _state.value = intro()
     }
 
@@ -176,7 +221,7 @@ class AuxiliaryGameViewModel @Inject constructor(
                 val left = bank - elapsed
                 if (left <= 0) {
                     bank = 0
-                    end(isCompleted = false)
+                    end(EndReason.OUT_OF_TIME)
                     break
                 }
                 val playing = _state.value as? AuxiliaryState.Playing ?: break
@@ -197,24 +242,29 @@ class AuxiliaryGameViewModel @Inject constructor(
         }
     }
 
-    private fun end(isCompleted: Boolean) {
+    private fun end(reason: EndReason) {
         clock?.cancel()
-        val reached = if (isCompleted) participles.size else index + 1
+        val reached = when (reason) {
+            EndReason.COMPLETED -> participles.size
+            EndReason.WRONG_STREAK -> index
+            EndReason.OUT_OF_TIME -> index + 1
+        }
         val left = bank.coerceAtLeast(0)
         val isRecord = recordStore.saveAuxiliary(right)
         AppLog.log(
             LogArea.STUDY,
             "Juego être/avoir: $reached/${participles.size}, $right " +
-                "bien, $wrong mal, quedan $left ms" +
+                "bien, $wrong mal, quedan $left ms, fin $reason" +
                 if (isRecord) " (récord)" else "",
         )
         _state.value = AuxiliaryState.Over(
-            isCompleted = isCompleted,
+            reason = reason,
             reached = reached,
             right = right,
             wrong = wrong,
             millisLeft = left,
             isRecord = isRecord,
+            misses = misses.toList(),
         )
     }
 
@@ -225,5 +275,7 @@ class AuxiliaryGameViewModel @Inject constructor(
     private companion object {
         const val TICK = 50L
         const val PAUSE = 600L
+        const val COUNTDOWN_STEPS = 3
+        const val COUNTDOWN_STEP_MILLIS = 800L
     }
 }

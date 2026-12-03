@@ -55,6 +55,11 @@ object AuxiliaryGame {
     // wrong answer. Starts at 1.75 s and every fault (wrong answer or
     // timeout) lowers it by 0.25 s for the rest of the game, down to
     // 0.5 s.
+    // Tres fallos seguidos (errores o topes) acaban la partida.
+    // ---
+    // Three faults in a row (wrong answers or timeouts) end the game.
+    const val WRONG_STREAK_LIMIT = 3
+
     const val CAP_START_MILLIS = 1_750L
     const val CAP_STEP_MILLIS = 250L
     const val CAP_MIN_MILLIS = 500L

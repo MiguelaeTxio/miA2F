@@ -3,6 +3,8 @@ package com.miguelaetxio.mia2f.ui.games
 import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /**
  * "Être or avoir" game: the participle in big letters, the bank
@@ -57,6 +62,18 @@ fun AuxiliaryGameScreen(
         }.getOrNull()
     }
     DisposableEffect(tones) { onDispose { tones?.release() } }
+    val countdown = (state as? AuxiliaryState.Countdown)?.step
+    LaunchedEffect(countdown) {
+        when (countdown) {
+            null -> Unit
+            3 -> tones?.startTone(
+                ToneGenerator.TONE_PROP_BEEP2, GO_TONE_MILLIS,
+            )
+            else -> tones?.startTone(
+                ToneGenerator.TONE_PROP_BEEP, RIGHT_TONE_MILLIS,
+            )
+        }
+    }
     val playing = state as? AuxiliaryState.Playing
     LaunchedEffect(playing?.number, playing?.lastWasRight) {
         when (playing?.lastWasRight) {
@@ -73,6 +90,7 @@ fun AuxiliaryGameScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundFor(state, normal))
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -94,7 +112,9 @@ fun AuxiliaryGameScreen(
                         "es fallo. Cada fallo baja el tope " +
                         "${seconds(AuxiliaryGame.CAP_STEP_MILLIS)} s, " +
                         "hasta ${seconds(AuxiliaryGame.CAP_MIN_MILLIS)} " +
-                        "s. El récord es el número de aciertos.",
+                        "s. Con ${AuxiliaryGame.WRONG_STREAK_LIMIT} " +
+                        "fallos seguidos se acaba la partida. El récord " +
+                        "es el número de aciertos.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -109,36 +129,93 @@ fun AuxiliaryGameScreen(
                 Button(onClick = viewModel::start) { Text("¡Empezar!") }
             }
             is AuxiliaryState.Playing -> Playing(current, viewModel)
-            is AuxiliaryState.Over -> {
-                Text(
-                    if (current.isCompleted) "¡Completado!" else
-                        "Se acabó el tiempo",
-                    style = MaterialTheme.typography.titleLarge,
+            is AuxiliaryState.Countdown -> Text(
+                when (current.step) {
+                    1 -> "Preparados…"
+                    2 -> "Listos…"
+                    else -> "¡YA!"
+                },
+                fontSize = 56.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(vertical = 48.dp),
+            )
+            is AuxiliaryState.Over -> Credits(current, viewModel)
+        }
+    }
+}
+
+// Créditos de fin de partida (Miguel Ángel, S4): las líneas van
+// apareciendo una a una, con los participios fallados al final para
+// repasarlos.
+// ---
+// End-of-game credits (Miguel Ángel, S4): the lines appear one by
+// one, with the participles got wrong at the end to review them.
+@Composable
+private fun Credits(
+    state: AuxiliaryState.Over,
+    viewModel: AuxiliaryGameViewModel,
+) {
+    val lines = buildList {
+        add(
+            when (state.reason) {
+                EndReason.COMPLETED -> "¡Completado! Te sobran " +
+                    "${seconds(state.millisLeft)} s."
+                EndReason.OUT_OF_TIME -> "Se acabó el tiempo."
+                EndReason.WRONG_STREAK ->
+                    "${AuxiliaryGame.WRONG_STREAK_LIMIT} fallos seguidos."
+            }
+        )
+        add("Aciertos: ${state.right}")
+        add("Fallos: ${state.wrong}")
+        add(
+            "Participios jugados: ${state.reached} de " +
+                "${AuxiliaryGame.QUESTIONS}"
+        )
+        if (state.isRecord) add("¡Récord nuevo!")
+        if (state.misses.isNotEmpty()) {
+            add("Para repasar:")
+            state.misses.forEach {
+                add(
+                    "${it.infinitive} → ${it.text}: " +
+                        if (it.isEtre) "être" else "avoir"
                 )
-                Text(
-                    if (current.isCompleted) {
-                        "Te sobran ${seconds(current.millisLeft)} s."
-                    } else {
-                        "Llegaste al participio ${current.reached} de " +
-                            "${AuxiliaryGame.QUESTIONS}."
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text("${current.right} bien · ${current.wrong} mal")
-                if (current.isRecord) {
-                    Text(
-                        "¡Récord nuevo!",
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                Button(onClick = viewModel::start) { Text("Otra partida") }
-                TextButton(onClick = viewModel::backToIntro) {
-                    Text("Ver récords")
-                }
             }
         }
     }
+    var shown by remember(state) { mutableIntStateOf(0) }
+    LaunchedEffect(state) {
+        while (shown < lines.size) {
+            delay(CREDIT_LINE_MILLIS)
+            shown += 1
+        }
+    }
+    Text(
+        if (state.reason == EndReason.COMPLETED) "FIN" else "GAME OVER",
+        fontSize = 44.sp,
+        fontWeight = FontWeight.Bold,
+        color = if (state.reason == EndReason.COMPLETED) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.error
+        },
+    )
+    lines.take(shown).forEachIndexed { index, line ->
+        Text(
+            line,
+            style = if (index == 1) {
+                MaterialTheme.typography.headlineSmall
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
+            color = if (line == "¡Récord nuevo!") {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+        )
+    }
+    Button(onClick = viewModel::start) { Text("Otra partida") }
+    TextButton(onClick = viewModel::backToIntro) { Text("Ver récords") }
 }
 
 @Composable
@@ -250,5 +327,7 @@ private const val MAX_SHIFT = 0.85f
 private const val TONE_VOLUME = 80
 private const val RIGHT_TONE_MILLIS = 120
 private const val WRONG_TONE_MILLIS = 250
+private const val GO_TONE_MILLIS = 300
+private const val CREDIT_LINE_MILLIS = 400L
 private val FLASH_RED = Color(0xFFE53935)
 private val FLASH_GREEN = Color(0xFF43A047)
