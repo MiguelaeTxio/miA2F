@@ -1,40 +1,48 @@
 package com.miguelaetxio.mia2f.ui.practice
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.miguelaetxio.mia2f.data.course.CourseUnit
+import com.miguelaetxio.mia2f.ui.common.UnitPlaque
 import com.miguelaetxio.mia2f.ui.course.CourseViewModel
+import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
+import com.miguelaetxio.mia2f.ui.theme.GlassHeader
+import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
+import com.miguelaetxio.mia2f.ui.theme.PlaqueGrid
 
 /**
- * Free practice (S4, H10): the student picks concepts from any unit of
- * the course, even ones not reached yet, and starts practising them.
+ * Free practice (S4, H10; redesigned S5, H13): the units as a grid of
+ * plaques with how many concepts are chosen in each; a unit opens its
+ * concepts as plaques that toggle with one tap. The "Practise" plaque
+ * stays at the bottom, always in reach.
  * ---
- * Práctica libre (S4, H10): el alumno elige conceptos de cualquier
- * unidad del temario, aunque aún no haya llegado a ellos, y empieza a
- * practicarlos.
+ * Práctica libre (S4, H10; rediseñada S5, H13): las unidades como una
+ * rejilla de placas con cuántos conceptos hay elegidos en cada una; una
+ * unidad abre sus conceptos como placas que se marcan con un toque. La
+ * placa «Practicar» se queda abajo, siempre a mano.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PracticePickerScreen(
     onBack: () -> Unit,
@@ -44,98 +52,107 @@ fun PracticePickerScreen(
     val course by viewModel.course.collectAsState()
     var selected by rememberSaveable { mutableStateOf(listOf<String>()) }
     var openUnitId by rememberSaveable { mutableStateOf<String?>(null) }
-    LazyColumn(
-        modifier = Modifier.padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val units = course?.units.orEmpty()
+    val open = units.firstOrNull { it.id == openUnitId }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            TextButton(onClick = onBack) { Text("← Volver") }
+        if (open == null) {
+            GlassHeader(title = "Práctica libre", onBack = onBack)
             Text(
-                "Práctica libre",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                "Elige uno o varios conceptos de cualquier unidad. Cada " +
-                    "ronda trae 10 ejercicios y la siguiente insiste en " +
-                    "lo que hayas fallado. No cambia tu progreso en el " +
-                    "curso.",
+                "Elige conceptos de cualquier unidad. Rondas de 10 " +
+                    "ejercicios; la siguiente insiste en lo fallado. No " +
+                    "cambia tu progreso del curso.",
                 style = MaterialTheme.typography.bodySmall,
+                color = Mia2fColors.TextSoft,
             )
-            Button(
-                onClick = { onStart(selected) },
-                enabled = selected.isNotEmpty(),
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
-                Text(
-                    if (selected.isEmpty()) "Elige algún concepto" else
-                        "Practicar (${selected.size})"
-                )
+            PlaqueGrid(
+                count = units.size,
+                columns = 3,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) { index, cell ->
+                val unit = units[index]
+                val chosen = unit.concepts.count { it.id in selected }
+                UnitPlaque(
+                    number = unit.number,
+                    title = unit.title,
+                    onClick = { openUnitId = unit.id },
+                    modifier = cell,
+                    accent = if (chosen > 0) Mia2fColors.Mint else
+                        Color.White,
+                    strength = if (chosen > 0) 2f else 0.7f,
+                ) {
+                    Text(
+                        if (chosen == 0) "${unit.concepts.size} conceptos"
+                        else "✓ $chosen elegidos",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (chosen > 0) Mia2fColors.Mint else
+                            Mia2fColors.TextSoft,
+                    )
+                }
             }
-        }
-        items(course?.units.orEmpty(), key = { it.id }) { unit ->
-            UnitPicker(
-                unit = unit,
-                isOpen = openUnitId == unit.id,
-                selected = selected,
-                onToggleUnit = {
-                    openUnitId = if (openUnitId == unit.id) null else unit.id
-                },
-                onToggleConcept = { id ->
-                    selected = if (id in selected) {
-                        selected - id
-                    } else {
-                        selected + id
-                    }
-                },
+        } else {
+            GlassHeader(
+                title = "Unidad ${open.number}",
+                onBack = { openUnitId = null },
             )
-        }
-    }
-}
-
-@Composable
-private fun UnitPicker(
-    unit: CourseUnit,
-    isOpen: Boolean,
-    selected: List<String>,
-    onToggleUnit: () -> Unit,
-    onToggleConcept: (String) -> Unit,
-) {
-    val chosen = unit.concepts.count { it.id in selected }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
             Text(
-                "Unidad ${unit.number}. ${unit.title}",
+                open.title + " · toca para elegir",
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.clickable(onClick = onToggleUnit),
             )
-            Text(
-                if (chosen == 0) "${unit.concepts.size} conceptos" else
-                    "$chosen de ${unit.concepts.size} elegidos",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.clickable(onClick = onToggleUnit),
-            )
-            if (isOpen) {
-                unit.concepts.forEach { concept ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onToggleConcept(concept.id) },
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                open.concepts.forEach { concept ->
+                    val isChosen = concept.id in selected
+                    GlassButtonBox(
+                        onClick = {
+                            selected = if (isChosen) selected - concept.id
+                            else selected + concept.id
+                        },
+                        accent = if (isChosen) Mia2fColors.Mint else
+                            Color.White,
+                        strength = if (isChosen) 2.4f else 0.7f,
+                        corner = 16.dp,
                     ) {
-                        Checkbox(
-                            checked = concept.id in selected,
-                            onCheckedChange = { onToggleConcept(concept.id) },
-                        )
                         Text(
-                            concept.title,
-                            style = MaterialTheme.typography.bodyMedium,
+                            (if (isChosen) "✓ " else "") + concept.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (isChosen) FontWeight.Bold else
+                                FontWeight.Normal,
+                            modifier = Modifier.padding(
+                                horizontal = 14.dp,
+                                vertical = 12.dp,
+                            ),
                         )
                     }
                 }
             }
+        }
+        GlassButtonBox(
+            onClick = { onStart(selected) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp),
+            accent = Mia2fColors.Mint,
+            enabled = selected.isNotEmpty(),
+        ) {
+            Text(
+                if (selected.isEmpty()) "Elige algún concepto" else
+                    "▶  Practicar (${selected.size})",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }

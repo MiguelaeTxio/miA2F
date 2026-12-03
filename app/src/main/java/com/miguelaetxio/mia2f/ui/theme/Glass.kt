@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -249,5 +251,89 @@ fun GlassHeader(
             overflow = TextOverflow.Ellipsis,
         )
         trailing()
+    }
+}
+
+/**
+ * A grid of plaques that shares out the height it is given, so a menu
+ * of units or options fits in one screen without scrolling.
+ * ---
+ * Una rejilla de placas que reparte el alto que recibe, para que un
+ * menú de unidades u opciones quepa en una pantalla sin desplazar.
+ */
+@Composable
+fun PlaqueGrid(
+    count: Int,
+    columns: Int,
+    modifier: Modifier = Modifier,
+    spacing: Dp = 10.dp,
+    item: @Composable (index: Int, modifier: Modifier) -> Unit,
+) {
+    val rows = (count + columns - 1) / columns
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing),
+    ) {
+        repeat(rows) { row ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+            ) {
+                repeat(columns) { column ->
+                    val index = row * columns + column
+                    val cell = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                    if (index < count) item(index, cell) else Box(cell)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A row of glass tabs: each section of a screen one tap away, instead
+ * of stacking them and scrolling.
+ * ---
+ * Una fila de pestañas de cristal: cada sección de una pantalla a un
+ * toque, en vez de apilarlas y desplazar.
+ */
+@Composable
+fun GlassTabs(
+    tabs: List<Pair<String, String>>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tabs.forEachIndexed { index, (icon, label) ->
+            val isSelected = index == selected
+            GlassButtonBox(
+                onClick = { onSelect(index) },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(64.dp),
+                accent = if (isSelected) Mia2fColors.Blue else Color.White,
+                corner = 16.dp,
+                strength = if (isSelected) 2.4f else 0.6f,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(icon, fontSize = 20.sp)
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isSelected) FontWeight.Bold else
+                            FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }

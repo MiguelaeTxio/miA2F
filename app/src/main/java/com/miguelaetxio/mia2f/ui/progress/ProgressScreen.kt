@@ -1,48 +1,56 @@
 package com.miguelaetxio.mia2f.ui.progress
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.study.ConceptStatus
+import com.miguelaetxio.mia2f.ui.common.UnitPlaque
+import com.miguelaetxio.mia2f.ui.theme.GlassHeader
+import com.miguelaetxio.mia2f.ui.theme.GlassPanel
+import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
+import com.miguelaetxio.mia2f.ui.theme.PlaqueGrid
 
 /**
- * "Mi progreso" by colour (Miguel Ángel, S4): the unit in progress
- * stands out, passed units are shown faded, units still to do are
- * grey, and every concept is a coloured tag of its state, so nothing
- * needs reading small numbers. Opening a unit lists its concepts and
- * the recent errors of those under watch.
+ * "Mi progreso" by colour (Miguel Ángel, S4; redesigned S5, H13): the
+ * twelve units as a grid of glass plaques in one screen. The unit in
+ * progress glows amber, passed ones mint, pending ones stay faint, and
+ * each plaque shows one dot per concept in the colour of its state.
+ * Opening a unit lists its concepts and the recent errors of those
+ * under watch.
  * ---
- * «Mi progreso» por colores (Miguel Ángel, S4): la unidad en curso
- * destaca, las superadas salen más tenues, las que quedan por hacer en
- * gris, y cada concepto es una etiqueta del color de su estado, sin
- * tener que leer números pequeños. Al abrir una unidad se ven sus
- * conceptos y los errores recientes de los que están en observación.
+ * «Mi progreso» por colores (Miguel Ángel, S4; rediseñado S5, H13): las
+ * doce unidades como una rejilla de placas de cristal en una pantalla.
+ * La unidad en curso brilla en ámbar, las superadas en verde, las
+ * pendientes quedan tenues, y cada placa lleva un punto por concepto
+ * del color de su estado. Al abrir una unidad se ven sus conceptos y
+ * los errores recientes de los que están en observación.
  */
 @Composable
 fun ProgressScreen(
@@ -51,31 +59,80 @@ fun ProgressScreen(
 ) {
     val units by viewModel.units.collectAsState()
     var openUnitId by rememberSaveable { mutableStateOf<String?>(null) }
-    LazyColumn(
-        modifier = Modifier.padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val open = units?.firstOrNull { it.unit.id == openUnitId }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            TextButton(onClick = onBack) { Text("← Volver") }
-            Text(
-                "Mi progreso",
-                style = MaterialTheme.typography.headlineMedium,
-            )
+        if (open == null) {
+            GlassHeader(title = "Mi progreso", onBack = onBack)
             Legend()
-            if (units == null) CircularProgressIndicator()
-        }
-        items(units.orEmpty(), key = { it.unit.id }) { unitProgress ->
-            UnitCard(
-                unitProgress = unitProgress,
-                isOpen = openUnitId == unitProgress.unit.id,
-                onToggle = {
-                    openUnitId = if (openUnitId == unitProgress.unit.id) {
-                        null
-                    } else {
-                        unitProgress.unit.id
+            val list = units
+            if (list == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = Mia2fColors.Text)
+                }
+            } else {
+                PlaqueGrid(
+                    count = list.size,
+                    columns = 3,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) { index, cell ->
+                    val unitProgress = list[index]
+                    UnitPlaque(
+                        number = unitProgress.unit.number,
+                        title = unitProgress.unit.title,
+                        onClick = { openUnitId = unitProgress.unit.id },
+                        modifier = cell,
+                        accent = accentFor(unitProgress.state),
+                        strength = when (unitProgress.state) {
+                            UnitState.CURRENT -> 2.2f
+                            UnitState.PASSED -> 1.2f
+                            UnitState.PENDING -> 0.5f
+                        },
+                    ) {
+                        Dots(unitProgress)
                     }
-                },
+                }
+            }
+        } else {
+            GlassHeader(
+                title = "Unidad ${open.unit.number}",
+                onBack = { openUnitId = null },
             )
+            Text(
+                open.unit.title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                stateLabel(open.state),
+                style = MaterialTheme.typography.labelLarge,
+                color = accentFor(open.state),
+                fontWeight = FontWeight.Bold,
+            )
+            GlassPanel(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                accent = accentFor(open.state),
+            ) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    open.rows.forEach { ConceptLine(it) }
+                }
+            }
         }
     }
 }
@@ -84,112 +141,93 @@ fun ProgressScreen(
 @Composable
 private fun Legend() {
     FlowRow(
-        modifier = Modifier.padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ConceptStatus.entries.forEach {
-            Tag(statusLabel(it), statusColor(it), isFaded = false)
+            Tag(statusLabel(it), statusColor(it))
         }
     }
 }
 
+/**
+ * One dot per concept, in the colour of its state.
+ * ---
+ * Un punto por concepto, del color de su estado.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UnitCard(
-    unitProgress: UnitProgress,
-    isOpen: Boolean,
-    onToggle: () -> Unit,
-) {
-    val state = unitProgress.state
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onToggle),
-        colors = CardDefaults.cardColors(
-            containerColor = when (state) {
-                UnitState.CURRENT -> CURRENT_UNIT
-                UnitState.PASSED -> PASSED_UNIT
-                UnitState.PENDING -> PENDING_UNIT
-            },
-            // Fondos claros fijos: texto oscuro también en modo oscuro.
-            // ---
-            // Fixed light backgrounds: dark text in dark mode too.
-            contentColor = Color.Black,
-        ),
+private fun Dots(unitProgress: UnitProgress) {
+    FlowRow(
+        modifier = Modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                when (state) {
-                    UnitState.CURRENT -> "▶ EN CURSO"
-                    UnitState.PASSED -> "✓ Superada"
-                    UnitState.PENDING -> "Por hacer"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
+        unitProgress.rows.forEach {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(statusColor(it.progress.status), CircleShape),
             )
-            Text(
-                "Unidad ${unitProgress.unit.number}. " +
-                    unitProgress.unit.title,
-                style = MaterialTheme.typography.titleMedium,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                unitProgress.rows.forEach {
-                    Tag(
-                        text = it.concept.title,
-                        color = statusColor(it.progress.status),
-                        isFaded = state == UnitState.PASSED,
-                    )
-                }
-            }
-            if (isOpen) {
-                HorizontalDivider()
-                unitProgress.rows.forEach { ConceptLine(it) }
-            }
         }
     }
 }
 
 @Composable
-private fun Tag(text: String, color: Color, isFaded: Boolean) {
-    Surface(
-        color = if (isFaded) color.copy(alpha = FADED) else color,
-        contentColor = Color.White,
-        shape = RoundedCornerShape(12.dp),
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
+private fun Tag(text: String, color: Color) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = Color.White,
+        modifier = Modifier
+            .background(color.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
 private fun ConceptLine(row: ConceptRow) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(row.concept.title, style = MaterialTheme.typography.titleSmall)
-        Text(
-            statusLabel(row.progress.status),
-            style = MaterialTheme.typography.labelMedium,
-            color = statusColor(row.progress.status),
+    Row(verticalAlignment = Alignment.Top) {
+        Box(
+            modifier = Modifier
+                .padding(top = 6.dp, end = 10.dp)
+                .size(10.dp)
+                .background(statusColor(row.progress.status), CircleShape),
         )
-        if (row.progress.status == ConceptStatus.WATCHED) {
-            row.progress.recentErrors.forEach {
-                Text(
-                    "• $it",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                row.concept.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                statusLabel(row.progress.status),
+                style = MaterialTheme.typography.labelMedium,
+                color = statusColor(row.progress.status),
+            )
+            if (row.progress.status == ConceptStatus.WATCHED) {
+                row.progress.recentErrors.forEach {
+                    Text(
+                        "• $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Mia2fColors.TextSoft,
+                    )
+                }
             }
         }
     }
+}
+
+private fun stateLabel(state: UnitState): String = when (state) {
+    UnitState.CURRENT -> "▶ EN CURSO"
+    UnitState.PASSED -> "✓ Superada"
+    UnitState.PENDING -> "Por hacer"
+}
+
+private fun accentFor(state: UnitState): Color = when (state) {
+    UnitState.CURRENT -> Mia2fColors.Amber
+    UnitState.PASSED -> Mia2fColors.Mint
+    UnitState.PENDING -> Color.White
 }
 
 private fun statusLabel(status: ConceptStatus): String = when (status) {
@@ -207,10 +245,6 @@ private fun statusColor(status: ConceptStatus): Color = when (status) {
 }
 
 private val GREY = Color(0xFF9E9E9E)
-private val BLUE = Color(0xFF1E88E5)
-private val RED = Color(0xFFE53935)
-private val GREEN = Color(0xFF43A047)
-private val CURRENT_UNIT = Color(0xFFFFF59D)
-private val PASSED_UNIT = Color(0xFFE8F5E9)
-private val PENDING_UNIT = Color(0xFFEEEEEE)
-private const val FADED = 0.45f
+private val BLUE = Color(0xFF5B9BFF)
+private val RED = Color(0xFFFF5C6C)
+private val GREEN = Color(0xFF3DDB8A)
