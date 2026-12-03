@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.MiA2F"
-        parent="android:Theme.Material.Light.NoActionBar" />
+        parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0A0F2E</item>
+    </style>
 </resources>
