@@ -56,4 +56,13 @@ una interfaz que sea atrayente.»
 
 ---
 
+## ESTADO (S5, 2026-12-03)
+
+- Puntos 1-5 hechos (commits `81cb4a1`, `5b86afd`, `3bbbd08`,
+  `0c845c8`; los cuatro builds verdes). Queda el 6: verificación en el
+  móvil.
+- Heredan el tema sin rediseño propio (no tienen scroll que quitar):
+  perfil del primer arranque, avisos de copia en Drive, diálogos y la
+  comprobación de voz.
+
 ## REGISTRO DE SESIONES
