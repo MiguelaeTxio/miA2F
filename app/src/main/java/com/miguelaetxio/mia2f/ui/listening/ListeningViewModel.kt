@@ -267,6 +267,7 @@ class ListeningViewModel @Inject constructor(
             StudySession(
                 unitId = courseUnit.id,
                 startedAt = System.currentTimeMillis(),
+                courseId = courseRepository.activeCourseId.value,
                 kind = when {
                     isExam && isReading -> StudySession.KIND_EXAM_READING
                     isExam -> StudySession.KIND_EXAM_LISTENING

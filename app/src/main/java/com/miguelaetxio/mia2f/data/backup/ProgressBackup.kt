@@ -133,7 +133,20 @@ class ProgressBackupSerializer @Inject constructor(
                     "Actualiza la app y vuelve a intentarlo."
             )
         }
-        return BackupReadResult.Valid(backup)
+        // Copias anteriores al formato 3 (S6, H14) no traen el curso:
+        // todas sus clases son de fr-a2, el único curso que había.
+        // ---
+        // Copies before format 3 (S6, H14) carry no course: all their
+        // classes belong to fr-a2, the only course there was.
+        @Suppress("SENSELESS_COMPARISON")
+        val sessions = backup.sessions.map {
+            if (it.courseId == null) {
+                it.copy(courseId = StudySession.DEFAULT_COURSE_ID)
+            } else {
+                it
+            }
+        }
+        return BackupReadResult.Valid(backup.copy(sessions = sessions))
     }
 
     /**
@@ -158,6 +171,9 @@ class ProgressBackupSerializer @Inject constructor(
     }
 
     private companion object {
-        const val FORMAT_VERSION = 2
+        // 3: cada clase lleva su curso (S6, H14).
+        // ---
+        // 3: each class carries its course (S6, H14).
+        const val FORMAT_VERSION = 3
     }
 }

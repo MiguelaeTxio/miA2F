@@ -64,7 +64,9 @@ class ConceptProgressCalculator @Inject constructor(
      */
     suspend fun calculate(course: Course): Map<String, ConceptProgress> =
         compute(
-            course, exerciseDao.outcomes(), conceptErrorDao.allForProgress(),
+            course,
+            exerciseDao.outcomes(course.id),
+            conceptErrorDao.allForProgress(course.id),
         )
 
     /**
@@ -73,7 +75,7 @@ class ConceptProgressCalculator @Inject constructor(
      * Identificadores de las unidades ya superadas (ver passedUnits).
      */
     suspend fun passedUnitIds(course: Course): Set<String> =
-        passedUnits(course, exerciseDao.outcomes())
+        passedUnits(course, exerciseDao.outcomes(course.id))
 
     /**
      * The unit whose exam is due (see examReadyUnit), or null.
@@ -81,15 +83,15 @@ class ConceptProgressCalculator @Inject constructor(
      * La unidad cuyo examen ya toca (ver examReadyUnit), o null.
      */
     suspend fun examReadyUnit(course: Course): CourseUnit? =
-        examReadyUnit(course, exerciseDao.outcomes())
+        examReadyUnit(course, exerciseDao.outcomes(course.id))
 
     /**
      * Exam parts already passed (see examPartsPassed).
      * ---
      * Partes de examen ya aprobadas (ver examPartsPassed).
      */
-    suspend fun examPartsPassed(): Set<Pair<String, String>> =
-        examPartsPassed(exerciseDao.outcomes())
+    suspend fun examPartsPassed(course: Course): Set<Pair<String, String>> =
+        examPartsPassed(exerciseDao.outcomes(course.id))
 
     companion object {
 

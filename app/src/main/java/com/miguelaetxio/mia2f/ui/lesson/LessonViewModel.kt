@@ -173,7 +173,7 @@ class LessonViewModel @Inject constructor(
             // ---
             // Miguel Ángel's decision (S4): a class left halfway is
             // resumed where it was left.
-            val pending = studySessionDao.latestUnfinished(kind)
+            val pending = studySessionDao.latestUnfinished(kind, course.id)
             if (pending != null && resume(course, pending)) return@launch
             val result: TeacherResult<List<GeneratedExercise>>
             val planned: CourseUnit
@@ -259,6 +259,7 @@ class LessonViewModel @Inject constructor(
             StudySession(
                 unitId = courseUnit.id,
                 startedAt = System.currentTimeMillis(),
+                courseId = courseRepository.activeCourseId.value,
                 kind = kind,
             )
         )

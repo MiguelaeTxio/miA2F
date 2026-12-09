@@ -35,7 +35,7 @@ abstract class StudyDatabase : RoomDatabase() {
          * ---
          * Versión del esquema; también va en cada copia de Drive.
          */
-        const val VERSION = 3
+        const val VERSION = 4
 
         /**
          * v2 adds the class kind (lesson or unit test); existing rows
@@ -91,6 +91,23 @@ abstract class StudyDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_writing_slip_type` " +
                         "ON `writing_slip` (`type`)"
+                )
+            }
+        }
+
+        /**
+         * v4 adds the course of each class (S6, H14); every existing
+         * class belongs to the only course there was, fr-a2.
+         * ---
+         * La v4 añade el curso de cada clase (S6, H14); todas las
+         * clases existentes son del único curso que había, fr-a2.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE study_session ADD COLUMN course_id TEXT " +
+                        "NOT NULL DEFAULT '" +
+                        StudySession.DEFAULT_COURSE_ID + "'"
                 )
             }
         }

@@ -323,6 +323,7 @@ class PronunciationViewModel @Inject constructor(
             StudySession(
                 unitId = courseUnit.id,
                 startedAt = System.currentTimeMillis(),
+                courseId = courseRepository.activeCourseId.value,
                 kind = if (isExam) {
                     StudySession.KIND_EXAM_SPEAKING
                 } else {

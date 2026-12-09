@@ -41,7 +41,8 @@ class StudyPlanner @Inject constructor(
         if (units.isEmpty()) return null
         val progress = conceptProgressCalculator.calculate(course)
         val passed = conceptProgressCalculator.passedUnitIds(course)
-        val recentErrors = conceptErrorDao.recent(RECENT_ERRORS_LIMIT)
+        val recentErrors =
+            conceptErrorDao.recent(course.id, RECENT_ERRORS_LIMIT)
         val unitOfConcept = units
             .flatMap { unit -> unit.concepts.map { it.id to unit } }
             .toMap()

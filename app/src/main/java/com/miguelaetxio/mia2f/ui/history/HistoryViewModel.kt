@@ -11,10 +11,12 @@ import com.miguelaetxio.mia2f.data.study.SessionSummary
 import com.miguelaetxio.mia2f.data.study.StudySession
 import com.miguelaetxio.mia2f.data.study.StudySessionDao
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -23,6 +25,7 @@ import javax.inject.Inject
  * ---
  * Historial de clases: la lista y el detalle de una clase.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
     courseRepository: CourseRepository,
@@ -33,8 +36,12 @@ class HistoryViewModel @Inject constructor(
 
     private val course = courseRepository.course
 
-    val sessions: StateFlow<List<SessionSummary>> = studySessionDao
-        .observeSummaries()
+    // Solo las clases del curso activo (S6, H14).
+    // ---
+    // Only the classes of the active course (S6, H14).
+    val sessions: StateFlow<List<SessionSummary>> = courseRepository
+        .activeCourseId
+        .flatMapLatest { studySessionDao.observeSummaries(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /**

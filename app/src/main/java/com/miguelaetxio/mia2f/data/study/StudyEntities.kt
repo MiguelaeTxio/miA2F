@@ -8,10 +8,13 @@ import androidx.room.PrimaryKey
 
 /**
  * One class (study session) of the student. endedAt is null while the
- * class is still open. Times are epoch milliseconds.
+ * class is still open. Times are epoch milliseconds. courseId is the
+ * course it belongs to (S6, H14): each course keeps its own progress.
  * ---
  * Una clase (sesión de estudio) del alumno. endedAt es null mientras
  * la clase sigue abierta. Las horas van en milisegundos desde epoch.
+ * courseId es el curso al que pertenece (S6, H14): cada curso lleva su
+ * propio progreso.
  */
 @Entity(tableName = "study_session")
 data class StudySession(
@@ -20,9 +23,16 @@ data class StudySession(
     @ColumnInfo(name = "started_at") val startedAt: Long,
     @ColumnInfo(name = "ended_at") val endedAt: Long? = null,
     @ColumnInfo(defaultValue = KIND_LESSON) val kind: String = KIND_LESSON,
+    @ColumnInfo(name = "course_id", defaultValue = DEFAULT_COURSE_ID)
+    val courseId: String = DEFAULT_COURSE_ID,
 ) {
     companion object {
         const val KIND_LESSON = "lesson"
+
+        // Curso de las clases anteriores a H14 (S6).
+        // ---
+        // Course of the classes before H14 (S6).
+        const val DEFAULT_COURSE_ID = "fr-a2"
         const val KIND_TEST = "test"
         const val KIND_REVIEW = "review"
         const val KIND_PRONUNCIATION = "pronunciation"

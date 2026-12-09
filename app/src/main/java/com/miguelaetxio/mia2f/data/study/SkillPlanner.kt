@@ -1,5 +1,6 @@
 package com.miguelaetxio.mia2f.data.study
 
+import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.LogArea
 import javax.inject.Inject
@@ -38,7 +39,14 @@ data class SkillBlock(
  */
 class SkillPlanner @Inject constructor(
     private val studySessionDao: StudySessionDao,
+    private val courseRepository: CourseRepository,
 ) {
+
+    // Cada curso lleva su propio registro (S6, H14).
+    // ---
+    // Each course keeps its own record (S6, H14).
+    private val courseId: String
+        get() = courseRepository.activeCourseId.value
 
     /**
      * The skill block for a class of unitId (logged if isLogged).
@@ -54,7 +62,7 @@ class SkillPlanner @Inject constructor(
             !studySessionDao.hasFinished(kind, unitId)
         }
         val blocks = SKILLS.map { (kind, label) ->
-            val done = studySessionDao.recentFinished(kind, RECENT)
+            val done = studySessionDao.recentFinished(kind, courseId, RECENT)
                 .filter { it.answered > 0 }
             SkillBlock(
                 kind = kind,
@@ -83,10 +91,10 @@ class SkillPlanner @Inject constructor(
      */
     suspend fun pending(): SkillBlock? {
         val lesson = studySessionDao
-            .lastFinished(StudySession.KIND_LESSON) ?: return null
+            .lastFinished(StudySession.KIND_LESSON, courseId) ?: return null
         val lessonEnd = lesson.endedAt ?: return null
         val lastSkillEnd = SKILLS.mapNotNull { (kind, _) ->
-            studySessionDao.lastFinished(kind)?.endedAt
+            studySessionDao.lastFinished(kind, courseId)?.endedAt
         }.maxOrNull() ?: 0L
         return if (lessonEnd > lastSkillEnd) {
             choose(lesson.unitId, isLogged = false)

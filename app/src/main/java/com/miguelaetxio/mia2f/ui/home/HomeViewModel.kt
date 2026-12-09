@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -44,8 +45,8 @@ class HomeViewModel @Inject constructor(
      * ---
      * True cuando se han terminado 3 clases desde el último repaso.
      */
-    val isReviewDue: StateFlow<Boolean> = studySessionDao
-        .observeLessonsSinceReview()
+    val isReviewDue: StateFlow<Boolean> = courseRepository.activeCourseId
+        .flatMapLatest { studySessionDao.observeLessonsSinceReview(it) }
         .map { it >= LESSONS_PER_REVIEW }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -60,7 +61,8 @@ class HomeViewModel @Inject constructor(
      */
     val examStatus: StateFlow<ExamStatus?> = combine(
         courseRepository.course,
-        studySessionDao.observeSummaries(),
+        courseRepository.activeCourseId
+            .flatMapLatest { studySessionDao.observeSummaries(it) },
     ) { course, _ -> course }
         .mapLatest { course ->
             val unit = course?.let {
@@ -68,7 +70,8 @@ class HomeViewModel @Inject constructor(
             } ?: return@mapLatest null
             ExamStatus(
                 unit = unit,
-                passedKinds = conceptProgressCalculator.examPartsPassed()
+                passedKinds = conceptProgressCalculator
+                    .examPartsPassed(course)
                     .filter { it.first == unit.id }
                     .map { it.second }
                     .toSet(),
@@ -83,8 +86,9 @@ class HomeViewModel @Inject constructor(
      * Bloque de destreza que aún debe la última clase (S4), o null:
      * «Continuar progreso» va primero ahí.
      */
-    val pendingSkill: StateFlow<SkillBlock?> = studySessionDao
-        .observeSummaries()
+    val pendingSkill: StateFlow<SkillBlock?> = courseRepository
+        .activeCourseId
+        .flatMapLatest { studySessionDao.observeSummaries(it) }
         .mapLatest { skillPlanner.pending() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

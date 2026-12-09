@@ -32,6 +32,7 @@ object DatabaseModule {
             .addMigrations(
                 StudyDatabase.MIGRATION_1_2,
                 StudyDatabase.MIGRATION_2_3,
+                StudyDatabase.MIGRATION_3_4,
             )
             .build()
 

@@ -37,9 +37,10 @@ interface StudySessionDao {
     // The latest unfinished class of a kind, to resume it (S4).
     @Query(
         "SELECT * FROM study_session WHERE kind = :kind " +
+            "AND course_id = :courseId " +
             "AND ended_at IS NULL ORDER BY id DESC LIMIT 1"
     )
-    suspend fun latestUnfinished(kind: String): StudySession?
+    suspend fun latestUnfinished(kind: String, courseId: String): StudySession?
 
     @Query("SELECT * FROM study_session ORDER BY started_at DESC")
     fun observeAll(): Flow<List<StudySession>>
@@ -53,9 +54,10 @@ interface StudySessionDao {
             "AND e.is_correct = 1) AS correct, " +
             "(SELECT COUNT(*) FROM concept_error c " +
             "WHERE c.session_id = s.id) AS errors " +
-            "FROM study_session s ORDER BY s.started_at DESC"
+            "FROM study_session s WHERE s.course_id = :courseId " +
+            "ORDER BY s.started_at DESC"
     )
-    fun observeSummaries(): Flow<List<SessionSummary>>
+    fun observeSummaries(courseId: String): Flow<List<SessionSummary>>
 
     // Clases terminadas de un tipo, de la más reciente a la más
     // antigua, con sus aciertos (S4, destreza más floja).
@@ -72,9 +74,14 @@ interface StudySessionDao {
             "(SELECT COUNT(*) FROM concept_error c " +
             "WHERE c.session_id = s.id) AS errors " +
             "FROM study_session s WHERE s.kind = :kind " +
+            "AND s.course_id = :courseId " +
             "AND s.ended_at IS NOT NULL ORDER BY s.id DESC LIMIT :limit"
     )
-    suspend fun recentFinished(kind: String, limit: Int): List<SessionSummary>
+    suspend fun recentFinished(
+        kind: String,
+        courseId: String,
+        limit: Int,
+    ): List<SessionSummary>
 
     // ¿Hay alguna sesión terminada de este tipo en esta unidad? (S4)
     // ---
@@ -92,17 +99,19 @@ interface StudySessionDao {
     // ends later (S4).
     @Query(
         "SELECT * FROM study_session WHERE kind = :kind " +
+            "AND course_id = :courseId " +
             "AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1"
     )
-    suspend fun lastFinished(kind: String): StudySession?
+    suspend fun lastFinished(kind: String, courseId: String): StudySession?
 
     @Query(
         "SELECT COUNT(*) FROM study_session WHERE kind = 'lesson' " +
+            "AND course_id = :courseId " +
             "AND ended_at IS NOT NULL AND id > (SELECT COALESCE(MAX(id), " +
             "0) FROM study_session WHERE kind = 'review' " +
-            "AND ended_at IS NOT NULL)"
+            "AND course_id = :courseId AND ended_at IS NOT NULL)"
     )
-    fun observeLessonsSinceReview(): Flow<Int>
+    fun observeLessonsSinceReview(courseId: String): Flow<Int>
 }
 
 /**
@@ -163,9 +172,9 @@ interface ExerciseDao {
             "s.unit_id AS unitId, s.kind, e.is_correct AS isCorrect, " +
             "s.ended_at AS endedAt " +
             "FROM exercise e JOIN study_session s ON s.id = e.session_id " +
-            "WHERE s.kind != 'practice'"
+            "WHERE s.kind != 'practice' AND s.course_id = :courseId"
     )
-    suspend fun outcomes(): List<ExerciseOutcome>
+    suspend fun outcomes(courseId: String): List<ExerciseOutcome>
 }
 
 /**
@@ -207,22 +216,25 @@ interface ConceptErrorDao {
     )
     suspend fun bySession(sessionId: Long): List<ConceptError>
 
-    // Las dos siguientes, sin la práctica libre (S4).
+    // Las dos siguientes, sin la práctica libre (S4) y solo del curso
+    // pedido (S6, H14).
     // ---
-    // The next two, without free practice (S4).
+    // The next two, without free practice (S4) and only of the given
+    // course (S6, H14).
     @Query(
         "SELECT c.* FROM concept_error c JOIN study_session s " +
             "ON s.id = c.session_id WHERE s.kind != 'practice' " +
+            "AND s.course_id = :courseId " +
             "ORDER BY c.id DESC LIMIT :limit"
     )
-    suspend fun recent(limit: Int): List<ConceptError>
+    suspend fun recent(courseId: String, limit: Int): List<ConceptError>
 
     @Query(
         "SELECT c.* FROM concept_error c JOIN study_session s " +
             "ON s.id = c.session_id WHERE s.kind != 'practice' " +
-            "ORDER BY c.id"
+            "AND s.course_id = :courseId ORDER BY c.id"
     )
-    suspend fun allForProgress(): List<ConceptError>
+    suspend fun allForProgress(courseId: String): List<ConceptError>
 
     @Query("SELECT * FROM concept_error ORDER BY id")
     suspend fun all(): List<ConceptError>
