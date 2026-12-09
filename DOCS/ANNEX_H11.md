@@ -98,6 +98,23 @@ alumno se supere a sí mismo.»
 
 ---
 
+## IDEAS PARA OTROS IDIOMAS (S6, 2026-12-09)
+
+Miguel Ángel: «En los de inglés, podía ser el tener juegos para
+practicar los paradigmas de los verbos irregulares y alguna que otra
+particularidad del idioma.» Se construye cuando exista el primer curso
+de inglés (H14), no antes. Propuesta del modelo, pendiente de que
+Miguel Ángel la confirme:
+
+- **Paradigmas** (contra la banca, como «Être o avoir»): sale el
+  infinitivo y se eligen el pasado y el participio (go – went – gone).
+  La mecánica sería común a todos los idiomas y la lista de verbos iría
+  en el temario de cada curso en `miCursos`, así sirve igual para el
+  alemán (gehen – ging – gegangen) sin tocar la app (§4.9).
+- **Particularidades del inglés A2**, una por juego: *make* o *do*;
+  *in*, *on* o *at* con horas y fechas; *much* o *many*; falsos amigos
+  (*actually* no es «actualmente»).
+
 ## REGISTRO DE SESIONES
 
 | Sesión | Fecha | Trabajo realizado |
