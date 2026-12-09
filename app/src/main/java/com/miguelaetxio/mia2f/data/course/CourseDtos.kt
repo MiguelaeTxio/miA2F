@@ -31,6 +31,10 @@ data class Course(
     val title: String,
     val sources: List<CourseSource>,
     val units: List<CourseUnit>,
+    // Ficha didáctica, opcional (S6, H14; ver CourseLanguage).
+    // ---
+    // Teaching sheet, optional (S6, H14; see CourseLanguage).
+    val teaching: CourseTeaching? = null,
 )
 
 data class CourseSource(

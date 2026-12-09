@@ -2,6 +2,8 @@ package com.miguelaetxio.mia2f.data.gemini
 
 import com.google.gson.Gson
 import com.miguelaetxio.mia2f.data.course.Concept
+import com.miguelaetxio.mia2f.data.course.CourseLanguage
+import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.games.GamePair
@@ -23,26 +25,45 @@ import javax.inject.Singleton
  * Punto único de acceso a Gemini. El identificador del modelo vive
  * solo aquí. `gemini-3.5-flash` es estable y no tiene fecha de
  * retirada anunciada (comprobado el 2026-11-26, ver ANNEX_H03).
+ *
+ * Language and level come from the active course, never fixed
+ * (S6, H14, MASTER_DOCUMENT §4.9).
+ * ---
+ * El idioma y el nivel salen del curso activo, nunca fijos (S6, H14,
+ * MASTER_DOCUMENT §4.9).
  */
 @Singleton
 class GeminiRepository @Inject constructor(
     private val geminiApiService: GeminiApiService,
     private val apiKeyStore: ApiKeyStore,
+    private val courseRepository: CourseRepository,
 ) {
 
     private val gson = Gson()
 
+    private val lang: CourseLanguage
+        get() = CourseLanguage.of(courseRepository.course.value)
+
+    // Ejemplo solo cuando el curso es del idioma del ejemplo.
+    // ---
+    // Example only when the course is in the example's language.
+    private fun exampleFor(code: String, example: String): String =
+        if (lang.code == code) " (p. ej. $example)" else ""
+
     /**
-     * Sends a French sentence and returns Gemini's correction in
-     * Spanish, following the FrancaisA2 method. Never throws.
+     * Sends a sentence in the course language and returns Gemini's
+     * correction in Spanish, following the FrancaisA2 method. Never
+     * throws.
      * ---
-     * Envía una frase en francés y devuelve la corrección de Gemini en
-     * castellano, con el método de FrancaisA2. Nunca lanza excepciones.
+     * Envía una frase en el idioma del curso y devuelve la corrección
+     * de Gemini en castellano, con el método de FrancaisA2. Nunca lanza
+     * excepciones.
      */
     suspend fun correctSentence(sentence: String): GeminiResult =
         when (
             val result = call(
-                CORRECTION_INSTRUCTION, sentence, null, "prueba de conexión",
+                correctionInstruction(), sentence, null,
+                "prueba de conexión",
             )
         ) {
             is TeacherResult.Success -> GeminiResult.Success(result.value)
@@ -73,8 +94,9 @@ class GeminiRepository @Inject constructor(
             "Propón entre $MIN_EXERCISES y $MAX_EXERCISES ejercicios " +
             "escritos breves para esta clase. Decide tú cuántos, como " +
             "una profesora real: más cuanto más difíciles sean los " +
-            "conceptos que toca trabajar (p. ej. el passé composé o las " +
-            "concordancias) y cuantos más errores recientes tenga el " +
+            "conceptos que toca trabajar" +
+            exampleFor("fr", "el passé composé o las concordancias") +
+            " y cuantos más errores recientes tenga el " +
             "alumno en ellos; menos si son sencillos y los domina. " +
             "Puedes poner varios ejercicios del mismo concepto. Da " +
             "prioridad a los conceptos de la unidad que el " +
@@ -82,8 +104,8 @@ class GeminiRepository @Inject constructor(
             "observación, insistiendo en sus errores recientes. Cada " +
             "ejercicio trabaja un solo " +
             "concepto de la lista y su enunciado va en castellano, con " +
-            "las frases o palabras en francés que haga falta. El alumno " +
-            "responde escribiendo en francés."
+            "las frases o palabras en ${lang.name} que haga falta. El " +
+            "alumno responde escribiendo en ${lang.name}."
         return requestExercises(
             prompt, conceptIds, MIN_EXERCISES, MAX_EXERCISES,
             "ejercicios de clase",
@@ -123,8 +145,8 @@ class GeminiRepository @Inject constructor(
             "\n\nPropón $PRACTICE_ROUND ejercicios escritos breves de " +
             "práctica intensiva. Cada ejercicio trabaja un solo " +
             "concepto de la lista y su enunciado va en castellano, con " +
-            "las frases o palabras en francés que haga falta. El alumno " +
-            "responde escribiendo en francés."
+            "las frases o palabras en ${lang.name} que haga falta. El " +
+            "alumno responde escribiendo en ${lang.name}."
         return requestExercises(
             prompt, concepts.map { it.id }, PRACTICE_ROUND, PRACTICE_ROUND,
             "ronda de práctica",
@@ -133,13 +155,15 @@ class GeminiRepository @Inject constructor(
 
     /**
      * Asks Gemini for the word pairs of a matching game (S4, H11):
-     * between GAME_PAIRS_MIN and GAME_PAIRS_MAX, A2, from the units
+     * between GAME_PAIRS_MIN and GAME_PAIRS_MAX, of the course level,
+     * from the units
      * already reached (scope). Pairs repeating a left or right text
      * are dropped, so no text is ever twice on the board. Never
      * throws.
      * ---
      * Pide a Gemini las parejas de un juego de parejas (S4, H11):
-     * entre GAME_PAIRS_MIN y GAME_PAIRS_MAX, A2, de las unidades ya
+     * entre GAME_PAIRS_MIN y GAME_PAIRS_MAX, del nivel del curso, de
+     * las unidades ya
      * alcanzadas (scope). Se descartan las parejas que repiten un
      * texto de la izquierda o de la derecha, para que ningún texto
      * salga dos veces en el tablero. Nunca lanza.
@@ -148,25 +172,29 @@ class GeminiRepository @Inject constructor(
         kind: GameKind,
         scope: String,
     ): TeacherResult<List<GamePair>> {
+        val language = lang
         val rule = when (kind) {
             GameKind.RELATED ->
-                "«left» es un verbo francés en infinitivo y «right» un " +
-                    "sustantivo francés con su artículo, muy ligado a " +
-                    "esa acción (p. ej. «lire» y «un livre»). Cada " +
-                    "sustantivo solo puede encajar con su verbo, nunca " +
-                    "con otro verbo de la lista."
+                "«left» es un verbo en ${language.name} en infinitivo y " +
+                    "«right» un sustantivo en ${language.name} (con su " +
+                    "artículo si el idioma lo usa), muy ligado a esa " +
+                    "acción" + exampleFor("fr", "«lire» y «un livre»") +
+                    ". Cada sustantivo solo puede encajar con su verbo, " +
+                    "nunca con otro verbo de la lista."
             GameKind.BILINGUAL ->
                 "«left» es una palabra en castellano y «right» la misma " +
-                    "en francés, con artículo si es un sustantivo. Cada " +
-                    "palabra solo tiene una traducción posible en la " +
-                    "lista."
+                    "en ${language.name}, con artículo si es un " +
+                    "sustantivo y el idioma lo usa. Cada palabra solo " +
+                    "tiene una traducción posible en la lista."
             GameKind.PARTICIPLES ->
-                "«left» es un verbo francés irregular en infinitivo y " +
-                    "«right» su participio pasado (p. ej. «prendre» y " +
-                    "«pris»). Usa verbos irregulares frecuentes en A2; " +
+                "«left» es un verbo irregular en ${language.name} en " +
+                    "infinitivo y «right» su participio pasado" +
+                    exampleFor("fr", "«prendre» y «pris»") + ". Usa " +
+                    "verbos irregulares frecuentes en ${language.level}; " +
                     "ningún participio se repite."
         }
-        val prompt = "Vocabulario del alumno (nivel A2), de las " +
+        val prompt = "Vocabulario del alumno (nivel ${language.level}), " +
+            "de las " +
             "unidades a las que ya ha llegado:\n$scope\n\n" +
             "Prepara entre $GAME_PAIRS_MIN y $GAME_PAIRS_MAX parejas " +
             "distintas para un juego de emparejar contra el reloj. " +
@@ -192,7 +220,7 @@ class GeminiRepository @Inject constructor(
         )
         val label = "parejas de juego (${kind.name})"
         return when (
-            val result = call(TEACHER_INSTRUCTION, prompt, schema, label)
+            val result = call(teacherInstruction(), prompt, schema, label)
         ) {
             is TeacherResult.Success -> {
                 val parsed = parse(result.value, PairsJson::class.java)
@@ -258,7 +286,7 @@ class GeminiRepository @Inject constructor(
             "required" to listOf("exercises"),
         )
         return when (
-            val result = call(TEACHER_INSTRUCTION, prompt, schema, label)
+            val result = call(teacherInstruction(), prompt, schema, label)
         ) {
             is TeacherResult.Success -> {
                 val parsed = parse(result.value, ExercisesJson::class.java)
@@ -301,7 +329,7 @@ class GeminiRepository @Inject constructor(
             "Conceptos de la unidad:\n" + describeConcepts(unit.concepts) +
             "\n\nPrepara el examen final de esta unidad, para comprobar " +
             "si el alumno la domina y puede pasar a la siguiente. " +
-            PER_CONCEPT_RULES,
+            perConceptRules(),
     )
 
     /**
@@ -321,7 +349,7 @@ class GeminiRepository @Inject constructor(
             describeConcepts(concepts) +
             "\n\nPrepara una prueba de repaso de evaluación continua " +
             "para comprobar si el alumno sigue dominando estos " +
-            "conceptos ya trabajados. $PER_CONCEPT_RULES",
+            "conceptos ya trabajados. ${perConceptRules()}",
     )
 
     /**
@@ -346,7 +374,7 @@ class GeminiRepository @Inject constructor(
         )
         return when (
             val result = call(
-                TEACHER_INSTRUCTION, prompt, schema, "test o repaso",
+                teacherInstruction(), prompt, schema, "test o repaso",
             )
         ) {
             is TeacherResult.Success -> {
@@ -390,7 +418,8 @@ class GeminiRepository @Inject constructor(
             "${exercise.prompt}\n\n" +
             "Respuesta del alumno:\n$answer\n\n" +
             "Corrige la respuesta. En «correctedAnswer» va la respuesta " +
-            "corregida en francés (igual que la del alumno si está bien). " +
+            "corregida en ${lang.name} (igual que la del alumno si está " +
+            "bien). " +
             "En «explanation», en castellano, explica cada error; si está " +
             "bien, dilo. En «errors» va un elemento por cada error, con el " +
             "concepto de la lista al que corresponde y una descripción " +
@@ -438,7 +467,7 @@ class GeminiRepository @Inject constructor(
         )
         return when (
             val result = call(
-                TEACHER_INSTRUCTION, prompt, schema, "corrección de ejercicio",
+                teacherInstruction(), prompt, schema, "corrección de ejercicio",
             )
         ) {
             is TeacherResult.Success -> {
@@ -526,14 +555,15 @@ class GeminiRepository @Inject constructor(
             "Conceptos de la unidad:\n" +
             describeConcepts(unit.concepts) + "\n\n" +
             "Progreso del alumno:\n$progressSummary\n\n" +
-            "Propón $SENTENCE_COUNT frases en francés para practicar la " +
-            "pronunciación: el alumno las escuchará y las repetirá en voz " +
-            "alta. Cada frase, de 4 a 12 palabras, natural y propia de " +
-            "un A2, con el vocabulario y la gramática de la unidad. Da " +
+            "Propón $SENTENCE_COUNT frases en ${lang.name} para practicar " +
+            "la pronunciación: el alumno las escuchará y las repetirá en " +
+            "voz alta. Cada frase, de 4 a 12 palabras, natural y propia " +
+            "de un ${lang.level}, con el vocabulario y la gramática de la " +
+            "unidad. Da " +
             "prioridad a los conceptos de fonética (phonetics) de la " +
             "lista y a los que están en observación. En «conceptId» va " +
             "el concepto de la lista que más trabaja la frase y en " +
-            "«sentence», solo la frase en francés."
+            "«sentence», solo la frase en ${lang.name}."
         val schema = mapOf(
             "type" to "object",
             "properties" to mapOf(
@@ -558,7 +588,7 @@ class GeminiRepository @Inject constructor(
         )
         return when (
             val result = call(
-                TEACHER_INSTRUCTION, prompt, schema, "frases de pronunciación",
+                teacherInstruction(), prompt, schema, "frases de pronunciación",
             )
         ) {
             is TeacherResult.Success -> {
@@ -605,10 +635,11 @@ class GeminiRepository @Inject constructor(
             "${sentence.prompt}\n\n" +
             "El audio adjunto es la grabación del alumno diciendo esa " +
             "frase. Básate solo en lo que se oye en el audio. En «heard» " +
-            "escribe en francés lo que realmente se oye. «isCorrect» es " +
-            "true solo si la pronunciación es clara y correcta para un " +
-            "A2. En «explanation», en castellano, comenta cada sonido, " +
-            "liaison, encadenamiento o entonación que no esté bien, y " +
+            "escribe en ${lang.name} lo que realmente se oye. «isCorrect» " +
+            "es true solo si la pronunciación es clara y correcta para " +
+            "un ${lang.level}. En «explanation», en castellano, comenta " +
+            "cada sonido, enlace entre palabras o entonación que no " +
+            "esté bien, y " +
             "cómo decirlo; si está bien, dilo. En «errors», un elemento " +
             "por cada error, con el concepto de la lista al que " +
             "corresponde (preferentemente uno de fonética) y una " +
@@ -644,7 +675,7 @@ class GeminiRepository @Inject constructor(
         val audio = InlineData(mimeType = audioMimeType, data = audioBase64)
         return when (
             val result = call(
-                TEACHER_INSTRUCTION, prompt, schema,
+                teacherInstruction(), prompt, schema,
                 "evaluación de pronunciación", audio,
             )
         ) {
@@ -685,15 +716,19 @@ class GeminiRepository @Inject constructor(
     }
 
     /**
-     * Asks Gemini for a listening practice on the unit: a short A2
-     * dialogue between two speakers and comprehension questions in
-     * French, as in the DELF A2, each tied to a concept of the unit.
-     * Never throws.
+     * Asks Gemini for a listening practice on the unit: a short
+     * dialogue of the course level between two speakers and
+     * comprehension questions, each tied to a concept of the unit.
+     * The questions go in the course language, as in its official
+     * exam (in French since S6), unless the course teaching sheet says
+     * Spanish. Never throws.
      * ---
      * Pide a Gemini una práctica de escucha de la unidad: un diálogo
-     * corto de A2 entre dos interlocutores y preguntas de comprensión
-     * en francés, como en el DELF A2, cada una ligada a un concepto de
-     * la unidad. Nunca lanza.
+     * corto del nivel del curso entre dos interlocutores y preguntas
+     * de comprensión, cada una ligada a un concepto de la unidad. Las
+     * preguntas van en el idioma del curso, como en su examen oficial
+     * (en francés desde S6), salvo que la ficha didáctica del curso
+     * diga castellano. Nunca lanza.
      */
     suspend fun generateListening(
         unit: CourseUnit,
@@ -701,6 +736,9 @@ class GeminiRepository @Inject constructor(
         isReading: Boolean = false,
     ): TeacherResult<ListeningPractice> {
         val conceptIds = unit.concepts.map { it.id }
+        val language = lang
+        val questionLanguage =
+            if (language.questionsInTarget) language.name else "castellano"
         val prompt = "Unidad ${unit.number}: ${unit.title}\n\n" +
             "Objetivos de la unidad:\n" +
             unit.canDo.joinToString("\n") { "- ${it.text}" } + "\n\n" +
@@ -714,32 +752,42 @@ class GeminiRepository @Inject constructor(
                     // ---
                     // Reading (S4, H09): a text, not a dialogue; each
                     // sentence goes in a line with "A".
-                    "Escribe un texto escrito en francés propio de un " +
-                        "A2 (un correo, una nota, un anuncio, una " +
+                    "Escribe un texto escrito en ${language.name} propio " +
+                        "de un ${language.level} (un correo, una nota, " +
+                        "un anuncio, una " +
                         "entrada de blog...), sobre una situación de la " +
                         "unidad y con su vocabulario y gramática, de " +
                         "$MIN_LINES a $MAX_LINES frases. Pon cada frase " +
                         "en un elemento de «dialogue» con speaker «A». " +
                         "El alumno lo leerá en pantalla. Después escribe " +
                         "$QUESTION_COUNT preguntas de comprensión en " +
-                        "francés que se respondan con lo que dice el " +
+                        "$questionLanguage que se respondan con lo que " +
+                        "dice el " +
                         "texto, cada una con el concepto de la lista "
                 } else {
-                    "Escribe un diálogo en francés entre dos personas " +
-                        "(A y B), de $MIN_LINES a $MAX_LINES réplicas " +
-                        "cortas, natural y propio de un A2, sobre una " +
+                    "Escribe un diálogo en ${language.name} entre dos " +
+                        "personas (A y B), de $MIN_LINES a $MAX_LINES " +
+                        "réplicas cortas, natural y propio de un " +
+                        "${language.level}, sobre una " +
                         "situación de la unidad y con su vocabulario y " +
                         "gramática. El alumno lo escuchará sin ver el " +
                         "texto. Después escribe $QUESTION_COUNT " +
-                        "preguntas de comprensión en francés que se " +
+                        "preguntas de comprensión en $questionLanguage " +
+                        "que se " +
                         "respondan con lo que se oye en el diálogo, cada " +
                         "una con el concepto de la lista "
                 }
             ) +
             "que pone a prueba, dando prioridad a los que están en " +
-            "observación. Las preguntas, como en el DELF A2, sencillas " +
-            "y en un francés de nivel A2. El alumno responderá en " +
-            "francés."
+            "observación. " +
+            if (language.questionsInTarget) {
+                "Las preguntas, como en ${language.examReference}, " +
+                    "sencillas y en un ${language.name} de nivel " +
+                    "${language.level}. El alumno responderá en " +
+                    "${language.name}."
+            } else {
+                "El alumno responderá en castellano."
+            }
         val schema = mapOf(
             "type" to "object",
             "properties" to mapOf(
@@ -780,7 +828,7 @@ class GeminiRepository @Inject constructor(
         )
         return when (
             val result = call(
-                TEACHER_INSTRUCTION, prompt, schema, "diálogo de escucha",
+                teacherInstruction(), prompt, schema, "diálogo de escucha",
             )
         ) {
             is TeacherResult.Success -> {
@@ -814,18 +862,19 @@ class GeminiRepository @Inject constructor(
     }
 
     /**
-     * Corrects the answer (in French) to one comprehension question,
-     * with the whole dialogue as reference. Only comprehension decides
-     * whether it is right; French faults in the answer are pointed out
-     * as minor and never count (S6, Miguel Ángel's choice).
-     * correctedAnswer is the expected answer, in French. Never throws.
+     * Corrects the answer to one comprehension question, with the
+     * whole dialogue as reference. Only comprehension decides whether
+     * it is right. When answers go in the course language (French
+     * since S6, Miguel Ángel's choice), its faults are pointed out as
+     * minor and never count, and correctedAnswer is in that language.
+     * Never throws.
      * ---
-     * Corrige la respuesta (en francés) a una pregunta de comprensión,
-     * con el diálogo completo como referencia. Solo la comprensión
-     * decide si está bien; las faltas de francés de la respuesta se
-     * señalan como leves y nunca cuentan (S6, elección de Miguel
-     * Ángel). correctedAnswer es la respuesta esperada, en francés.
-     * Nunca lanza.
+     * Corrige la respuesta a una pregunta de comprensión, con el
+     * diálogo completo como referencia. Solo la comprensión decide si
+     * está bien. Cuando se responde en el idioma del curso (francés
+     * desde S6, elección de Miguel Ángel), sus faltas se señalan como
+     * leves y nunca cuentan, y correctedAnswer va en ese idioma. Nunca
+     * lanza.
      */
     suspend fun correctListeningAnswer(
         unit: CourseUnit,
@@ -835,6 +884,7 @@ class GeminiRepository @Inject constructor(
         isReading: Boolean = false,
     ): TeacherResult<AnswerCorrection> {
         val conceptIds = unit.concepts.map { it.id }
+        val language = lang
         val source = if (isReading) "el texto" else "el diálogo"
         val prompt = "Conceptos de la unidad:\n" +
             describeConcepts(unit.concepts) +
@@ -844,23 +894,43 @@ class GeminiRepository @Inject constructor(
             ) + "$transcript\n\n" +
             "Pregunta de comprensión (concepto ${question.conceptId}):\n" +
             "${question.prompt}\n\n" +
-            "Respuesta del alumno, en francés:\n$answer\n\n" +
-            "Juzga solo si el alumno ha entendido lo que se dice en " +
-            "$source. Las faltas de francés de su respuesta " +
-            "(gramática, ortografía, vocabulario) no cuentan: si se " +
-            "entiende lo que quiere decir y es correcto, «isCorrect» es " +
-            "true aunque tenga faltas. En «correctedAnswer» va la " +
-            "respuesta correcta en francés sencillo de A2. En " +
-            "«explanation», en castellano, explica qué se dice en " +
+            (
+                if (language.questionsInTarget) {
+                    "Respuesta del alumno, en ${language.name}:\n" +
+                        "$answer\n\n" +
+                        "Juzga solo si el alumno ha entendido lo que se " +
+                        "dice en $source. Las faltas de ${language.name} " +
+                        "de su respuesta (gramática, ortografía, " +
+                        "vocabulario) no cuentan: si se entiende lo que " +
+                        "quiere decir y es correcto, «isCorrect» es true " +
+                        "aunque tenga faltas. En «correctedAnswer» va la " +
+                        "respuesta correcta en ${language.name} sencillo " +
+                        "de ${language.level}. "
+                } else {
+                    "Respuesta del alumno, en castellano:\n$answer\n\n" +
+                        "Juzga solo si el alumno ha entendido lo que se " +
+                        "dice en $source, no su ortografía en castellano. " +
+                        "En «correctedAnswer» va la respuesta correcta " +
+                        "en castellano. "
+                }
+            ) +
+            "En «explanation», en castellano, explica qué se dice en " +
             "$source y, si el alumno se ha equivocado, qué parte no " +
-            "entendió, citando la frase en francés. En «errors», solo " +
-            "los malentendidos, uno por elemento, con el concepto de la " +
-            "lista al que corresponde y una descripción breve en " +
-            "castellano; nunca las faltas de francés. En " +
-            "«frenchFaults», en castellano, las faltas de francés de su " +
-            "respuesta, cada una con su forma correcta, sin callar " +
-            "ninguna; vacío si no tiene. «isCorrect» solo es true si ha " +
-            "entendido bien."
+            "entendió, citando la frase en ${language.name}. En " +
+            "«errors», solo los malentendidos, uno por elemento, con el " +
+            "concepto de la lista al que corresponde y una descripción " +
+            "breve en castellano; nunca las faltas de idioma. " +
+            (
+                if (language.questionsInTarget) {
+                    "En «languageFaults», en castellano, las faltas de " +
+                        "${language.name} de su respuesta, cada una con " +
+                        "su forma correcta, sin callar ninguna; vacío si " +
+                        "no tiene. "
+                } else {
+                    "«languageFaults» va vacío. "
+                }
+            ) +
+            "«isCorrect» solo es true si ha entendido bien."
         val schema = mapOf(
             "type" to "object",
             "properties" to mapOf(
@@ -881,16 +951,16 @@ class GeminiRepository @Inject constructor(
                         "required" to listOf("conceptId", "description"),
                     ),
                 ),
-                "frenchFaults" to mapOf("type" to "string"),
+                "languageFaults" to mapOf("type" to "string"),
             ),
             "required" to listOf(
                 "isCorrect", "correctedAnswer", "explanation", "errors",
-                "frenchFaults",
+                "languageFaults",
             ),
         )
         return when (
             val result = call(
-                TEACHER_INSTRUCTION, prompt, schema, "corrección de escucha",
+                teacherInstruction(), prompt, schema, "corrección de escucha",
             )
         ) {
             is TeacherResult.Success -> {
@@ -914,12 +984,12 @@ class GeminiRepository @Inject constructor(
                             null
                         }
                     }
-                    // Faltas de francés: leves, se muestran y no
+                    // Faltas de idioma: leves, se muestran y no
                     // cuentan como fallo (S6).
                     // ---
-                    // French faults: minor, shown and never counted
+                    // Language faults: minor, shown and never counted
                     // as a mistake (S6).
-                    val faults = parsed?.frenchFaults?.trim()
+                    val faults = parsed?.languageFaults?.trim()
                     TeacherResult.Success(
                         AnswerCorrection(
                             isCorrect = isCorrect && errors.isEmpty(),
@@ -928,8 +998,8 @@ class GeminiRepository @Inject constructor(
                                 explanation
                             } else {
                                 "$explanation\n\n" +
-                                    "**Faltas de francés (leves, no " +
-                                    "cuentan):** $faults"
+                                    "**Faltas de ${language.name} " +
+                                    "(leves, no cuentan):** $faults"
                             },
                             errors = errors,
                         )
@@ -940,6 +1010,48 @@ class GeminiRepository @Inject constructor(
             TeacherResult.Offline -> TeacherResult.Offline
         }
     }
+
+    private fun perConceptRules(): String =
+        "Escribe exactamente un ejercicio escrito por concepto, bajo " +
+            "la clave de su identificador. Cada ejercicio debe " +
+            "demostrar que el alumno domina el concepto, sin pistas " +
+            "que den la respuesta. Enunciado en castellano, con las " +
+            "frases o palabras en ${lang.name} que haga falta; el alumno " +
+            "responde escribiendo en ${lang.name}."
+
+    // Método de corrección de FrancaisA2 (MASTER_DOCUMENT §4.8), con
+    // el idioma y el nivel del curso activo (S6, H14).
+    // ---
+    // FrancaisA2 correction method (MASTER_DOCUMENT §4.8), with the
+    // language and level of the active course (S6, H14).
+    private fun correctionInstruction(): String =
+        "Eres profesor de ${lang.name} de un alumno hispanohablante de " +
+            "nivel ${lang.level}. Corrige la frase en ${lang.name} que " +
+            "te envía. Responde en castellano: primero la frase " +
+            "corregida, después cada error con una explicación breve. " +
+            "Sé honesto y directo: no silencies errores ni inventes " +
+            "reglas. Si la frase es correcta, dilo."
+
+    // Método de FrancaisA2 aplicado a la clase (ANNEX_H03,
+    // «Comprobado en S2»), con el idioma y el nivel del curso activo
+    // (S6, H14).
+    // ---
+    // FrancaisA2 method applied to the class (ANNEX_H03), with the
+    // language and level of the active course (S6, H14).
+    private fun teacherInstruction(): String =
+        "Eres la profesora de ${lang.name} de un alumno hispanohablante " +
+            "que sigue un curso de nivel ${lang.level} del MCER. Hablas " +
+            "con él en castellano y le pones ejercicios en ${lang.name}. " +
+            "Corriges con honestidad directa, de forma constructiva y " +
+            "nunca condescendiente: no silencias ningún error real para " +
+            "no desanimarle, porque eso no le ayuda. Evalúas como una " +
+            "profesora real de ${lang.level}: lo que cuenta es lo que el " +
+            "ejercicio pide y que el ${lang.name} se entienda, no " +
+            "detalles que un profesor real no puntuaría a este nivel. No " +
+            "inventas reglas gramaticales: si dudas de una regla o de un " +
+            "uso, lo dices en vez de afirmarlo. Te ciñes a los conceptos " +
+            "de la unidad que se te dan y respondes solo con el JSON " +
+            "pedido."
 
     private fun describeConcepts(concepts: List<Concept>): String =
         concepts.joinToString("\n") { concept ->
@@ -1084,7 +1196,7 @@ class GeminiRepository @Inject constructor(
         val explanation: String?,
         val errors: List<ErrorJson>?,
         val slips: List<SlipJson>?,
-        val frenchFaults: String? = null,
+        val languageFaults: String? = null,
     )
 
     private class SlipJson(val type: String?, val description: String?)
@@ -1147,8 +1259,8 @@ class GeminiRepository @Inject constructor(
                 "(HYPHEN), mayúsculas (CAPITALS), espacios (SPACING), " +
                 "comillas o apóstrofos tipográficos (QUOTES) y una " +
                 "palabra mal tecleada que se reconoce sin duda (una " +
-                "letra cambiada, repetida o comida, p. ej. «étudent» " +
-                "por «étudiant») cuando no forma otra palabra, no " +
+                "letra cambiada, repetida o comida) cuando no forma " +
+                "otra palabra, no " +
                 "cambia la gramática y no es justo lo que evalúa el " +
                 "ejercicio (LETTER). No " +
                 "van en «errors» ni hacen falsa «isCorrect»: van en " +
@@ -1161,48 +1273,11 @@ class GeminiRepository @Inject constructor(
         const val MIN_LINES = 6
         const val MAX_LINES = 10
         const val QUESTION_COUNT = 4
-        const val PER_CONCEPT_RULES =
-            "Escribe exactamente un ejercicio escrito por concepto, bajo " +
-                "la clave de su identificador. Cada ejercicio debe " +
-                "demostrar que el alumno domina el concepto, sin pistas " +
-                "que den la respuesta. Enunciado en castellano, con las " +
-                "frases o palabras en francés que haga falta; el alumno " +
-                "responde escribiendo en francés."
         const val OFFLINE_MESSAGE =
             "Sin conexión: hace falta Internet para hablar con Gemini."
         const val UNREADABLE_MESSAGE =
             "Gemini ha devuelto una respuesta que no se puede leer. " +
                 "Vuelve a intentarlo."
-
-        // Método de corrección de FrancaisA2 (MASTER_DOCUMENT §4.8).
-        // ---
-        // FrancaisA2 correction method (MASTER_DOCUMENT §4.8).
-        const val CORRECTION_INSTRUCTION =
-            "Eres profesor de francés de un alumno hispanohablante de " +
-                "nivel A2. Corrige la frase en francés que te envía. " +
-                "Responde en castellano: primero la frase corregida, " +
-                "después cada error con una explicación breve. Sé " +
-                "honesto y directo: no silencies errores ni inventes " +
-                "reglas. Si la frase es correcta, dilo."
-
-        // Método de FrancaisA2 aplicado a la clase (ANNEX_H03,
-        // «Comprobado en S2»).
-        // ---
-        // FrancaisA2 method applied to the class (ANNEX_H03).
-        const val TEACHER_INSTRUCTION =
-            "Eres la profesora de francés de un alumno hispanohablante " +
-                "que sigue un curso de nivel A2 del MCER. Hablas con él " +
-                "en castellano y le pones ejercicios en francés. Corriges " +
-                "con honestidad directa, de forma constructiva y nunca " +
-                "condescendiente: no silencias ningún error real para no " +
-                "desanimarle, porque eso no le ayuda. Evalúas como una " +
-                "profesora real de A2: lo que cuenta es lo que el " +
-                "ejercicio pide y que el francés se entienda, no detalles " +
-                "que un profesor real no puntuaría a este nivel. No " +
-                "inventas reglas " +
-                "gramaticales: si dudas de una regla o de un uso, lo dices " +
-                "en vez de afirmarlo. Te ciñes a los conceptos de la " +
-                "unidad que se te dan y respondes solo con el JSON pedido."
     }
 }
 
