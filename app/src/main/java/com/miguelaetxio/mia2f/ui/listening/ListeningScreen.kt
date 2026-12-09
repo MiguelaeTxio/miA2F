@@ -263,7 +263,7 @@ private fun ColumnScope.QuestionContent(
     OutlinedTextField(
         value = answer,
         onValueChange = { answer = it },
-        label = { Text("Tu respuesta en castellano") },
+        label = { Text("Tu respuesta en francés") },
         enabled = correction == null && !state.isCorrecting,
         modifier = Modifier.fillMaxWidth(),
     )

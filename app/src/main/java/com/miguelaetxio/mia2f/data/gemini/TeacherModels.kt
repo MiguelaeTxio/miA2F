@@ -59,10 +59,10 @@ data class CorrectionError(
 
 /**
  * A listening practice: the dialogue and its comprehension questions
- * (prompt = question in Spanish, with the concept it tests).
+ * (prompt = question in French, with the concept it tests).
  * ---
  * Una práctica de escucha: el diálogo y sus preguntas de comprensión
- * (prompt = pregunta en castellano, con el concepto que pone a
+ * (prompt = pregunta en francés, con el concepto que pone a
  * prueba).
  */
 data class ListeningPractice(

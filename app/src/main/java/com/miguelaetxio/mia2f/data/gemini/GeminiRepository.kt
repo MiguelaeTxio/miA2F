@@ -687,12 +687,13 @@ class GeminiRepository @Inject constructor(
     /**
      * Asks Gemini for a listening practice on the unit: a short A2
      * dialogue between two speakers and comprehension questions in
-     * Spanish, each tied to a concept of the unit. Never throws.
+     * French, as in the DELF A2, each tied to a concept of the unit.
+     * Never throws.
      * ---
      * Pide a Gemini una práctica de escucha de la unidad: un diálogo
      * corto de A2 entre dos interlocutores y preguntas de comprensión
-     * en castellano, cada una ligada a un concepto de la unidad. Nunca
-     * lanza.
+     * en francés, como en el DELF A2, cada una ligada a un concepto de
+     * la unidad. Nunca lanza.
      */
     suspend fun generateListening(
         unit: CourseUnit,
@@ -721,7 +722,7 @@ class GeminiRepository @Inject constructor(
                         "en un elemento de «dialogue» con speaker «A». " +
                         "El alumno lo leerá en pantalla. Después escribe " +
                         "$QUESTION_COUNT preguntas de comprensión en " +
-                        "castellano que se respondan con lo que dice el " +
+                        "francés que se respondan con lo que dice el " +
                         "texto, cada una con el concepto de la lista "
                 } else {
                     "Escribe un diálogo en francés entre dos personas " +
@@ -730,13 +731,15 @@ class GeminiRepository @Inject constructor(
                         "situación de la unidad y con su vocabulario y " +
                         "gramática. El alumno lo escuchará sin ver el " +
                         "texto. Después escribe $QUESTION_COUNT " +
-                        "preguntas de comprensión en castellano que se " +
+                        "preguntas de comprensión en francés que se " +
                         "respondan con lo que se oye en el diálogo, cada " +
                         "una con el concepto de la lista "
                 }
             ) +
             "que pone a prueba, dando prioridad a los que están en " +
-            "observación. El alumno responderá en castellano."
+            "observación. Las preguntas, como en el DELF A2, sencillas " +
+            "y en un francés de nivel A2. El alumno responderá en " +
+            "francés."
         val schema = mapOf(
             "type" to "object",
             "properties" to mapOf(
@@ -811,13 +814,18 @@ class GeminiRepository @Inject constructor(
     }
 
     /**
-     * Corrects the answer (in Spanish) to one comprehension question,
-     * with the whole dialogue as reference. correctedAnswer is the
-     * expected answer. Never throws.
+     * Corrects the answer (in French) to one comprehension question,
+     * with the whole dialogue as reference. Only comprehension decides
+     * whether it is right; French faults in the answer are pointed out
+     * as minor and never count (S6, Miguel Ángel's choice).
+     * correctedAnswer is the expected answer, in French. Never throws.
      * ---
-     * Corrige la respuesta (en castellano) a una pregunta de
-     * comprensión, con el diálogo completo como referencia.
-     * correctedAnswer es la respuesta esperada. Nunca lanza.
+     * Corrige la respuesta (en francés) a una pregunta de comprensión,
+     * con el diálogo completo como referencia. Solo la comprensión
+     * decide si está bien; las faltas de francés de la respuesta se
+     * señalan como leves y nunca cuentan (S6, elección de Miguel
+     * Ángel). correctedAnswer es la respuesta esperada, en francés.
+     * Nunca lanza.
      */
     suspend fun correctListeningAnswer(
         unit: CourseUnit,
@@ -836,16 +844,23 @@ class GeminiRepository @Inject constructor(
             ) + "$transcript\n\n" +
             "Pregunta de comprensión (concepto ${question.conceptId}):\n" +
             "${question.prompt}\n\n" +
-            "Respuesta del alumno, en castellano:\n$answer\n\n" +
+            "Respuesta del alumno, en francés:\n$answer\n\n" +
             "Juzga solo si el alumno ha entendido lo que se dice en " +
-            "$source, no su ortografía en castellano. En " +
-            "«correctedAnswer» va la respuesta correcta en castellano. " +
-            "En «explanation», en castellano, explica qué se dice en " +
+            "$source. Las faltas de francés de su respuesta " +
+            "(gramática, ortografía, vocabulario) no cuentan: si se " +
+            "entiende lo que quiere decir y es correcto, «isCorrect» es " +
+            "true aunque tenga faltas. En «correctedAnswer» va la " +
+            "respuesta correcta en francés sencillo de A2. En " +
+            "«explanation», en castellano, explica qué se dice en " +
             "$source y, si el alumno se ha equivocado, qué parte no " +
-            "entendió, citando la frase en francés. En «errors», un " +
-            "elemento por cada malentendido, con el concepto de la " +
+            "entendió, citando la frase en francés. En «errors», solo " +
+            "los malentendidos, uno por elemento, con el concepto de la " +
             "lista al que corresponde y una descripción breve en " +
-            "castellano. «isCorrect» solo es true si ha entendido bien."
+            "castellano; nunca las faltas de francés. En " +
+            "«frenchFaults», en castellano, las faltas de francés de su " +
+            "respuesta, cada una con su forma correcta, sin callar " +
+            "ninguna; vacío si no tiene. «isCorrect» solo es true si ha " +
+            "entendido bien."
         val schema = mapOf(
             "type" to "object",
             "properties" to mapOf(
@@ -866,9 +881,11 @@ class GeminiRepository @Inject constructor(
                         "required" to listOf("conceptId", "description"),
                     ),
                 ),
+                "frenchFaults" to mapOf("type" to "string"),
             ),
             "required" to listOf(
                 "isCorrect", "correctedAnswer", "explanation", "errors",
+                "frenchFaults",
             ),
         )
         return when (
@@ -897,11 +914,23 @@ class GeminiRepository @Inject constructor(
                             null
                         }
                     }
+                    // Faltas de francés: leves, se muestran y no
+                    // cuentan como fallo (S6).
+                    // ---
+                    // French faults: minor, shown and never counted
+                    // as a mistake (S6).
+                    val faults = parsed?.frenchFaults?.trim()
                     TeacherResult.Success(
                         AnswerCorrection(
                             isCorrect = isCorrect && errors.isEmpty(),
                             correctedAnswer = corrected,
-                            explanation = explanation,
+                            explanation = if (faults.isNullOrEmpty()) {
+                                explanation
+                            } else {
+                                "$explanation\n\n" +
+                                    "**Faltas de francés (leves, no " +
+                                    "cuentan):** $faults"
+                            },
                             errors = errors,
                         )
                     )
@@ -1055,6 +1084,7 @@ class GeminiRepository @Inject constructor(
         val explanation: String?,
         val errors: List<ErrorJson>?,
         val slips: List<SlipJson>?,
+        val frenchFaults: String? = null,
     )
 
     private class SlipJson(val type: String?, val description: String?)
