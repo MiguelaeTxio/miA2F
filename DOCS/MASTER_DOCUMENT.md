@@ -43,7 +43,7 @@ Además: pronunciación evaluada sobre la **grabación real** de la voz
 del alumno, y escucha con diálogos reproducidos por la voz francesa
 del dispositivo.
 
-**Prioridad de construcción:** ver §3 (H01 → H13).
+**Prioridad de construcción:** ver §3 (H01 → H14).
 
 ---
 
@@ -221,6 +221,12 @@ de Drive en vez de sustituirse.
 Rediseño visual de toda la app: placas de cristal biselado sobre fondo
 oscuro, pantallas que caben sin desplazar y menos toques para llegar.
 
+### Hito 14 — Varios cursos, idiomas y niveles
+(Ver `DOCS/ANNEX_H14.md`)
+Catálogo de cursos de `miCursos` con curso activo, progreso separado
+por curso y prompts, voz y textos tomados del curso, para que un curso
+nuevo sea solo publicar su temario.
+
 ---
 
 ## 4. Directrices Técnicas Vinculantes
@@ -287,9 +293,10 @@ nivel tendremos que actuar en consecuencia.»
 - **Nada nuevo se escribe atado a francés o a A2**: todo prompt,
   texto de interfaz o ajuste que dependa del idioma o del nivel se
   toma del curso, no se fija en el código.
-- Lo que hoy está fijado (prompts de `GeminiRepository`, voz
+- Lo que estaba fijado (prompts de `GeminiRepository`, voz
   `FrenchVoice` con `fr-FR`, textos como «Tu respuesta en francés»)
-  se generaliza cuando entre el segundo curso, en su propio hito.
+  se generaliza en H14, por decisión de Miguel Ángel en S6: «Hay que
+  dejarlo preparado para introducir más cursos y niveles.»
 - Lo que cambia según idioma y nivel se decide curso a curso, no se
   copia del francés A2: el examen de referencia (DELF para francés,
   otro para cada idioma), si las preguntas de comprensión van en el

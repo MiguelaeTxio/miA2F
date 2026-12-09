@@ -42,6 +42,7 @@ Este archivo es ahora:
 | H11 | Juegos de vocabulario | `DOCS/ANNEX_H11.md` |
 | H12 | Sincronización entre dispositivos | `DOCS/ANNEX_H12.md` |
 | H13 | Interfaz: cristal biselado, sin scroll y con menos toques | `DOCS/ANNEX_H13.md` |
+| H14 | Varios cursos, idiomas y niveles | `DOCS/ANNEX_H14.md` |
 
 ---
 
