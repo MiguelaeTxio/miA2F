@@ -274,3 +274,25 @@ comentario con su propia ruta.
 Los prompts que la app envía a Gemini reproducen el método de
 `FrancaisA2`: corrección honesta y directa en castellano, sin
 silenciar errores y sin inventar reglas gramaticales.
+
+### 4.9. Varios cursos, idiomas y niveles
+
+Miguel Ángel (S6, 2026-12-09): «Hay que tener en cuenta que
+ampliaremos con más cursos y más idiomas, dependiendo del idioma y del
+nivel tendremos que actuar en consecuencia.»
+
+- El archivo de curso de `miCursos` ya trae `language`,
+  `instructionLanguage` y `level`: son la fuente de verdad del idioma
+  que se aprende, el idioma en que se explica y el nivel.
+- **Nada nuevo se escribe atado a francés o a A2**: todo prompt,
+  texto de interfaz o ajuste que dependa del idioma o del nivel se
+  toma del curso, no se fija en el código.
+- Lo que hoy está fijado (prompts de `GeminiRepository`, voz
+  `FrenchVoice` con `fr-FR`, textos como «Tu respuesta en francés»)
+  se generaliza cuando entre el segundo curso, en su propio hito.
+- Lo que cambia según idioma y nivel se decide curso a curso, no se
+  copia del francés A2: el examen de referencia (DELF para francés,
+  otro para cada idioma), si las preguntas de comprensión van en el
+  idioma estudiado o en el de explicación (en francés A2 van en
+  francés, S6), la tolerancia de la corrección y la voz del
+  dispositivo.
