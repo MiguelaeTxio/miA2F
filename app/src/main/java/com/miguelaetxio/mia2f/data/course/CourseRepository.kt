@@ -16,13 +16,16 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Keeps the student's course on disk and refreshes it from miCursos
- * when the published version is newer. Works offline with the cached
- * copy. For now every student follows the only course (fr-a2).
+ * Keeps the catalogue of miCursos and the student's active course on
+ * disk, and refreshes them when the published version is newer. Works
+ * offline with the cached copies. Each course is cached in its own
+ * file; the active one is remembered (fr-a2 by default, S6, H14).
  * ---
- * Guarda en disco el curso del alumno y lo renueva desde miCursos
- * cuando la versión publicada es más nueva. Funciona sin conexión con
- * la copia guardada. De momento todos siguen el único curso (fr-a2).
+ * Guarda en disco el catálogo de miCursos y el curso activo del
+ * alumno, y los renueva cuando la versión publicada es más nueva.
+ * Funciona sin conexión con las copias guardadas. Cada curso se guarda
+ * en su propio archivo; se recuerda el activo (fr-a2 por defecto, S6,
+ * H14).
  */
 @Singleton
 class CourseRepository @Inject constructor(
@@ -31,46 +34,95 @@ class CourseRepository @Inject constructor(
 ) {
 
     private val gson = Gson()
-    private val cacheFile =
-        File(File(context.filesDir, "courses").apply { mkdirs() },
-            "$DEFAULT_COURSE_ID.json")
+    private val cacheDir = File(context.filesDir, "courses").apply { mkdirs() }
+    private val indexFile = File(cacheDir, INDEX_FILE_NAME)
+    private val prefs =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val _course = MutableStateFlow(readCache())
+    private val _activeCourseId = MutableStateFlow(
+        prefs.getString(KEY_ACTIVE, null) ?: DEFAULT_COURSE_ID
+    )
 
     /**
-     * Cached course, or null if it has never been downloaded.
+     * Id of the course the student is following.
      * ---
-     * Curso guardado, o null si nunca se ha descargado.
+     * Id del curso que sigue el alumno.
+     */
+    val activeCourseId: StateFlow<String> = _activeCourseId.asStateFlow()
+
+    private val _catalog = MutableStateFlow(readIndex())
+
+    /**
+     * Courses published in miCursos (last known list; empty if it has
+     * never been downloaded).
+     * ---
+     * Cursos publicados en miCursos (última lista conocida; vacía si
+     * nunca se ha descargado).
+     */
+    val catalog: StateFlow<List<CourseEntry>> = _catalog.asStateFlow()
+
+    private val _course = MutableStateFlow(readCourse(_activeCourseId.value))
+
+    /**
+     * Cached active course, or null if it has never been downloaded.
+     * ---
+     * Curso activo guardado, o null si nunca se ha descargado.
      */
     val course: StateFlow<Course?> = _course.asStateFlow()
 
     /**
-     * Downloads the course if the published version is newer than the
-     * cached one. Never throws; returns a Spanish message on failure.
+     * Makes another course of the catalogue the active one and
+     * downloads it if needed. Progress of each course is kept apart.
+     * Never throws.
      * ---
-     * Descarga el curso si la versión publicada es más nueva que la
-     * guardada. Nunca lanza; devuelve un mensaje en castellano si falla.
+     * Pasa a ser activo otro curso del catálogo y lo descarga si hace
+     * falta. El progreso de cada curso se guarda por separado. Nunca
+     * lanza.
+     */
+    suspend fun selectCourse(courseId: String): RefreshResult {
+        if (courseId == _activeCourseId.value) return RefreshResult.UpToDate
+        prefs.edit().putString(KEY_ACTIVE, courseId).apply()
+        _activeCourseId.value = courseId
+        _course.value = withContext(Dispatchers.IO) { readCourse(courseId) }
+        AppLog.log(LogArea.APP, "Curso activo: $courseId")
+        return refresh()
+    }
+
+    /**
+     * Downloads the catalogue and the active course if the published
+     * version is newer than the cached one. Never throws; returns a
+     * Spanish message on failure.
+     * ---
+     * Descarga el catálogo y el curso activo si la versión publicada
+     * es más nueva que la guardada. Nunca lanza; devuelve un mensaje en
+     * castellano si falla.
      */
     suspend fun refresh(): RefreshResult = withContext(Dispatchers.IO) {
+        val courseId = _activeCourseId.value
         try {
-            val entry = courseApiService.getIndex().courses
-                .firstOrNull { it.id == DEFAULT_COURSE_ID }
+            val indexJson = courseApiService.getIndexFile().string()
+            val index = gson.fromJson(indexJson, CourseIndex::class.java)
+            writeAtomically(indexFile, indexJson)
+            _catalog.value = index.courses
+            val entry = index.courses.firstOrNull { it.id == courseId }
                 ?: return@withContext RefreshResult.Error(
-                    "El curso $DEFAULT_COURSE_ID no está en miCursos."
+                    "El curso $courseId no está en miCursos."
                 )
             val cached = _course.value
-            if (cached != null && cached.version >= entry.version) {
+            if (cached != null && cached.id == entry.id &&
+                cached.version >= entry.version
+            ) {
                 return@withContext RefreshResult.UpToDate
             }
             val json = courseApiService.getCourseFile(entry.path).string()
             val downloaded = gson.fromJson(json, Course::class.java)
-            val tmp = File(cacheFile.parentFile, cacheFile.name + ".part")
-            tmp.writeText(json)
-            if (!tmp.renameTo(cacheFile)) {
-                cacheFile.writeText(json)
-                tmp.delete()
+            writeAtomically(courseFile(entry.id), json)
+            // Si mientras tanto se eligió otro curso, no se pisa.
+            // ---
+            // If another course was chosen meanwhile, do not overwrite.
+            if (_activeCourseId.value == entry.id) {
+                _course.value = downloaded
             }
-            _course.value = downloaded
             AppLog.log(
                 LogArea.APP,
                 "Temario ${entry.id} actualizado a la versión " +
@@ -96,10 +148,23 @@ class CourseRepository @Inject constructor(
         }
     }
 
-    private fun readCache(): Course? =
+    private fun courseFile(courseId: String): File =
+        File(cacheDir, "$courseId.json")
+
+    private fun writeAtomically(target: File, json: String) {
+        val tmp = File(target.parentFile, target.name + ".part")
+        tmp.writeText(json)
+        if (!tmp.renameTo(target)) {
+            target.writeText(json)
+            tmp.delete()
+        }
+    }
+
+    private fun readCourse(courseId: String): Course? =
         try {
-            if (cacheFile.isFile) {
-                gson.fromJson(cacheFile.readText(), Course::class.java)
+            val file = courseFile(courseId)
+            if (file.isFile) {
+                gson.fromJson(file.readText(), Course::class.java)
             } else {
                 null
             }
@@ -107,8 +172,31 @@ class CourseRepository @Inject constructor(
             null
         }
 
-    private companion object {
+    private fun readIndex(): List<CourseEntry> =
+        try {
+            if (indexFile.isFile) {
+                gson.fromJson(indexFile.readText(), CourseIndex::class.java)
+                    ?.courses.orEmpty()
+            } else {
+                emptyList()
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+
+    companion object {
+
+        /**
+         * Course of every student before H14; old classes belong to it.
+         * ---
+         * Curso de todos los alumnos antes de H14; las clases antiguas
+         * son suyas.
+         */
         const val DEFAULT_COURSE_ID = "fr-a2"
+
+        private const val PREFS_NAME = "courses"
+        private const val KEY_ACTIVE = "active_course_id"
+        private const val INDEX_FILE_NAME = "_index.json"
     }
 }
 

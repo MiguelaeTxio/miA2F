@@ -34,6 +34,7 @@ import com.miguelaetxio.mia2f.data.gemini.GeminiResult
 import com.miguelaetxio.mia2f.ui.backup.BackupViewModel
 import com.miguelaetxio.mia2f.ui.backup.DriveBackupSection
 import com.miguelaetxio.mia2f.ui.common.MarkdownText
+import com.miguelaetxio.mia2f.ui.course.CourseChoiceSection
 import com.miguelaetxio.mia2f.ui.keytransfer.KeyQrDialog
 import com.miguelaetxio.mia2f.ui.logs.DebugLogsSection
 import com.miguelaetxio.mia2f.ui.keytransfer.scanKeyQr
@@ -43,12 +44,12 @@ import com.miguelaetxio.mia2f.ui.theme.GlassTabs
 import com.miguelaetxio.mia2f.ui.update.UpdateCheckSection
 
 /**
- * Settings screen: updates, Drive copy, Gemini API key (masked input,
- * stored encrypted), connection test and logs, one tab each.
+ * Settings screen: updates, course, Drive copy, Gemini API key (masked
+ * input, stored encrypted), connection test and logs, one tab each.
  * ---
- * Pantalla de Ajustes: actualizaciones, copia en Drive, clave de la
- * API de Gemini (entrada oculta, guardada cifrada), prueba de conexión
- * y logs, una pestaña cada una.
+ * Pantalla de Ajustes: actualizaciones, curso, copia en Drive, clave
+ * de la API de Gemini (entrada oculta, guardada cifrada), prueba de
+ * conexión y logs, una pestaña cada una.
  */
 @Composable
 fun SettingsScreen(
@@ -85,6 +86,7 @@ fun SettingsScreen(
         GlassTabs(
             tabs = listOf(
                 "⬆️" to "Actualizar",
+                "📚" to "Curso",
                 "☁️" to "Drive",
                 "🔑" to "Clave",
                 "🧪" to "Probar",
@@ -108,10 +110,14 @@ fun SettingsScreen(
                         UpdateCheckSection()
                     }
                     1 -> {
+                        SectionTitle("Curso")
+                        CourseChoiceSection()
+                    }
+                    2 -> {
                         SectionTitle("Copia en Drive")
                         DriveBackupSection(backupViewModel)
                     }
-                    2 -> {
+                    3 -> {
                         SectionTitle("Clave de la API de Gemini")
                         Text(
                             text = keySuffix?.let {
@@ -176,7 +182,7 @@ fun SettingsScreen(
                             Text(it, color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    3 -> {
+                    4 -> {
                         SectionTitle("Probar conexión con Gemini")
                         OutlinedTextField(
                             value = testSentence,
