@@ -103,8 +103,8 @@ alumno se supere a sí mismo.»
 Miguel Ángel: «En los de inglés, podía ser el tener juegos para
 practicar los paradigmas de los verbos irregulares y alguna que otra
 particularidad del idioma.» Se construye cuando exista el primer curso
-de inglés (H14), no antes. Propuesta del modelo, pendiente de que
-Miguel Ángel la confirme:
+de inglés (H14), no antes. Propuesta del modelo, confirmada por
+Miguel Ángel: «Me parece perfecto!!!»
 
 - **Paradigmas** (contra la banca, como «Être o avoir»): sale el
   infinitivo y se eligen el pasado y el participio (go – went – gone).
