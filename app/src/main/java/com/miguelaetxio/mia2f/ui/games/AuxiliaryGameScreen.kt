@@ -1,7 +1,5 @@
 package com.miguelaetxio.mia2f.ui.games
 
-import android.media.AudioManager
-import android.media.ToneGenerator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,11 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,41 +35,17 @@ fun AuxiliaryGameScreen(
     viewModel: AuxiliaryGameViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    // Pitido corto al acertar y otro distinto al fallar (Miguel Ángel,
-    // S4). Si el sistema no da el generador de tonos, sin sonido.
-    // ---
-    // Short beep when right and a different one when wrong (Miguel
-    // Ángel, S4). If the system gives no tone generator, no sound.
-    val tones = remember {
-        runCatching {
-            ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME)
-        }.getOrNull()
-    }
-    DisposableEffect(tones) { onDispose { tones?.release() } }
-    val countdown = (state as? AuxiliaryState.Countdown)?.step
-    LaunchedEffect(countdown) {
-        when (countdown) {
-            null -> Unit
-            3 -> tones?.startTone(
-                ToneGenerator.TONE_PROP_BEEP2, GO_TONE_MILLIS,
-            )
-            else -> tones?.startTone(
-                ToneGenerator.TONE_PROP_BEEP, RIGHT_TONE_MILLIS,
-            )
-        }
-    }
+    val sounds = rememberGameSounds()
+    CountdownSounds((state as? AuxiliaryState.Countdown)?.step, sounds)
     val playing = state as? AuxiliaryState.Playing
     LaunchedEffect(playing?.number, playing?.lastWasRight) {
         when (playing?.lastWasRight) {
-            true -> tones?.startTone(
-                ToneGenerator.TONE_PROP_BEEP, RIGHT_TONE_MILLIS,
-            )
-            false -> tones?.startTone(
-                ToneGenerator.TONE_SUP_ERROR, WRONG_TONE_MILLIS,
-            )
+            true -> sounds.right()
+            false -> sounds.wrong()
             null -> Unit
         }
     }
+    LowTimeTicks(playing?.millisLeft, sounds)
     TimedGameFrame(
         title = "Être o avoir",
         background = playing?.let {
@@ -196,7 +168,3 @@ private fun ColumnScope.Playing(
     }
 }
 
-private const val TONE_VOLUME = 80
-private const val RIGHT_TONE_MILLIS = 120
-private const val WRONG_TONE_MILLIS = 250
-private const val GO_TONE_MILLIS = 300

@@ -45,12 +45,16 @@ data class GameRound(val rows: Int, val seconds: Int) {
         private const val SECONDS_PER_MINUTE = 60
 
         // Decisión de Miguel Ángel (S4): 5 filas en 1 minuto, 7 en 30
-        // segundos y 10 en 10 segundos.
+        // segundos y 10 en 10 segundos. S6: la primera tanda baja a 40
+        // segundos («En relacionados la primera tanda son muchos
+        // segundos [...] es necesario que se esté alerta desde el
+        // principio»).
         // ---
         // Miguel Ángel's decision (S4): 5 rows in 1 minute, 7 in 30
-        // seconds and 10 in 10 seconds.
+        // seconds and 10 in 10 seconds. S6: the first round drops to 40
+        // seconds, to be alert from the start.
         val ROUNDS = listOf(
-            GameRound(rows = 5, seconds = 60),
+            GameRound(rows = 5, seconds = 40),
             GameRound(rows = 7, seconds = 30),
             GameRound(rows = 10, seconds = 10),
         )

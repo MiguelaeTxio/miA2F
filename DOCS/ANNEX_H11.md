@@ -28,7 +28,19 @@ alumno se supere a sí mismo.»
   Participios (verbo irregular ↔ participio pasado). Lectura del
   modelo: los participios como tercer juego de la sección.
 - **Tandas:** 5 filas en 60 s, 7 en 30 s, 10 en 10 s. «Cuarta tanda»
-  se lee como la tercera (no se describe otra).
+  se lee como la tercera (no se describe otra). **S6:** la primera
+  tanda baja a 40 s (Miguel Ángel: «En relacionados la primera tanda
+  son muchos segundos. Tampoco es cuestión de matar al personal nada
+  más empezar, pero si es necesario que se esté alerta desde el
+  principio para mantener las competitividad»).
+- **Presión (S6):** Miguel Ángel: «hay que meter más presión con
+  destellos y sonido». En los juegos de parejas: cuenta atrás
+  «Preparados, listos, ¡ya!» con pitidos antes de cada tanda, pitido
+  y destello verde al acertar, pitido de error y destello rojo al
+  fallar, la pantalla se va tiñendo de rojo según corre el tiempo y
+  aviso sonoro al acabar la tanda. En todos los juegos (también los de
+  la banca), un tic cada segundo de los últimos 5 segundos. Los
+  sonidos son comunes (`GameSounds` en `TimedGameParts.kt`).
 - **Relleno:** cuando quedan 2 parejas sin emparejar, los huecos se
   rellenan con parejas nuevas.
 - **Puntos:** aciertos por minuto de cada tanda (aciertos × 60 ÷

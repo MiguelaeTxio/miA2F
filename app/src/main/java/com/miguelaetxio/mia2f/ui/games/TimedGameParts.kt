@@ -1,5 +1,7 @@
 package com.miguelaetxio.mia2f.ui.games
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -339,6 +342,83 @@ internal fun ColumnScope.TimedCredits(
     }
 }
 
+/**
+ * Sounds of every game (S4; shared by all and with the last-seconds
+ * tick since S6): right, wrong, countdown steps and "go", the tick of
+ * the last seconds and the end of the time. No tone generator from the
+ * system, no sound.
+ * ---
+ * Sonidos de todos los juegos (S4; comunes a todos y con el tic de los
+ * últimos segundos desde S6): acierto, fallo, pasos de la cuenta atrás
+ * y «¡ya!», el tic de los últimos segundos y el final del tiempo. Si
+ * el sistema no da generador de tonos, sin sonido.
+ */
+internal class GameSounds(private val tones: ToneGenerator?) {
+    fun right() = play(ToneGenerator.TONE_PROP_BEEP, RIGHT_TONE_MILLIS)
+    fun wrong() = play(ToneGenerator.TONE_SUP_ERROR, WRONG_TONE_MILLIS)
+    fun step() = play(ToneGenerator.TONE_PROP_BEEP, RIGHT_TONE_MILLIS)
+    fun go() = play(ToneGenerator.TONE_PROP_BEEP2, GO_TONE_MILLIS)
+    fun tick() = play(ToneGenerator.TONE_CDMA_PIP, TICK_TONE_MILLIS)
+    fun end() = play(ToneGenerator.TONE_CDMA_ABBR_ALERT, END_TONE_MILLIS)
+
+    private fun play(tone: Int, millis: Int) {
+        tones?.startTone(tone, millis)
+    }
+}
+
+/**
+ * Game sounds for the screen, released when it closes.
+ * ---
+ * Sonidos del juego para la pantalla, liberados al cerrarla.
+ */
+@Composable
+internal fun rememberGameSounds(): GameSounds {
+    val tones = remember {
+        runCatching {
+            ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME)
+        }.getOrNull()
+    }
+    DisposableEffect(tones) { onDispose { tones?.release() } }
+    return remember(tones) { GameSounds(tones) }
+}
+
+/**
+ * Beep on each countdown step and a longer one on "¡YA!" (step 3).
+ * ---
+ * Pitido en cada paso de la cuenta atrás y otro más largo en «¡YA!»
+ * (paso 3).
+ */
+@Composable
+internal fun CountdownSounds(step: Int?, sounds: GameSounds) {
+    LaunchedEffect(step) {
+        when (step) {
+            null -> Unit
+            COUNTDOWN_GO_STEP -> sounds.go()
+            else -> sounds.step()
+        }
+    }
+}
+
+/**
+ * A tick each second of the last TICK_FROM_SECONDS seconds of the time
+ * (S6: pressure from the start, Miguel Ángel). millisLeft is null when
+ * not playing.
+ * ---
+ * Un tic cada segundo de los últimos TICK_FROM_SECONDS segundos del
+ * tiempo (S6: presión desde el principio, Miguel Ángel). millisLeft es
+ * null cuando no se juega.
+ */
+@Composable
+internal fun LowTimeTicks(millisLeft: Long?, sounds: GameSounds) {
+    val secondsLeft = millisLeft?.let { (it + MILLIS_PER_SECOND - 1) /
+        MILLIS_PER_SECOND }
+    LaunchedEffect(secondsLeft) {
+        if (secondsLeft != null && secondsLeft in 1..TICK_FROM_SECONDS) {
+            sounds.tick()
+        }
+    }
+}
+
 // Corrimiento al rojo mientras corre el tope; al resolver, destello
 // verde (acierto) o rojo (fallo o tope) durante la pausa.
 // ---
@@ -362,6 +442,15 @@ internal fun seconds(millis: Long): String =
     String.format(Locale.getDefault(), "%.1f", millis / 1000.0)
 
 private const val LOW_MILLIS = 3000L
+private const val TONE_VOLUME = 80
+private const val RIGHT_TONE_MILLIS = 120
+private const val WRONG_TONE_MILLIS = 250
+private const val GO_TONE_MILLIS = 300
+private const val TICK_TONE_MILLIS = 60
+private const val END_TONE_MILLIS = 600
+private const val COUNTDOWN_GO_STEP = 3
+private const val TICK_FROM_SECONDS = 5L
+private const val MILLIS_PER_SECOND = 1000L
 private const val MAX_SHIFT = 0.85f
 private const val CREDIT_LINE_MILLIS = 400L
 private val FLASH_RED = Color(0xFFE53935).copy(alpha = 0.75f)

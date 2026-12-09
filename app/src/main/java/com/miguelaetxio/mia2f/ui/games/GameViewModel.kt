@@ -39,6 +39,8 @@ sealed class GameState {
     data class Failed(val message: String, val isOffline: Boolean) :
         GameState()
 
+    data class Countdown(val step: Int) : GameState()
+
     data class RoundIntro(
         val round: Int,
         val rows: Int,
@@ -57,6 +59,12 @@ sealed class GameState {
         val wrongRight: Int?,
         val millisLeft: Long,
         val matches: Int,
+        val totalMillis: Long = millisLeft,
+        val misses: Int = 0,
+        // Destello (S6): true al acertar, false al fallar, null sin él.
+        // ---
+        // Flash (S6): true when right, false when wrong, null without.
+        val flash: Boolean? = null,
     ) : GameState()
 
     data class RoundOver(
@@ -80,13 +88,17 @@ sealed class GameState {
  * Runs one matching game (S4, H11): three timed rounds of a two-column
  * board; matched tiles leave a gap and, when only 2 pairs are left,
  * the gaps are refilled with new pairs. Points are matches per minute
- * of each round; records are kept per game and per round.
+ * of each round; records are kept per game and per round. Since S6
+ * each round starts with a countdown and every match or miss flashes
+ * the screen, to keep the pressure on.
  * ---
  * Lleva una partida de parejas (S4, H11): tres tandas cronometradas de
  * un tablero de dos columnas; cada pareja acertada deja hueco y,
  * cuando solo quedan 2 parejas, los huecos se rellenan con parejas
  * nuevas. Los puntos son aciertos por minuto de cada tanda; hay
- * récords por juego y por tanda.
+ * récords por juego y por tanda. Desde S6 cada tanda empieza con cuenta
+ * atrás y cada acierto o fallo hace destellar la pantalla, para
+ * mantener la presión.
  */
 @HiltViewModel
 class GameViewModel @Inject constructor(
@@ -109,6 +121,7 @@ class GameViewModel @Inject constructor(
     private val roundPoints = mutableListOf<Int>()
     private var timer: Job? = null
     private var wrongClear: Job? = null
+    private var countdown: Job? = null
 
     /**
      * Starts once: asks Gemini for the pairs.
@@ -137,6 +150,18 @@ class GameViewModel @Inject constructor(
      * Empieza la tanda que muestra la presentación.
      */
     fun startRound() {
+        if (_state.value !is GameState.RoundIntro) return
+        countdown?.cancel()
+        countdown = viewModelScope.launch {
+            for (step in 1..COUNTDOWN_STEPS) {
+                _state.value = GameState.Countdown(step)
+                delay(COUNTDOWN_STEP_MILLIS)
+            }
+            beginRound()
+        }
+    }
+
+    private fun beginRound() {
         val setup = GameRound.ROUNDS[round]
         val ids = take(setup.rows)
         val endAt = System.currentTimeMillis() + setup.seconds * MILLIS
@@ -200,6 +225,7 @@ class GameViewModel @Inject constructor(
                     selectedLeft = null,
                     selectedRight = null,
                     matches = selected.matches + 1,
+                    flash = true,
                 )
             )
         } else {
@@ -208,13 +234,19 @@ class GameViewModel @Inject constructor(
                 selectedRight = null,
                 wrongLeft = l,
                 wrongRight = r,
+                misses = selected.misses + 1,
+                flash = false,
             )
-            wrongClear?.cancel()
-            wrongClear = viewModelScope.launch {
-                delay(WRONG_FLASH)
-                (_state.value as? GameState.Playing)?.let {
-                    _state.value = it.copy(wrongLeft = null, wrongRight = null)
-                }
+        }
+        wrongClear?.cancel()
+        wrongClear = viewModelScope.launch {
+            delay(WRONG_FLASH)
+            (_state.value as? GameState.Playing)?.let {
+                _state.value = it.copy(
+                    wrongLeft = null,
+                    wrongRight = null,
+                    flash = null,
+                )
             }
         }
     }
@@ -365,6 +397,8 @@ class GameViewModel @Inject constructor(
         const val MILLIS = 1000L
         const val TICK = 100L
         const val WRONG_FLASH = 400L
+        const val COUNTDOWN_STEPS = 3
+        const val COUNTDOWN_STEP_MILLIS = 800L
         const val PAIRS_LEFT_TO_REFILL = 2
     }
 }

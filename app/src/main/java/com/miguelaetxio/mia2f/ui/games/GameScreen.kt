@@ -47,12 +47,41 @@ fun GameScreen(
 ) {
     LaunchedEffect(viewModel) { viewModel.start(kind) }
     val state by viewModel.state.collectAsState()
+    // Presión desde el principio (S6): cuenta atrás con pitidos,
+    // pitido al acertar y al fallar, tic en los últimos segundos y aviso
+    // al acabar la tanda; la pantalla se tiñe de rojo según corre el
+    // tiempo y destella verde o roja con cada intento.
+    // ---
+    // Pressure from the start (S6): countdown with beeps, a beep when
+    // right and when wrong, a tick in the last seconds and an alert when
+    // the round ends; the screen turns red as time runs and flashes
+    // green or red with each try.
+    val sounds = rememberGameSounds()
+    CountdownSounds((state as? GameState.Countdown)?.step, sounds)
+    val playing = state as? GameState.Playing
+    LaunchedEffect(playing?.matches, playing?.misses) {
+        when (playing?.flash) {
+            true -> sounds.right()
+            false -> sounds.wrong()
+            null -> Unit
+        }
+    }
+    LowTimeTicks(playing?.millisLeft, sounds)
+    val roundOver = (state as? GameState.RoundOver)?.round
+    LaunchedEffect(roundOver) { if (roundOver != null) sounds.end() }
     TimedGameFrame(
         title = kind.title,
-        background = Color.Transparent,
+        background = playing?.let {
+            timedBackground(
+                lastWasRight = it.flash,
+                elapsed = it.totalMillis - it.millisLeft,
+                capMillis = it.totalMillis,
+            )
+        } ?: Color.Transparent,
         onBack = onBack,
     ) {
         when (val current = state) {
+            is GameState.Countdown -> TimedCountdown(current.step)
             is GameState.Loading -> Centered {
                 CircularProgressIndicator(color = Mia2fColors.Text)
                 Text(current.message, textAlign = TextAlign.Center)
