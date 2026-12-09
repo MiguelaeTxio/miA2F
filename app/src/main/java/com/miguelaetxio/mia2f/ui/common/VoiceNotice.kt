@@ -13,19 +13,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.miguelaetxio.mia2f.data.speech.FrenchVoice
+import com.miguelaetxio.mia2f.data.speech.CourseVoice
 import com.miguelaetxio.mia2f.data.speech.VoiceStatus
 
 /**
- * Warns when the phone's French voice is missing (with a button to
- * install it) or unavailable.
+ * Warns when the phone's voice for the course language (languageName,
+ * e.g. "francés") is missing (with a button to install it) or
+ * unavailable.
  * ---
- * Avisa cuando falta la voz francesa del móvil (con botón para
- * instalarla) o no está disponible.
+ * Avisa cuando falta la voz del móvil para el idioma del curso
+ * (languageName, p. ej. «francés»), con botón para instalarla, o no
+ * está disponible.
  */
 @Composable
 fun VoiceNotice(
     status: VoiceStatus,
+    languageName: String,
     unavailableMessage: String,
     onRecheck: () -> Unit,
 ) {
@@ -38,19 +41,19 @@ fun VoiceNotice(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Falta la voz francesa en este móvil. Instálala para " +
-                        "poder escucharla; después pulsa " +
+                    "Falta la voz en $languageName en este móvil. " +
+                        "Instálala para poder escucharla; después pulsa " +
                         "«Comprobar de nuevo».",
                 )
                 Button(
                     onClick = {
                         runCatching {
                             context.startActivity(
-                                Intent(FrenchVoice.ACTION_INSTALL_VOICE)
+                                Intent(CourseVoice.ACTION_INSTALL_VOICE)
                             )
                         }
                     },
-                ) { Text("Instalar la voz francesa") }
+                ) { Text("Instalar la voz en $languageName") }
                 OutlinedButton(onClick = onRecheck) {
                     Text("Comprobar de nuevo")
                 }

@@ -4,6 +4,8 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import com.miguelaetxio.mia2f.data.course.CourseLanguage
+import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.LogArea
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -14,21 +16,21 @@ import java.util.Locale
 import javax.inject.Inject
 
 /**
- * State of the French voice of the phone.
+ * State of the phone's voice for the course language.
  * ---
- * Estado de la voz francesa del móvil.
+ * Estado de la voz del móvil para el idioma del curso.
  */
 enum class VoiceStatus {
     /** Starting the speech engine. / Arrancando el motor de voz. */
     LOADING,
 
-    /** French ready to speak. / Francés listo para hablar. */
+    /** Ready to speak. / Lista para hablar. */
     READY,
 
-    /** French exists but its voice is not installed. / Falta la voz. */
+    /** Language known but voice not installed. / Falta la voz. */
     MISSING_DATA,
 
-    /** No French or no speech engine. / Sin francés o sin motor. */
+    /** Language not supported or no engine. / Sin idioma o sin motor. */
     UNAVAILABLE,
 }
 
@@ -40,17 +42,31 @@ enum class VoiceStatus {
 data class DialogueLine(val speaker: Int, val text: String)
 
 /**
- * The phone's French voice (fr-FR) for model sentences and dialogues.
- * One instance per screen: start() when it opens, shutdown() when it
- * closes.
+ * The phone's voice in the active course language (voiceLocale of its
+ * teaching sheet; fr-FR for French) for model sentences and dialogues
+ * (FrenchVoice until S6, H14). One instance per screen: start() when
+ * it opens, shutdown() when it closes.
  * ---
- * La voz francesa del móvil (fr-FR) para frases modelo y diálogos.
- * Una instancia por pantalla: start() al abrirla, shutdown() al
- * cerrarla.
+ * La voz del móvil en el idioma del curso activo (voiceLocale de su
+ * ficha didáctica; fr-FR para francés) para frases modelo y diálogos
+ * (FrenchVoice hasta S6, H14). Una instancia por pantalla: start() al
+ * abrirla, shutdown() al cerrarla.
  */
-class FrenchVoice @Inject constructor(
+class CourseVoice @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val courseRepository: CourseRepository,
 ) {
+
+    private val language: CourseLanguage
+        get() = CourseLanguage.of(courseRepository.course.value)
+
+    /**
+     * Name of the language in Spanish ("francés"), for the screens.
+     * ---
+     * Nombre del idioma en castellano («francés»), para las pantallas.
+     */
+    val languageName: String
+        get() = language.name
 
     private var engine: TextToSpeech? = null
 
@@ -68,23 +84,25 @@ class FrenchVoice @Inject constructor(
      */
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
 
-    // Voces francesas instaladas y sin red, una por interlocutor si
+    // Voces del idioma instaladas y sin red, una por interlocutor si
     // hay dos; si solo hay una, el segundo se distingue por el tono.
     // ---
-    // Installed offline French voices, one per speaker if there are
-    // two; with only one, the second speaker differs by pitch.
+    // Installed offline voices of the language, one per speaker if
+    // there are two; with only one, the second speaker differs by
+    // pitch.
     private var speakerVoices: List<Voice> = emptyList()
 
     /**
-     * Starts the engine and checks French. Calling it again re-checks,
-     * e.g. after the student installs the voice.
+     * Starts the engine and checks the course language. Calling it
+     * again re-checks, e.g. after the student installs the voice.
      * ---
-     * Arranca el motor y comprueba el francés. Volver a llamarlo
-     * comprueba de nuevo, p. ej. tras instalar la voz.
+     * Arranca el motor y comprueba el idioma del curso. Volver a
+     * llamarlo comprueba de nuevo, p. ej. tras instalar la voz.
      */
     fun start() {
         shutdown()
         _status.value = VoiceStatus.LOADING
+        val locale = language.voiceLocale
         var created: TextToSpeech? = null
         created = TextToSpeech(context) { initStatus ->
             val tts = created
@@ -98,14 +116,14 @@ class FrenchVoice @Inject constructor(
             ) {
                 VoiceStatus.UNAVAILABLE
             } else {
-                when (tts.setLanguage(Locale.FRANCE)) {
+                when (tts.setLanguage(locale)) {
                     TextToSpeech.LANG_MISSING_DATA -> VoiceStatus.MISSING_DATA
                     TextToSpeech.LANG_NOT_SUPPORTED -> VoiceStatus.UNAVAILABLE
                     else -> {
-                        speakerVoices = frenchVoices(tts)
+                        speakerVoices = voicesFor(tts, locale)
                         AppLog.log(
                             LogArea.SPEECH,
-                            "Voces francesas elegidas: " +
+                            "Voces elegidas para ${locale.toLanguageTag()}: " +
                                 speakerVoices.joinToString { it.name }
                                     .ifEmpty { "ninguna (voz por defecto)" },
                         )
@@ -145,16 +163,21 @@ class FrenchVoice @Inject constructor(
         }
     }
 
-    private fun frenchVoices(tts: TextToSpeech): List<Voice> =
+    // Primero las del país pedido (fr-FR antes que fr-CA), si lo hay.
+    // ---
+    // Those of the requested country first (fr-FR before fr-CA), if
+    // any.
+    private fun voicesFor(tts: TextToSpeech, locale: Locale): List<Voice> =
         runCatching { tts.voices.orEmpty() }.getOrDefault(emptySet())
             .filter {
-                it.locale.language == Locale.FRENCH.language &&
+                it.locale.language == locale.language &&
                     !it.isNetworkConnectionRequired &&
                     NOT_INSTALLED !in it.features.orEmpty()
             }
             .sortedWith(
                 compareByDescending<Voice> {
-                    it.locale.country == Locale.FRANCE.country
+                    locale.country.isNotEmpty() &&
+                        it.locale.country == locale.country
                 }.thenBy { it.name }
             )
             .take(2)

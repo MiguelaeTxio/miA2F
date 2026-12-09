@@ -1,6 +1,7 @@
 package com.miguelaetxio.mia2f.data.games
 
 import android.content.Context
+import com.miguelaetxio.mia2f.data.course.CourseRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,6 +16,7 @@ import javax.inject.Singleton
 @Singleton
 class GameRecordStore @Inject constructor(
     @ApplicationContext context: Context,
+    private val courseRepository: CourseRepository,
 ) {
 
     private val prefs =
@@ -91,10 +93,20 @@ class GameRecordStore @Inject constructor(
         return true
     }
 
-    private fun gameKey(kind: GameKind) = "game_${kind.name}"
+    // Los juegos de parejas sirven para cualquier curso: récords por
+    // curso (S6, H14). Los de fr-a2 conservan su clave de antes.
+    // ---
+    // Pair games work for any course: records per course (S6, H14).
+    // Those of fr-a2 keep their old key.
+    private val coursePrefix: String
+        get() = courseRepository.activeCourseId.value.let {
+            if (it == CourseRepository.DEFAULT_COURSE_ID) "" else "${it}_"
+        }
+
+    private fun gameKey(kind: GameKind) = "game_$coursePrefix${kind.name}"
 
     private fun roundKey(kind: GameKind, round: Int) =
-        "round_${kind.name}_$round"
+        "round_$coursePrefix${kind.name}_$round"
 
     private companion object {
         const val PREFS_NAME = "game_records"

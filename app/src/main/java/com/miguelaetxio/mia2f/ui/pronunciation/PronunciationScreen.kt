@@ -82,8 +82,10 @@ fun PronunciationScreen(
         )
         VoiceNotice(
             status = voiceStatus,
-            unavailableMessage = "Este móvil no tiene voz en francés: " +
-                "puedes leer la frase y grabarla igualmente.",
+            languageName = viewModel.languageName,
+            unavailableMessage = "Este móvil no tiene voz en " +
+                "${viewModel.languageName}: puedes leer la frase y " +
+                "grabarla igualmente.",
             onRecheck = viewModel::recheckVoice,
         )
         when (val current = state) {

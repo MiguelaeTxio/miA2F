@@ -8,11 +8,11 @@ package com.miguelaetxio.mia2f.data.games
 enum class GameKind(val title: String, val description: String) {
     RELATED(
         "Relacionados",
-        "Un verbo francés con el sustantivo relacionado con esa acción.",
+        "Un verbo con el sustantivo relacionado con esa acción.",
     ),
     BILINGUAL(
         "Bilingües",
-        "Una palabra en castellano con la misma en francés.",
+        "Una palabra en castellano con la misma en el idioma del curso.",
     ),
     PARTICIPLES(
         "Participios",

@@ -124,9 +124,10 @@ fun ListeningScreen(
                 } else {
                     VoiceNotice(
                         status = voiceStatus,
+                        languageName = viewModel.languageName,
                         unavailableMessage = "Este móvil no tiene voz " +
-                            "en francés, así que no puede leer el " +
-                            "diálogo.",
+                            "en ${viewModel.languageName}, así que no " +
+                            "puede leer el diálogo.",
                         onRecheck = viewModel::recheckVoice,
                     )
                     Player(
@@ -263,7 +264,7 @@ private fun ColumnScope.QuestionContent(
     OutlinedTextField(
         value = answer,
         onValueChange = { answer = it },
-        label = { Text("Tu respuesta en francés") },
+        label = { Text("Tu respuesta en ${viewModel.answerLanguage}") },
         enabled = correction == null && !state.isCorrecting,
         modifier = Modifier.fillMaxWidth(),
     )

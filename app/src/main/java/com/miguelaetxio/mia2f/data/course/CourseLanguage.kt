@@ -47,15 +47,6 @@ data class CourseLanguage(
     val examReference: String,
     val questionsInTarget: Boolean,
 ) {
-
-    /**
-     * "francés A2", for prompts and screens.
-     * ---
-     * «francés A2», para prompts y pantallas.
-     */
-    val nameAndLevel: String
-        get() = "$name $level"
-
     companion object {
 
         private val SPANISH = Locale.forLanguageTag("es")

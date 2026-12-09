@@ -66,7 +66,9 @@ fun SettingsScreen(
     val context = LocalContext.current
     var qrKey by remember { mutableStateOf<String?>(null) }
     var scanError by remember { mutableStateOf<String?>(null) }
-    var testSentence by remember { mutableStateOf(DEFAULT_TEST_SENTENCE) }
+    var testSentence by remember {
+        mutableStateOf(viewModel.defaultTestSentence)
+    }
 
     // Una pestaña por sección en vez de apilarlas (S5, H13): cada una a
     // un toque y sin desplazar la pantalla. Actualizaciones primero,
@@ -187,7 +189,9 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = testSentence,
                             onValueChange = { testSentence = it },
-                            label = { Text("Frase en francés") },
+                            label = {
+                                Text("Frase en ${viewModel.languageName}")
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Button(
@@ -234,9 +238,3 @@ private fun SectionTitle(text: String) {
         fontWeight = FontWeight.SemiBold,
     )
 }
-
-// Frase con errores típicos de passé composé para la prueba.
-// ---
-// Sentence with typical passé composé errors for the test.
-private const val DEFAULT_TEST_SENTENCE =
-    "Hier, nous sommes allé au cinéma et nous sommes mangé une pizza."

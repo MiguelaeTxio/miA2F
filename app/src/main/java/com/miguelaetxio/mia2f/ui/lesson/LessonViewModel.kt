@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.backup.ProgressBackupRepository
 import com.miguelaetxio.mia2f.data.course.Course
+import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.gemini.AnswerCorrection
@@ -106,6 +107,15 @@ class LessonViewModel @Inject constructor(
     private val _state =
         MutableStateFlow<LessonState>(LessonState.Loading(PLANNING))
     val state: StateFlow<LessonState> = _state.asStateFlow()
+
+    /**
+     * Course language in Spanish ("francés"), for the answer field.
+     * ---
+     * Idioma del curso en castellano («francés»), para el campo de
+     * respuesta.
+     */
+    val languageName: String
+        get() = CourseLanguage.of(courseRepository.course.value).name
 
     private var unit: CourseUnit? = null
     private var sessionId: Long? = null

@@ -10,7 +10,7 @@ import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
 import com.miguelaetxio.mia2f.data.gemini.GeneratedExercise
 import com.miguelaetxio.mia2f.data.gemini.PronunciationFeedback
 import com.miguelaetxio.mia2f.data.gemini.TeacherResult
-import com.miguelaetxio.mia2f.data.speech.FrenchVoice
+import com.miguelaetxio.mia2f.data.speech.CourseVoice
 import com.miguelaetxio.mia2f.data.speech.Recording
 import com.miguelaetxio.mia2f.data.speech.VoiceRecorder
 import com.miguelaetxio.mia2f.data.speech.VoiceStatus
@@ -93,7 +93,7 @@ class PronunciationViewModel @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val conceptErrorDao: ConceptErrorDao,
     private val progressBackupRepository: ProgressBackupRepository,
-    private val voice: FrenchVoice,
+    private val voice: CourseVoice,
     private val recorder: VoiceRecorder,
     private val conceptProgressCalculator: ConceptProgressCalculator,
 ) : ViewModel() {
@@ -104,6 +104,14 @@ class PronunciationViewModel @Inject constructor(
     val state: StateFlow<PronunciationState> = _state.asStateFlow()
 
     val voiceStatus: StateFlow<VoiceStatus> = voice.status
+
+    /**
+     * Course language in Spanish ("francés"), for the screen.
+     * ---
+     * Idioma del curso en castellano («francés»), para la pantalla.
+     */
+    val languageName: String
+        get() = voice.languageName
 
     private var unit: CourseUnit? = null
     private var sessionId: Long? = null

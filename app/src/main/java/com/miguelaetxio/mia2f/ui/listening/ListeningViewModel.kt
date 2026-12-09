@@ -3,6 +3,7 @@ package com.miguelaetxio.mia2f.ui.listening
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.backup.ProgressBackupRepository
+import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.gemini.AnswerCorrection
@@ -10,7 +11,7 @@ import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
 import com.miguelaetxio.mia2f.data.gemini.ListeningPractice
 import com.miguelaetxio.mia2f.data.gemini.TeacherResult
 import com.miguelaetxio.mia2f.data.speech.DialogueLine
-import com.miguelaetxio.mia2f.data.speech.FrenchVoice
+import com.miguelaetxio.mia2f.data.speech.CourseVoice
 import com.miguelaetxio.mia2f.data.speech.VoiceStatus
 import com.miguelaetxio.mia2f.data.study.ConceptError
 import com.miguelaetxio.mia2f.data.study.ConceptErrorDao
@@ -85,7 +86,7 @@ class ListeningViewModel @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val conceptErrorDao: ConceptErrorDao,
     private val progressBackupRepository: ProgressBackupRepository,
-    private val voice: FrenchVoice,
+    private val voice: CourseVoice,
     private val conceptProgressCalculator: ConceptProgressCalculator,
 ) : ViewModel() {
 
@@ -94,6 +95,26 @@ class ListeningViewModel @Inject constructor(
     val state: StateFlow<ListeningState> = _state.asStateFlow()
 
     val voiceStatus: StateFlow<VoiceStatus> = voice.status
+
+    /**
+     * Course language in Spanish ("francés"), for the screen.
+     * ---
+     * Idioma del curso en castellano («francés»), para la pantalla.
+     */
+    val languageName: String
+        get() = voice.languageName
+
+    /**
+     * Language the answers are written in: the course one, or Spanish
+     * if its teaching sheet says so (S6, H14).
+     * ---
+     * Idioma en que se escriben las respuestas: el del curso, o
+     * castellano si así lo dice su ficha didáctica (S6, H14).
+     */
+    val answerLanguage: String
+        get() = CourseLanguage.of(courseRepository.course.value).let {
+            if (it.questionsInTarget) it.name else "castellano"
+        }
     val isSpeaking: StateFlow<Boolean> = voice.isSpeaking
 
     private var unit: CourseUnit? = null

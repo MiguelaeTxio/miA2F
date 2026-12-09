@@ -2,6 +2,8 @@ package com.miguelaetxio.mia2f.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.miguelaetxio.mia2f.data.course.CourseLanguage
+import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
 import com.miguelaetxio.mia2f.data.gemini.GeminiResult
 import com.miguelaetxio.mia2f.data.settings.ApiKeyStore
@@ -34,7 +36,41 @@ sealed class ConnectionTestState {
 class SettingsViewModel @Inject constructor(
     private val apiKeyStore: ApiKeyStore,
     private val geminiRepository: GeminiRepository,
+    private val courseRepository: CourseRepository,
 ) : ViewModel() {
+
+    private val language: CourseLanguage
+        get() = CourseLanguage.of(courseRepository.course.value)
+
+    /**
+     * Course language in Spanish ("francés"), for the test field.
+     * ---
+     * Idioma del curso en castellano («francés»), para el campo de
+     * prueba.
+     */
+    val languageName: String
+        get() = language.name
+
+    /**
+     * Sentence with typical mistakes for the connection test, only for
+     * French courses; empty otherwise (S6, H14).
+     * ---
+     * Frase con errores típicos para la prueba de conexión, solo en
+     * cursos de francés; vacía en los demás (S6, H14).
+     */
+    val defaultTestSentence: String
+        get() = if (language.code == FRENCH) FRENCH_TEST_SENTENCE else ""
+
+    private companion object {
+        const val FRENCH = "fr"
+
+        // Frase con errores típicos de passé composé para la prueba.
+        // ---
+        // Sentence with typical passé composé errors for the test.
+        const val FRENCH_TEST_SENTENCE =
+            "Hier, nous sommes allé au cinéma et nous sommes mangé une " +
+                "pizza."
+    }
 
     private val _testState =
         MutableStateFlow<ConnectionTestState>(ConnectionTestState.Idle)

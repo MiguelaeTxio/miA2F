@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import com.miguelaetxio.mia2f.data.course.CourseLanguage
+import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.games.ConcordanceGame
 import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
 import com.miguelaetxio.mia2f.data.games.GameKind
@@ -40,7 +42,23 @@ import javax.inject.Inject
 @HiltViewModel
 class GamesViewModel @Inject constructor(
     val recordStore: GameRecordStore,
-) : ViewModel()
+    courseRepository: CourseRepository,
+) : ViewModel() {
+
+    /**
+     * «Être o avoir» and «Concordancias» use French data of their own:
+     * only for French courses (S6, H14).
+     * ---
+     * «Être o avoir» y «Concordancias» usan datos propios del francés:
+     * solo con cursos de francés (S6, H14).
+     */
+    val hasFrenchGames: Boolean =
+        CourseLanguage.of(courseRepository.course.value).code == FRENCH
+
+    private companion object {
+        const val FRENCH = "fr"
+    }
+}
 
 /**
  * Games section (S4, H11; redesigned S5, H13): the five games as glass
@@ -85,33 +103,35 @@ fun GamesScreen(
                 )
             }
         }
-        Section(
-            "Contra la banca",
-            "${ConcordanceGame.QUESTIONS} preguntas · " +
-                "${AuxiliaryGame.START_MILLIS / 1000} s de banca · " +
-                "fallar resta el doble",
-        )
-        GameRow(weight = 1f) {
-            val bestAux = records.bestAuxiliaryRight()
-            GameTile(
-                icon = "⚖️",
-                title = "Être o avoir",
-                description = "¿Con qué auxiliar va el participio?",
-                record = if (bestAux > 0) "🏆 $bestAux aciertos" else
-                    "Sin récord",
-                accent = Mia2fColors.Amber,
-                onClick = onPlayAuxiliary,
+        if (viewModel.hasFrenchGames) {
+            Section(
+                "Contra la banca",
+                "${ConcordanceGame.QUESTIONS} preguntas · " +
+                    "${AuxiliaryGame.START_MILLIS / 1000} s de banca · " +
+                    "fallar resta el doble",
             )
-            val bestConcord = records.bestConcordanceRight()
-            GameTile(
-                icon = "🧩",
-                title = "Concordancias",
-                description = "«Elles sont allées»: la forma que concuerda",
-                record = if (bestConcord > 0) "🏆 $bestConcord aciertos"
-                else "Sin récord",
-                accent = Mia2fColors.Cyan,
-                onClick = onPlayConcordance,
-            )
+            GameRow(weight = 1f) {
+                val bestAux = records.bestAuxiliaryRight()
+                GameTile(
+                    icon = "⚖️",
+                    title = "Être o avoir",
+                    description = "¿Con qué auxiliar va el participio?",
+                    record = if (bestAux > 0) "🏆 $bestAux aciertos" else
+                        "Sin récord",
+                    accent = Mia2fColors.Amber,
+                    onClick = onPlayAuxiliary,
+                )
+                val bestConcord = records.bestConcordanceRight()
+                GameTile(
+                    icon = "🧩",
+                    title = "Concordancias",
+                    description = "«Elles sont allées»: la forma que concuerda",
+                    record = if (bestConcord > 0) "🏆 $bestConcord aciertos"
+                    else "Sin récord",
+                    accent = Mia2fColors.Cyan,
+                    onClick = onPlayConcordance,
+                )
+            }
         }
     }
 }
