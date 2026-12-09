@@ -55,4 +55,25 @@ app, y que cada curso lleve su propio progreso.
 
 ---
 
+## ESTADO (S6, 2026-12-09)
+
+- Puntos 1-5 hechos, todos con build verde: catálogo y curso activo
+  (`a185ab9`), progreso por curso con Room v4 y copia de Drive formato
+  3 (`abd2928`), ficha didáctica y prompts (`ec1c7b0`), voz, textos y
+  juegos (`99c3c16`); en `miCursos`, ficha `teaching` en el formato,
+  validador y guía «Dar de alta un curso nuevo» (`576c04c`, fr-a2
+  pasa a la versión 3 con su ficha).
+- Queda el 6: verificación en el móvil. Comprobar que el progreso
+  anterior sigue entero tras la migración a Room v4, que Ajustes →
+  Curso lista «Francés A2 (MCER)» como curso actual, y que la copia en
+  Drive se sincroniza entre móvil y tablet (los dos deben tener la
+  versión nueva: una versión anterior rechaza la copia de formato 3).
+- Decisiones del modelo: una sola copia en Drive con las clases de
+  todos los cursos (cada una con su curso), no una por curso;
+  `instructionLanguage` sigue siendo siempre `es` porque la app está en
+  castellano (el validador lo exige); los récords de juegos de parejas
+  van por curso y los de fr-a2 conservan su clave; las preguntas de
+  comprensión van en el idioma del curso salvo que su ficha diga
+  `instruction`.
+
 ## REGISTRO DE SESIONES
