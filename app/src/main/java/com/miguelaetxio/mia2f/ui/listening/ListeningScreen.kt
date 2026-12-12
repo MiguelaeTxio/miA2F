@@ -159,7 +159,14 @@ private fun ActionPlaque(
         accent = accent,
         enabled = enabled,
     ) {
-        Text(text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            text,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
     }
 }
 
@@ -261,13 +268,16 @@ private fun ColumnScope.QuestionContent(
             }
         }
     }
-    OutlinedTextField(
-        value = answer,
-        onValueChange = { answer = it },
-        label = { Text("Tu respuesta en ${viewModel.answerLanguage}") },
-        enabled = correction == null && !state.isCorrecting,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    val options = state.options
+    if (options == null) {
+        OutlinedTextField(
+            value = answer,
+            onValueChange = { answer = it },
+            label = { Text("Tu respuesta en ${viewModel.answerLanguage}") },
+            enabled = correction == null && !state.isCorrecting,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     when {
         correction != null -> ActionPlaque(
             text = if (state.number < state.total) "Siguiente  →" else
@@ -290,6 +300,25 @@ private fun ColumnScope.QuestionContent(
                     modifier = Modifier.size(24.dp),
                 )
                 Text("Corrigiendo…")
+            }
+        }
+        // Elegir entre 4 (H15): un toque responde, de dos en dos.
+        // ---
+        // Choose among 4 (H15): one tap answers, two per row.
+        options != null -> Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            options.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { option ->
+                        ActionPlaque(
+                            text = option,
+                            accent = Mia2fColors.Blue,
+                            onClick = { viewModel.submit(option) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         }
         else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

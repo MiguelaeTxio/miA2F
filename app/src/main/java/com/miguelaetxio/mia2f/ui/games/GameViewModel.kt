@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.games.GameKind
+import com.miguelaetxio.mia2f.data.content.ContentRepository
 import com.miguelaetxio.mia2f.data.games.GamePair
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.data.games.GameRound
@@ -106,6 +107,7 @@ class GameViewModel @Inject constructor(
     private val studyPlanner: StudyPlanner,
     private val geminiRepository: GeminiRepository,
     private val recordStore: GameRecordStore,
+    private val contentRepository: ContentRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<GameState>(
@@ -124,9 +126,12 @@ class GameViewModel @Inject constructor(
     private var countdown: Job? = null
 
     /**
-     * Starts once: asks Gemini for the pairs.
+     * Starts once: takes the pairs from the dictionaries of the units
+     * already reached (H15), or asks Gemini while they have none.
      * ---
-     * Empieza una sola vez: pide las parejas a Gemini.
+     * Empieza una sola vez: toma las parejas de los diccionarios de las
+     * unidades ya alcanzadas (H15), o las pide a Gemini mientras no los
+     * tengan.
      */
     fun start(kind: GameKind) {
         if (started) return
@@ -275,6 +280,21 @@ class GameViewModel @Inject constructor(
             // ---
             // Vocabulary of the units already reached.
             val reached = studyPlanner.plan(course)?.unit?.number ?: 1
+            val fromDictionary = dictionaryPairs(
+                contentRepository.units(
+                    course,
+                    course.units.filter { it.number <= reached }
+                        .map { it.id },
+                ).flatMap { it.pairs?.get(dictionaryKey()).orEmpty() },
+            )
+            if (fromDictionary.size >= MIN_DICTIONARY_PAIRS) {
+                pairs = fromDictionary
+                queue = ArrayDeque(pairs.indices.shuffled())
+                round = 0
+                roundPoints.clear()
+                showIntro()
+                return@launch
+            }
             val scope = course.units
                 .filter { it.number <= reached }
                 .sortedBy { it.number }
@@ -301,6 +321,34 @@ class GameViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    private fun dictionaryKey(): String = when (kind) {
+        GameKind.RELATED -> "related"
+        GameKind.BILINGUAL -> "bilingual"
+        GameKind.PARTICIPLES -> "participles"
+    }
+
+    // Una muestra al azar distinta en cada partida, sin dos parejas que
+    // compartan palabra (el tablero sería ambiguo), hasta
+    // MAX_DICTIONARY_PAIRS.
+    // ---
+    // A different random sample each game, with no two pairs sharing a
+    // word (the board would be ambiguous), up to MAX_DICTIONARY_PAIRS.
+    private fun dictionaryPairs(raw: List<List<String>>): List<GamePair> {
+        val lefts = mutableSetOf<String>()
+        val rights = mutableSetOf<String>()
+        return raw.shuffled()
+            .filter { it.size == 2 }
+            .mapNotNull { (left, right) ->
+                val l = left.trim().lowercase()
+                val r = right.trim().lowercase()
+                if (l in lefts || r in rights) return@mapNotNull null
+                lefts += l
+                rights += r
+                GamePair(left.trim(), right.trim())
+            }
+            .take(MAX_DICTIONARY_PAIRS)
     }
 
     private fun showIntro() {
@@ -400,5 +448,11 @@ class GameViewModel @Inject constructor(
         const val COUNTDOWN_STEPS = 3
         const val COUNTDOWN_STEP_MILLIS = 800L
         const val PAIRS_LEFT_TO_REFILL = 2
+
+        // Lo mismo que se pedía a Gemini (S4): entre 20 utilizables y 60.
+        // ---
+        // The same as asked of Gemini (S4): from 20 usable up to 60.
+        const val MIN_DICTIONARY_PAIRS = 20
+        const val MAX_DICTIONARY_PAIRS = 60
     }
 }

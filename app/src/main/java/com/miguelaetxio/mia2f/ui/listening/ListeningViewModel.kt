@@ -3,11 +3,18 @@ package com.miguelaetxio.mia2f.ui.listening
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.backup.ProgressBackupRepository
+import com.miguelaetxio.mia2f.data.content.BankCorrector
+import com.miguelaetxio.mia2f.data.content.BankPicker
+import com.miguelaetxio.mia2f.data.content.ComprehensionQuestion
+import com.miguelaetxio.mia2f.data.content.ComprehensionText
+import com.miguelaetxio.mia2f.data.content.ContentRepository
+import com.miguelaetxio.mia2f.data.course.Course
 import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.gemini.AnswerCorrection
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
+import com.miguelaetxio.mia2f.data.gemini.GeneratedExercise
 import com.miguelaetxio.mia2f.data.gemini.ListeningPractice
 import com.miguelaetxio.mia2f.data.gemini.TeacherResult
 import com.miguelaetxio.mia2f.data.speech.DialogueLine
@@ -53,6 +60,10 @@ sealed class ListeningState {
         val message: String?,
         val isOffline: Boolean,
         val readingText: List<String> = emptyList(),
+        // Las 4 opciones barajadas si la pregunta es del banco (H15).
+        // ---
+        // The 4 shuffled options if the question is from the bank (H15).
+        val options: List<String>? = null,
     ) : ListeningState()
 
     data class Finished(
@@ -68,13 +79,18 @@ sealed class ListeningState {
 
 /**
  * Runs one listening practice: a dialogue of the planned unit read by
- * the phone's voice, and comprehension questions corrected by Gemini.
+ * the phone's voice, and comprehension questions. Since H15 the
+ * dialogue or text and its 4-option questions come from the miCursos
+ * bank and are corrected on the phone; Gemini only while a unit has no
+ * bank.
  * Each correction is saved in Room as soon as it arrives, with the
  * transcript in the exercise so the history can show it.
  * ---
  * Lleva una práctica de escucha: un diálogo de la unidad planificada
- * leído por la voz del móvil y preguntas de comprensión corregidas por
- * Gemini. Cada corrección se guarda en Room en cuanto llega, con la
+ * leído por la voz del móvil y preguntas de comprensión. Desde H15 el
+ * diálogo o texto y sus preguntas de 4 opciones salen del banco de
+ * miCursos y se corrigen en el móvil; Gemini solo mientras una unidad
+ * no tenga banco. Cada corrección se guarda en Room en cuanto llega, con la
  * transcripción en el ejercicio para que el historial la muestre.
  */
 @HiltViewModel
@@ -88,6 +104,7 @@ class ListeningViewModel @Inject constructor(
     private val progressBackupRepository: ProgressBackupRepository,
     private val voice: CourseVoice,
     private val conceptProgressCalculator: ConceptProgressCalculator,
+    private val contentRepository: ContentRepository,
 ) : ViewModel() {
 
     private val _state =
@@ -127,6 +144,12 @@ class ListeningViewModel @Inject constructor(
     private var started = false
     private var isReading = false
     private var isExam = false
+
+    // Preguntas del banco por posición y sus opciones barajadas (H15).
+    // ---
+    // Bank questions by position and their shuffled options (H15).
+    private var bankQuestions: List<ComprehensionQuestion> = emptyList()
+    private val optionOrder = mutableMapOf<Int, List<String>>()
 
     /**
      * Starts once: the voice and the practice. With isReading it is a
@@ -200,6 +223,13 @@ class ListeningViewModel @Inject constructor(
         if (text.isEmpty() || current in corrections) return
         lastAnswer = text
         show(isCorrecting = true, message = null, isOffline = false)
+        bankQuestions.getOrNull(current)?.let { bankQuestion ->
+            val correction = BankCorrector.correctChoice(
+                bankQuestion.conceptId, bankQuestion.options, text,
+            )
+            viewModelScope.launch { save(exercise, text, correction) }
+            return
+        }
         viewModelScope.launch {
             when (
                 val result = geminiRepository.correctListeningAnswer(
@@ -262,6 +292,30 @@ class ListeningViewModel @Inject constructor(
                     "Preparando un diálogo de la unidad ") +
                     "${plan.unit.number}: ${plan.unit.title}…"
             )
+            pickFromBank(course, plan.unit)?.let { text ->
+                bankQuestions = text.questions
+                begin(
+                    plan.unit,
+                    ListeningPractice(
+                        lines = if (isReading) {
+                            text.text.orEmpty().split("\n\n")
+                                .map { DialogueLine(0, it.trim()) }
+                                .filter { it.text.isNotEmpty() }
+                        } else {
+                            text.lines.orEmpty().map {
+                                DialogueLine(
+                                    if (it.speaker == "B") 1 else 0, it.text,
+                                )
+                            }
+                        },
+                        questions = text.questions.map {
+                            GeneratedExercise(it.conceptId, it.prompt)
+                        },
+                    ),
+                    text.questions.map { it.id },
+                )
+                return@launch
+            }
             when (
                 val result = geminiRepository.generateListening(
                     plan.unit, plan.progressSummary, isReading,
@@ -280,9 +334,41 @@ class ListeningViewModel @Inject constructor(
         }
     }
 
+    /**
+     * A text of the unit from the bank (listening or reading, as
+     * asked), chosen at random without repeating until all have been
+     * used (BankPicker); null if the unit has none.
+     * ---
+     * Un texto de la unidad del banco (escucha o lectura, según toque),
+     * elegido al azar sin repetir hasta haberlos usado todos
+     * (BankPicker); null si la unidad no tiene.
+     */
+    private suspend fun pickFromBank(
+        course: Course,
+        courseUnit: CourseUnit,
+    ): ComprehensionText? {
+        val kind = if (isReading) ComprehensionText.KIND_READING else
+            ComprehensionText.KIND_LISTENING
+        val texts = contentRepository.unit(course, courseUnit.id)
+            ?.comprehension.orEmpty()
+            .filter { it.kind == kind && it.questions.isNotEmpty() }
+        if (texts.isEmpty()) return null
+        // Un texto «se usa» cuando se usan sus preguntas (id del texto +
+        // «.» + pregunta).
+        // ---
+        // A text is "used" when its questions are (text id + "." +
+        // question).
+        val uses = exerciseDao.bankUses(course.id).map {
+            it.copy(bankId = it.bankId.substringBeforeLast('.'))
+        }
+        val id = BankPicker.pick(texts.map { it.id }, uses, 1).first()
+        return texts.first { it.id == id }
+    }
+
     private suspend fun begin(
         courseUnit: CourseUnit,
         generated: ListeningPractice,
+        bankIds: List<String>? = null,
     ) {
         val id = studySessionDao.insert(
             StudySession(
@@ -317,6 +403,7 @@ class ListeningViewModel @Inject constructor(
                 prompt = "**Pregunta:** ${question.prompt}\n\n" +
                     (if (isReading) "**Texto:**" else "**Diálogo:**") +
                     "\n\n$dialogue",
+                bankId = bankIds?.getOrNull(index),
             )
         }
         val ids = exerciseDao.insertAll(rows)
@@ -398,6 +485,12 @@ class ListeningViewModel @Inject constructor(
                 practice?.lines.orEmpty().map { it.text }
             } else {
                 emptyList()
+            },
+            options = bankQuestions.getOrNull(current)?.let { bankQuestion ->
+                optionOrder.getOrPut(current) {
+                    BankPicker.shuffleOptions(bankQuestion.options)
+                        .map { it.text }
+                }
             },
         )
     }
