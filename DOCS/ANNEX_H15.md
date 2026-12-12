@@ -190,7 +190,7 @@ Miguel Ángel (11:36), sobre el diseño anterior:
     otro permiso de Drive.
   - Límite conocido: desinstalar y reinstalar permite elegir otro curso
     con el QR del mismo año (sin servidor no se puede impedir).
-- **Punto 6 en curso** (S6): unidad 1 publicada en `miCursos`
+- **Punto 6 hecho** (S6): unidad 1 publicada en `miCursos`
   (`114513d`, fr-a2 versión 4) para que Miguel Ángel la revise antes de
   seguir con las demás: 240 ejercicios (40 por cada concepto de
   gramática y vocabulario; los dos de fonética se practican con la
@@ -201,6 +201,16 @@ Miguel Ángel (11:36), sobre el diseño anterior:
     con el mismo formato, una unidad por commit en `miCursos`:
     u02 (`b9a7f2e`, 200 ejercicios), u03 (`f3c1435`, 320, con
     diccionario de participios), u04 (`0d0363d`, 120). Cada unidad
-    sube la versión del curso y del índice. Pendientes: u05 a u12.
+    sube la versión del curso y del índice.
+  - Después: u05 (`6841612`), u06 (`21d1b30`), u07 (`47e06e9`), u08
+    (`c2ed156`), u09 (`1120933`), u10 (`b5637e9`), u11 (`38e373b`) y
+    u12 (`76f655f`). u05 y u10 pasan a versión 2 por dos retoques
+    (pareja trivial del juego bilingüe; «bien meilleur» en un diálogo).
+  - Total fr-a2 (versión 15): 2200 ejercicios (40 por cada concepto de
+    gramática, vocabulario y comunicación; los 11 de fonética se
+    practican con la pronunciación), 96 textos de comprensión con 4
+    preguntas, 312 frases de pronunciación, 72 tareas de redacción
+    (24 de examen) y diccionarios de los juegos en todas las unidades
+    (participios en u01 y u03). Validador sin errores.
 
 ## REGISTRO DE SESIONES
