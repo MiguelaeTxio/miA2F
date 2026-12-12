@@ -144,5 +144,12 @@ Miguel Ángel (11:36), sobre el diseño anterior:
   suele ser concordancia), Room v5 (`exercise.bank_id`), 4 botones en
   la pantalla de clase. Mientras una unidad no tenga banco, sigue con
   Gemini.
+- **Punto 3 hecho** (S6, `fb94545`, build 48964377898 verde):
+  Escuchar y Leer con un texto del banco de la unidad (al azar sin
+  repetir hasta usarlos todos; un texto cuenta como usado cuando se
+  usan sus preguntas) y preguntas de 4 opciones corregidas en el
+  móvil; juegos de parejas con una muestra al azar de los diccionarios
+  de las unidades alcanzadas (entre 20 y 60 parejas, sin dos que
+  compartan palabra). Gemini solo mientras falte el contenido.
 
 ## REGISTRO DE SESIONES
