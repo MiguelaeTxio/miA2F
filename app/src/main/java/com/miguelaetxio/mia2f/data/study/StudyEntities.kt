@@ -110,6 +110,11 @@ data class Exercise(
     @ColumnInfo(name = "student_answer") val studentAnswer: String? = null,
     val correction: String? = null,
     @ColumnInfo(name = "is_correct") val isCorrect: Boolean? = null,
+    // Id del ejercicio del banco de miCursos (H15); null si lo preparó
+    // Gemini.
+    // ---
+    // Id of the miCursos bank exercise (H15); null if Gemini wrote it.
+    @ColumnInfo(name = "bank_id") val bankId: String? = null,
 )
 
 /**

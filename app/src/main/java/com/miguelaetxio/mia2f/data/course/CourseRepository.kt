@@ -2,6 +2,7 @@ package com.miguelaetxio.mia2f.data.course
 
 import android.content.Context
 import com.google.gson.Gson
+import com.miguelaetxio.mia2f.data.content.ContentRepository
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.LogArea
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,6 +32,7 @@ import javax.inject.Singleton
 class CourseRepository @Inject constructor(
     @ApplicationContext context: Context,
     private val courseApiService: CourseApiService,
+    private val contentRepository: ContentRepository,
 ) {
 
     private val gson = Gson()
@@ -90,63 +92,70 @@ class CourseRepository @Inject constructor(
 
     /**
      * Downloads the catalogue and the active course if the published
-     * version is newer than the cached one. Never throws; returns a
-     * Spanish message on failure.
+     * version is newer than the cached one, and then its unit content
+     * (H15). Never throws; returns a Spanish message on failure.
      * ---
      * Descarga el catálogo y el curso activo si la versión publicada
-     * es más nueva que la guardada. Nunca lanza; devuelve un mensaje en
-     * castellano si falla.
+     * es más nueva que la guardada, y después su contenido por unidad
+     * (H15). Nunca lanza; devuelve un mensaje en castellano si falla.
      */
-    suspend fun refresh(): RefreshResult = withContext(Dispatchers.IO) {
-        val courseId = _activeCourseId.value
-        try {
-            val indexJson = courseApiService.getIndexFile().string()
-            val index = gson.fromJson(indexJson, CourseIndex::class.java)
-            writeAtomically(indexFile, indexJson)
-            _catalog.value = index.courses
-            val entry = index.courses.firstOrNull { it.id == courseId }
-                ?: return@withContext RefreshResult.Error(
-                    "El curso $courseId no está en miCursos."
-                )
-            val cached = _course.value
-            if (cached != null && cached.id == entry.id &&
-                cached.version >= entry.version
-            ) {
-                return@withContext RefreshResult.UpToDate
-            }
-            val json = courseApiService.getCourseFile(entry.path).string()
-            val downloaded = gson.fromJson(json, Course::class.java)
-            writeAtomically(courseFile(entry.id), json)
-            // Si mientras tanto se eligió otro curso, no se pisa.
-            // ---
-            // If another course was chosen meanwhile, do not overwrite.
-            if (_activeCourseId.value == entry.id) {
-                _course.value = downloaded
-            }
-            AppLog.log(
-                LogArea.APP,
-                "Temario ${entry.id} actualizado a la versión " +
-                    "${downloaded.version}",
-            )
-            RefreshResult.Updated(downloaded.version)
-        } catch (e: IOException) {
-            AppLog.log(
-                LogArea.APP,
-                "Temario: sin conexión (${e::class.java.simpleName})",
-            )
-            // Sin red (incluye UnknownHostException): no es un error del
-            // temario, se sigue con la copia guardada si la hay.
-            // ---
-            // No network (includes UnknownHostException): not a course
-            // error, the cached copy is used if there is one.
-            RefreshResult.Offline(_course.value?.version)
-        } catch (e: Exception) {
-            AppLog.error(LogArea.APP, "Temario: fallo al comprobarlo", e)
-            RefreshResult.Error(
-                "No se pudo comprobar el temario: ${e.message}"
-            )
-        }
+    suspend fun refresh(): RefreshResult {
+        val result = refreshCourse()
+        _course.value?.let { contentRepository.syncAll(it) }
+        return result
     }
+
+    private suspend fun refreshCourse(): RefreshResult =
+        withContext(Dispatchers.IO) {
+            val courseId = _activeCourseId.value
+            try {
+                val indexJson = courseApiService.getIndexFile().string()
+                val index = gson.fromJson(indexJson, CourseIndex::class.java)
+                writeAtomically(indexFile, indexJson)
+                _catalog.value = index.courses
+                val entry = index.courses.firstOrNull { it.id == courseId }
+                    ?: return@withContext RefreshResult.Error(
+                        "El curso $courseId no está en miCursos."
+                    )
+                val cached = _course.value
+                if (cached != null && cached.id == entry.id &&
+                    cached.version >= entry.version
+                ) {
+                    return@withContext RefreshResult.UpToDate
+                }
+                val json = courseApiService.getCourseFile(entry.path).string()
+                val downloaded = gson.fromJson(json, Course::class.java)
+                writeAtomically(courseFile(entry.id), json)
+                // Si mientras tanto se eligió otro curso, no se pisa.
+                // ---
+                // If another course was chosen meanwhile, do not overwrite.
+                if (_activeCourseId.value == entry.id) {
+                    _course.value = downloaded
+                }
+                AppLog.log(
+                    LogArea.APP,
+                    "Temario ${entry.id} actualizado a la versión " +
+                        "${downloaded.version}",
+                )
+                RefreshResult.Updated(downloaded.version)
+            } catch (e: IOException) {
+                AppLog.log(
+                    LogArea.APP,
+                    "Temario: sin conexión (${e::class.java.simpleName})",
+                )
+                // Sin red (incluye UnknownHostException): no es un error del
+                // temario, se sigue con la copia guardada si la hay.
+                // ---
+                // No network (includes UnknownHostException): not a course
+                // error, the cached copy is used if there is one.
+                RefreshResult.Offline(_course.value?.version)
+            } catch (e: Exception) {
+                AppLog.error(LogArea.APP, "Temario: fallo al comprobarlo", e)
+                RefreshResult.Error(
+                    "No se pudo comprobar el temario: ${e.message}"
+                )
+            }
+        }
 
     private fun courseFile(courseId: String): File =
         File(cacheDir, "$courseId.json")

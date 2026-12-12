@@ -35,7 +35,7 @@ abstract class StudyDatabase : RoomDatabase() {
          * ---
          * Versión del esquema; también va en cada copia de Drive.
          */
-        const val VERSION = 4
+        const val VERSION = 5
 
         /**
          * v2 adds the class kind (lesson or unit test); existing rows
@@ -102,6 +102,19 @@ abstract class StudyDatabase : RoomDatabase() {
          * La v4 añade el curso de cada clase (S6, H14); todas las
          * clases existentes son del único curso que había, fr-a2.
          */
+        /**
+         * v5 adds the bank id of each exercise (H15); older exercises
+         * were written by Gemini and keep it null.
+         * ---
+         * La v5 añade el id del banco de cada ejercicio (H15); los
+         * anteriores los escribió Gemini y lo dejan a null.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE exercise ADD COLUMN bank_id TEXT")
+            }
+        }
+
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

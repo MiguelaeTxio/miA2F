@@ -175,7 +175,33 @@ interface ExerciseDao {
             "WHERE s.kind != 'practice' AND s.course_id = :courseId"
     )
     suspend fun outcomes(courseId: String): List<ExerciseOutcome>
+
+    /**
+     * Every use of a bank exercise or question in the course, oldest
+     * first, for the random choice (H15).
+     * ---
+     * Cada uso de un ejercicio o pregunta del banco en el curso, de más
+     * antiguo a más reciente, para la elección al azar (H15).
+     */
+    @Query(
+        "SELECT e.bank_id AS bankId, e.is_correct AS isCorrect " +
+            "FROM exercise e JOIN study_session s ON s.id = e.session_id " +
+            "WHERE s.course_id = :courseId AND e.bank_id IS NOT NULL " +
+            "ORDER BY e.id"
+    )
+    suspend fun bankUses(courseId: String): List<BankUse>
 }
+
+/**
+ * One use of a bank item and its result (null if unanswered).
+ * ---
+ * Un uso de un elemento del banco y su resultado (null si sin
+ * responder).
+ */
+data class BankUse(
+    val bankId: String,
+    val isCorrect: Boolean?,
+)
 
 /**
  * One exercise with the class it belongs to, for the concept states.

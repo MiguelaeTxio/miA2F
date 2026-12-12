@@ -3,6 +3,10 @@ package com.miguelaetxio.mia2f.ui.lesson
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.backup.ProgressBackupRepository
+import com.miguelaetxio.mia2f.data.content.BankCorrector
+import com.miguelaetxio.mia2f.data.content.BankExercise
+import com.miguelaetxio.mia2f.data.content.BankLessonBuilder
+import com.miguelaetxio.mia2f.data.content.BankPicker
 import com.miguelaetxio.mia2f.data.course.Course
 import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
@@ -55,6 +59,12 @@ sealed class LessonState {
         val message: String?,
         val isOffline: Boolean,
         val isResumed: Boolean = false,
+        // Las 4 opciones, ya barajadas, si es de elegir (H15); null si
+        // se responde escribiendo.
+        // ---
+        // The 4 options, already shuffled, if it is a choice (H15);
+        // null if answered by writing.
+        val options: List<String>? = null,
     ) : LessonState()
 
     /**
@@ -82,13 +92,15 @@ sealed class LessonState {
 }
 
 /**
- * Runs one class: plans the unit, gets the exercises from Gemini,
- * saves each correction in Room as soon as it arrives, and closes the
- * class at the end.
+ * Runs one class: plans the unit, takes the exercises from the
+ * miCursos bank and corrects them on the phone (H15), or from Gemini
+ * while a unit has no bank yet; saves each correction in Room as soon
+ * as it arrives, and closes the class at the end.
  * ---
- * Lleva una clase: planifica la unidad, pide los ejercicios a Gemini,
- * guarda cada corrección en Room en cuanto llega y cierra la clase al
- * final.
+ * Lleva una clase: planifica la unidad, toma los ejercicios del banco
+ * de miCursos y los corrige en el móvil (H15), o de Gemini mientras
+ * una unidad no tenga banco; guarda cada corrección en Room en cuanto
+ * llega y cierra la clase al final.
  */
 @HiltViewModel
 class LessonViewModel @Inject constructor(
@@ -102,6 +114,7 @@ class LessonViewModel @Inject constructor(
     private val progressBackupRepository: ProgressBackupRepository,
     private val writingSlipPolicy: WritingSlipPolicy,
     private val skillPlanner: SkillPlanner,
+    private val bankLessonBuilder: BankLessonBuilder,
 ) : ViewModel() {
 
     private val _state =
@@ -127,6 +140,14 @@ class LessonViewModel @Inject constructor(
     private var kind = StudySession.KIND_LESSON
     private var isResumed = false
     private var practiceIds: List<String> = emptyList()
+
+    // Ejercicios del banco de la sesión, por id, y el orden barajado de
+    // las opciones de cada posición (para que no cambie al redibujar).
+    // ---
+    // Bank exercises of the session, by id, and the shuffled option
+    // order of each position (so it does not change on redraw).
+    private var bank: Map<String, BankExercise> = emptyMap()
+    private val optionOrder = mutableMapOf<Int, List<String>>()
 
     // Índice del primer ejercicio de la ronda de práctica en curso.
     // ---
@@ -197,6 +218,7 @@ class LessonViewModel @Inject constructor(
                 }
                 _state.value =
                     LessonState.Loading("Preparando la práctica…")
+                if (beginFromBank(course, planned)) return@launch
                 result = geminiRepository.generatePractice(
                     planned.concepts, emptyList(),
                 )
@@ -210,6 +232,7 @@ class LessonViewModel @Inject constructor(
                 }
                 _state.value =
                     LessonState.Loading("Preparando la prueba de repaso…")
+                if (beginFromBank(course, planned)) return@launch
                 result = geminiRepository.generateReview(planned.concepts)
             } else {
                 val plan = studyPlanner.plan(course) ?: run {
@@ -240,6 +263,7 @@ class LessonViewModel @Inject constructor(
                         "Preparando los ejercicios de la unidad ") +
                         "${planned.number}: ${planned.title}…"
                 )
+                if (beginFromBank(course, planned)) return@launch
                 result = if (isTest) {
                     geminiRepository.generateTest(planned)
                 } else {
@@ -261,9 +285,28 @@ class LessonViewModel @Inject constructor(
         }
     }
 
+    // Con banco, la sesión empieza sin esperar a Gemini (H15).
+    // ---
+    // With a bank, the session starts without waiting for Gemini (H15).
+    private suspend fun beginFromBank(
+        course: Course,
+        courseUnit: CourseUnit,
+    ): Boolean {
+        val picked = bankLessonBuilder.build(course, courseUnit, kind)
+            ?: return false
+        bank = picked.associateBy { it.id }
+        begin(
+            courseUnit,
+            picked.map { GeneratedExercise(it.conceptId, it.prompt) },
+            picked.map { it.id },
+        )
+        return true
+    }
+
     private suspend fun begin(
         courseUnit: CourseUnit,
         generated: List<GeneratedExercise>,
+        bankIds: List<String>? = null,
     ) {
         val id = studySessionDao.insert(
             StudySession(
@@ -279,6 +322,7 @@ class LessonViewModel @Inject constructor(
                 position = index + 1,
                 conceptId = exercise.conceptId,
                 prompt = exercise.prompt,
+                bankId = bankIds?.getOrNull(index),
             )
         }
         val ids = exerciseDao.insertAll(rows)
@@ -330,6 +374,11 @@ class LessonViewModel @Inject constructor(
                 ?.takeIf { it.id == session.unitId }
                 ?: return false
         }
+        val bankConcepts = rows.filter { it.bankId != null }
+            .map { it.conceptId }
+        if (bankConcepts.isNotEmpty()) {
+            bank = bankLessonBuilder.bankFor(course, bankConcepts)
+        }
         unit = courseUnit
         sessionId = session.id
         exercises = rows
@@ -372,6 +421,26 @@ class LessonViewModel @Inject constructor(
         if (text.isEmpty() || current in corrections) return
         lastAnswer = text
         showCurrent(isCorrecting = true, message = null, isOffline = false)
+        val fromBank = exercise.bankId?.let { bank[it] }
+        if (fromBank != null) {
+            // Corrección en el móvil, sin red (H15).
+            // ---
+            // Correction on the phone, no network (H15).
+            val correction = if (fromBank.isChoice) {
+                BankCorrector.correctChoice(
+                    fromBank.conceptId, fromBank.options.orEmpty(), text,
+                )
+            } else {
+                BankCorrector.correctGap(fromBank, text)
+            }
+            viewModelScope.launch {
+                save(
+                    exercise, text,
+                    writingSlipPolicy.apply(exercise, correction),
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             when (
                 val result = geminiRepository.correctAnswer(
@@ -462,37 +531,32 @@ class LessonViewModel @Inject constructor(
         viewModelScope.launch {
             _state.value = LessonState.Loading("Preparando otra ronda…")
             val roundIds = exercises.drop(roundStart).map { it.id }.toSet()
-            val focus = conceptErrorDao.bySession(id)
+            val roundErrors = conceptErrorDao.bySession(id)
                 .filter { it.exerciseId in roundIds }
-                .map { it.description }
+            val focus = roundErrors.map { it.description }
+            val course = courseRepository.course.value
+            val picked = course?.let {
+                bankLessonBuilder.build(
+                    it, courseUnit, kind,
+                    focus = roundErrors.map { e -> e.conceptId }.toSet(),
+                    exclude = exercises.mapNotNull { e -> e.bankId }.toSet(),
+                )
+            }
+            if (picked != null) {
+                bank = bank + picked.associateBy { it.id }
+                appendRound(
+                    id,
+                    picked.map { GeneratedExercise(it.conceptId, it.prompt) },
+                    picked.map { it.id },
+                )
+                return@launch
+            }
             when (
                 val result = geminiRepository.generatePractice(
                     courseUnit.concepts, focus,
                 )
             ) {
-                is TeacherResult.Success -> {
-                    val first = exercises.size
-                    val rows = result.value.mapIndexed { index, exercise ->
-                        Exercise(
-                            sessionId = id,
-                            position = first + index + 1,
-                            conceptId = exercise.conceptId,
-                            prompt = exercise.prompt,
-                        )
-                    }
-                    val ids = exerciseDao.insertAll(rows)
-                    exercises = exercises + rows.mapIndexed { index, row ->
-                        row.copy(id = ids[index])
-                    }
-                    isRoundRequested = false
-                    isResumed = false
-                    roundStart = first
-                    current = first
-                    showCurrent(
-                        isCorrecting = false, message = null,
-                        isOffline = false,
-                    )
-                }
+                is TeacherResult.Success -> appendRound(id, result.value, null)
                 is TeacherResult.Error -> _state.value =
                     LessonState.Failed(result.message, isOffline = false)
                 TeacherResult.Offline -> _state.value = LessonState.Failed(
@@ -502,6 +566,32 @@ class LessonViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    private suspend fun appendRound(
+        id: Long,
+        generated: List<GeneratedExercise>,
+        bankIds: List<String>?,
+    ) {
+        val first = exercises.size
+        val rows = generated.mapIndexed { index, exercise ->
+            Exercise(
+                sessionId = id,
+                position = first + index + 1,
+                conceptId = exercise.conceptId,
+                prompt = exercise.prompt,
+                bankId = bankIds?.getOrNull(index),
+            )
+        }
+        val ids = exerciseDao.insertAll(rows)
+        exercises = exercises + rows.mapIndexed { index, row ->
+            row.copy(id = ids[index])
+        }
+        isRoundRequested = false
+        isResumed = false
+        roundStart = first
+        current = first
+        showCurrent(isCorrecting = false, message = null, isOffline = false)
     }
 
     /**
@@ -618,6 +708,14 @@ class LessonViewModel @Inject constructor(
             message = message,
             isOffline = isOffline,
             isResumed = isResumed,
+            options = exercise.bankId?.let { bank[it] }
+                ?.takeIf { it.isChoice }
+                ?.let { choice ->
+                    optionOrder.getOrPut(current) {
+                        BankPicker.shuffleOptions(choice.options.orEmpty())
+                            .map { it.text }
+                    }
+                },
         )
     }
 

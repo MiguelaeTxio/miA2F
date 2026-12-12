@@ -35,6 +35,21 @@ data class Course(
     // ---
     // Teaching sheet, optional (S6, H14; see CourseLanguage).
     val teaching: CourseTeaching? = null,
+    // Contenido fijo por unidad, opcional (H15; ver ContentRepository).
+    // ---
+    // Fixed content per unit, optional (H15; see ContentRepository).
+    val content: List<ContentEntry>? = null,
+)
+
+/**
+ * A unit content file of the course and its version.
+ * ---
+ * Un archivo de contenido de unidad del curso y su versión.
+ */
+data class ContentEntry(
+    val unitId: String,
+    val path: String,
+    val version: Int,
 )
 
 data class CourseSource(
