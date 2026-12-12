@@ -190,5 +190,12 @@ Miguel Ángel (11:36), sobre el diseño anterior:
     otro permiso de Drive.
   - Límite conocido: desinstalar y reinstalar permite elegir otro curso
     con el QR del mismo año (sin servidor no se puede impedir).
+- **Punto 6 en curso** (S6): unidad 1 publicada en `miCursos`
+  (`114513d`, fr-a2 versión 4) para que Miguel Ángel la revise antes de
+  seguir con las demás: 240 ejercicios (40 por cada concepto de
+  gramática y vocabulario; los dos de fonética se practican con la
+  pronunciación), 4 diálogos y 4 textos con 4 preguntas, diccionarios
+  de los tres juegos, 26 frases de pronunciación y 6 tareas de
+  redacción (2 de examen). Validador sin errores.
 
 ## REGISTRO DE SESIONES
