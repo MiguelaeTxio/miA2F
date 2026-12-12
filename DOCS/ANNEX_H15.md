@@ -197,5 +197,10 @@ Miguel Ángel (11:36), sobre el diseño anterior:
   pronunciación), 4 diálogos y 4 textos con 4 preguntas, diccionarios
   de los tres juegos, 26 frases de pronunciación y 6 tareas de
   redacción (2 de examen). Validador sin errores.
+  - Miguel Ángel da el visto bueno («Me fío de tu francés») y se sigue
+    con el mismo formato, una unidad por commit en `miCursos`:
+    u02 (`b9a7f2e`, 200 ejercicios), u03 (`f3c1435`, 320, con
+    diccionario de participios), u04 (`0d0363d`, 120). Cada unidad
+    sube la versión del curso y del índice. Pendientes: u05 a u12.
 
 ## REGISTRO DE SESIONES
