@@ -114,6 +114,7 @@ fun HomeScreen(
                 Text(
                     "miA2F",
                     fontSize = 34.sp,
+                    lineHeight = 39.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
@@ -131,6 +132,7 @@ fun HomeScreen(
                 Text(
                     "⚙️",
                     fontSize = 24.sp,
+                    lineHeight = 28.sp,
                     modifier = Modifier.semantics {
                         contentDescription = "Ajustes"
                     },

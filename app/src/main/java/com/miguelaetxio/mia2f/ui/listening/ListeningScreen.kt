@@ -368,6 +368,7 @@ private fun ColumnScope.FinishedContent(
     Text(
         grade.text,
         fontSize = 40.sp,
+        lineHeight = 46.sp,
         fontWeight = FontWeight.Bold,
         color = if (grade.isPassed) Mia2fColors.Mint else Mia2fColors.Rose,
     )

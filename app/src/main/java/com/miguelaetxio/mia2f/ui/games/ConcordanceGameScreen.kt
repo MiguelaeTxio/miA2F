@@ -138,6 +138,7 @@ private fun ColumnScope.Playing(
                     if (state.lastWasRight == null) "___" else
                         state.question.answer,
                 fontSize = 34.sp,
+                lineHeight = 39.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )

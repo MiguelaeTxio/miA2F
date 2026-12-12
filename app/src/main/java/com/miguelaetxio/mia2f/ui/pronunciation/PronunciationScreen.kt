@@ -191,6 +191,7 @@ private fun ColumnScope.WorkingContent(
             Text(
                 state.sentence,
                 fontSize = 26.sp,
+                lineHeight = 30.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             if (feedback != null && !feedback.isAssessed) {
@@ -379,6 +380,7 @@ private fun ColumnScope.FinishedContent(
     Text(
         grade.text,
         fontSize = 40.sp,
+        lineHeight = 46.sp,
         fontWeight = FontWeight.Bold,
         color = if (grade.isPassed) Mia2fColors.Mint else Mia2fColors.Rose,
     )

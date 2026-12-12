@@ -194,6 +194,7 @@ fun AccessScreen(viewModel: AccessViewModel = hiltViewModel()) {
         Text(
             "miA2F",
             fontSize = 34.sp,
+            lineHeight = 39.sp,
             fontWeight = FontWeight.Bold,
         )
         when (val current = step) {

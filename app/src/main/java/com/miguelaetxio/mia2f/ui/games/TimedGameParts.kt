@@ -145,6 +145,7 @@ internal fun ColumnScope.TimedCountdown(step: Int) {
                 else -> "¡YA!"
             },
             fontSize = 56.sp,
+            lineHeight = 64.sp,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -184,6 +185,7 @@ internal fun TimedScoreboard(
         Text(
             "${seconds(millisLeft)} s",
             fontSize = 40.sp,
+            lineHeight = 46.sp,
             fontWeight = FontWeight.Bold,
             color = if (millisLeft <= LOW_MILLIS) {
                 MaterialTheme.colorScheme.error
@@ -243,6 +245,7 @@ internal fun AnswerPlaque(
         Text(
             text,
             fontSize = fontSize,
+            lineHeight = fontSize * 1.15f,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
@@ -278,6 +281,7 @@ internal fun ColumnScope.TimedCredits(
     Text(
         if (reason == EndReason.COMPLETED) "FIN" else "GAME OVER",
         fontSize = 44.sp,
+        lineHeight = 51.sp,
         fontWeight = FontWeight.Bold,
         color = if (reason == EndReason.COMPLETED) {
             Mia2fColors.Mint

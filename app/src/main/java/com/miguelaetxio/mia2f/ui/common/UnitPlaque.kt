@@ -52,6 +52,7 @@ fun UnitPlaque(
             Text(
                 "$number",
                 fontSize = 26.sp,
+                lineHeight = 30.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(

@@ -112,6 +112,7 @@ fun GameScreen(
                         "Tanda ${current.round + 1} de " +
                             "${GameRound.ROUNDS.size}",
                         fontSize = 34.sp,
+                        lineHeight = 39.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
@@ -150,6 +151,7 @@ fun GameScreen(
                     Text(
                         "Tanda ${current.round + 1} terminada",
                         fontSize = 30.sp,
+                        lineHeight = 34.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
@@ -188,6 +190,7 @@ fun GameScreen(
                     Text(
                         "Partida terminada",
                         fontSize = 32.sp,
+                        lineHeight = 37.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     GlassPanel {
@@ -256,6 +259,7 @@ private fun ColumnScope.Board(state: GameState.Playing, viewModel: GameViewModel
         Text(
             "$seconds s",
             fontSize = 34.sp,
+            lineHeight = 39.sp,
             fontWeight = FontWeight.Bold,
             color = if (seconds <= LOW_TIME) {
                 MaterialTheme.colorScheme.error

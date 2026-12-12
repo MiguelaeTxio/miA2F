@@ -140,6 +140,7 @@ private fun ColumnScope.Playing(
             Text(
                 state.participle.text,
                 fontSize = 48.sp,
+                lineHeight = 55.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
