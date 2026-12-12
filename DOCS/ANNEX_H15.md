@@ -151,5 +151,20 @@ Miguel Ángel (11:36), sobre el diseño anterior:
   móvil; juegos de parejas con una muestra al azar de los diccionarios
   de las unidades alcanzadas (entre 20 y 60 parejas, sin dos que
   compartan palabra). Gemini solo mientras falte el contenido.
+- **Punto 4 hecho** (S6, `b0b20d7` + `8549b43` + `b4f3345`, build
+  49013302495 verde): destreza «Expresión escrita» (`writing`) y
+  quinta parte del examen «Redacción» (`exam_writing`), en la pantalla
+  de clase con una sola tarea del banco (al azar sin repetir; las de
+  examen marcadas `exam`), corregida por Gemini y aprobada como la
+  expresión escrita del examen oficial (cumple la tarea y se entiende
+  con errores propios del nivel). Sin tareas en el banco, una genérica
+  de los objetivos de la unidad (40-60 palabras). El examen pasa a
+  cinco partes y el examen de una unidad exige también la redacción;
+  las unidades aprobadas con el examen de cuatro partes antes del
+  2026-12-12 23:00 siguen superadas. Pronunciación con frases del
+  banco (5 por práctica); Gemini solo las evalúa.
+- **Pendiente para el punto 5:** en la versión BÁSICA no hay Gemini,
+  así que la redacción y la evaluación de pronunciación no pueden
+  exigirse para el examen ni para el bloque de destrezas.
 
 ## REGISTRO DE SESIONES
