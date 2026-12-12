@@ -313,7 +313,8 @@ fun HomeScreen(
                         Text(
                             "Ya has hecho todas las clases de la " +
                                 "Unidad ${exam.unit.number}: te toca " +
-                                "el examen. Cuatro partes, un 80 % en " +
+                                "el examen. ${StudySession.EXAM_PARTS.size} " +
+                                "partes, un 80 % en " +
                                 "cada una; si suspendes una, repites " +
                                 "solo esa."
                         )

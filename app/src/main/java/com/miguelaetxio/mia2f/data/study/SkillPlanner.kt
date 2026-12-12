@@ -109,6 +109,7 @@ class SkillPlanner @Inject constructor(
             StudySession.KIND_LISTENING to "Comprensión oral",
             StudySession.KIND_READING to "Comprensión escrita",
             StudySession.KIND_PRONUNCIATION to "Expresión oral",
+            StudySession.KIND_WRITING to "Expresión escrita",
         )
     }
 }

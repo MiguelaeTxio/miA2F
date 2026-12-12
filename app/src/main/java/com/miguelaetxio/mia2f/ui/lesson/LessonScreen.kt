@@ -71,8 +71,12 @@ fun LessonScreen(
         val working = state as? LessonState.Working
         GlassHeader(
             title = working?.let {
-                (if (kind == StudySession.KIND_TEST) "Examen · " else "") +
-                    it.unitTitle
+                when (kind) {
+                    StudySession.KIND_TEST -> "Examen · "
+                    StudySession.KIND_WRITING -> "Redacción · "
+                    StudySession.KIND_EXAM_WRITING -> "Examen · Redacción · "
+                    else -> ""
+                } + it.unitTitle
             } ?: titleFor(kind),
             onBack = onBack,
         )
@@ -110,6 +114,8 @@ private fun titleFor(kind: String): String = when (kind) {
     StudySession.KIND_TEST -> "Examen"
     StudySession.KIND_REVIEW -> "Repaso"
     StudySession.KIND_PRACTICE -> "Práctica libre"
+    StudySession.KIND_WRITING -> "Redacción"
+    StudySession.KIND_EXAM_WRITING -> "Examen · Redacción"
     else -> "Clase"
 }
 
@@ -262,6 +268,8 @@ private fun ColumnScope.WorkingContent(
                 state.number < state.total -> "Siguiente  →"
                 kind == StudySession.KIND_TEST -> "Terminar test"
                 kind == StudySession.KIND_REVIEW -> "Terminar repaso"
+                kind == StudySession.KIND_WRITING ||
+                    kind == StudySession.KIND_EXAM_WRITING -> "Terminar"
                 else -> "Terminar clase"
             },
             accent = Mia2fColors.Blue,
@@ -331,7 +339,9 @@ private fun ColumnScope.FinishedContent(
     val grade = Grade(
         state.correct,
         state.total,
-        if (state.kind == StudySession.KIND_TEST) {
+        if (state.kind == StudySession.KIND_TEST ||
+            state.kind == StudySession.KIND_EXAM_WRITING
+        ) {
             Grade.EXAM_PASS_PERCENT
         } else {
             Grade.CLASS_PASS_PERCENT
@@ -342,6 +352,8 @@ private fun ColumnScope.FinishedContent(
             StudySession.KIND_TEST -> "Parte escrita terminada"
             StudySession.KIND_REVIEW -> "Repaso terminado"
             StudySession.KIND_PRACTICE -> "Práctica terminada"
+            StudySession.KIND_WRITING -> "Redacción terminada"
+            StudySession.KIND_EXAM_WRITING -> "Redacción del examen terminada"
             else -> "Clase terminada"
         },
         style = MaterialTheme.typography.headlineSmall,
@@ -380,6 +392,19 @@ private fun ColumnScope.FinishedContent(
                         "Los conceptos fallados se volverán a repasar."
                     state.kind == StudySession.KIND_PRACTICE ->
                         "La práctica libre no cambia tu progreso en el curso."
+                    state.kind == StudySession.KIND_EXAM_WRITING &&
+                        grade.isPassed ->
+                        "Redacción del examen aprobada. El examen sigue " +
+                            "desde el inicio con la parte que te quede."
+                    state.kind == StudySession.KIND_EXAM_WRITING ->
+                        "Redacción no superada. Puedes repetir solo esta " +
+                            "parte desde el inicio."
+                    state.kind == StudySession.KIND_WRITING &&
+                        grade.isPassed ->
+                        "Redacción aprobada: cumple la tarea y se entiende."
+                    state.kind == StudySession.KIND_WRITING ->
+                        "Redacción no superada: revisa la corrección y " +
+                            "vuelve a intentarlo en otra clase."
                     grade.isPassed ->
                         "Clase aprobada. Cuando hayas practicado todos los " +
                             "conceptos de la unidad y las cuatro destrezas, " +

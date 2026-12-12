@@ -7,6 +7,7 @@ import com.miguelaetxio.mia2f.data.content.BankCorrector
 import com.miguelaetxio.mia2f.data.content.BankExercise
 import com.miguelaetxio.mia2f.data.content.BankLessonBuilder
 import com.miguelaetxio.mia2f.data.content.BankPicker
+import com.miguelaetxio.mia2f.data.content.ContentRepository
 import com.miguelaetxio.mia2f.data.course.Course
 import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
@@ -115,6 +116,7 @@ class LessonViewModel @Inject constructor(
     private val writingSlipPolicy: WritingSlipPolicy,
     private val skillPlanner: SkillPlanner,
     private val bankLessonBuilder: BankLessonBuilder,
+    private val contentRepository: ContentRepository,
 ) : ViewModel() {
 
     private val _state =
@@ -148,6 +150,11 @@ class LessonViewModel @Inject constructor(
     // order of each position (so it does not change on redraw).
     private var bank: Map<String, BankExercise> = emptyMap()
     private val optionOrder = mutableMapOf<Int, List<String>>()
+
+    // Extensión pedida en la redacción en curso (H15).
+    // ---
+    // Length asked for in the current writing task (H15).
+    private var writingWords: IntRange? = null
 
     // Índice del primer ejercicio de la ronda de práctica en curso.
     // ---
@@ -206,6 +213,10 @@ class LessonViewModel @Inject constructor(
             // resumed where it was left.
             val pending = studySessionDao.latestUnfinished(kind, course.id)
             if (pending != null && resume(course, pending)) return@launch
+            if (isWriting) {
+                beginWriting(course)
+                return@launch
+            }
             val result: TeacherResult<List<GeneratedExercise>>
             val planned: CourseUnit
             if (kind == StudySession.KIND_PRACTICE) {
@@ -283,6 +294,70 @@ class LessonViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    private val isWriting: Boolean
+        get() = kind == StudySession.KIND_WRITING ||
+            kind == StudySession.KIND_EXAM_WRITING
+
+    /**
+     * Writing (H15): one task of the planned unit from the bank, at
+     * random without repeating until all are used; exam tasks for the
+     * exam part. While the unit has no task, a generic one from its
+     * goals. Corrected by Gemini.
+     * ---
+     * Redacción (H15): una tarea de la unidad planificada del banco, al
+     * azar sin repetir hasta usarlas todas; las de examen para la parte
+     * del examen. Mientras la unidad no tenga tareas, una genérica a
+     * partir de sus objetivos. La corrige Gemini.
+     */
+    private suspend fun beginWriting(course: Course) {
+        val plan = studyPlanner.plan(course) ?: run {
+            _state.value = LessonState.Failed(
+                "El temario no tiene unidades.", isOffline = false,
+            )
+            return
+        }
+        val planned = plan.unit
+        val isExam = kind == StudySession.KIND_EXAM_WRITING
+        if (isExam && conceptProgressCalculator.examReadyUnit(course)?.id !=
+            planned.id
+        ) {
+            _state.value = LessonState.Failed(
+                "Esta parte del examen solo se puede hacer cuando el " +
+                    "examen de la unidad está disponible.",
+                isOffline = false,
+            )
+            return
+        }
+        val tasks = contentRepository.unit(course, planned.id)?.writing
+            .orEmpty()
+            .filter { (it.exam == true) == isExam }
+        val task = if (tasks.isEmpty()) null else {
+            val id = BankPicker.pick(
+                tasks.map { it.id }, exerciseDao.bankUses(course.id), 1,
+            ).first()
+            tasks.first { it.id == id }
+        }
+        val words = task?.let { it.minWords..it.maxWords }
+            ?: GENERIC_MIN_WORDS..GENERIC_MAX_WORDS
+        writingWords = words
+        val text = task?.prompt ?: (
+            "Escribe un texto en $languageName sobre esta situación: " +
+                (planned.canDo.firstOrNull()?.text ?: planned.title) + "."
+            )
+        begin(
+            planned,
+            listOf(
+                GeneratedExercise(
+                    task?.conceptIds?.firstOrNull()
+                        ?: planned.concepts.first().id,
+                    "$text\n\n_Entre ${words.first} y ${words.last} " +
+                        "palabras._",
+                )
+            ),
+            task?.let { listOf(it.id) },
+        )
     }
 
     // Con banco, la sesión empieza sin esperar a Gemini (H15).
@@ -447,6 +522,12 @@ class LessonViewModel @Inject constructor(
                     courseUnit,
                     GeneratedExercise(exercise.conceptId, exercise.prompt),
                     text,
+                    writingWords = if (isWriting) {
+                        writingWords
+                            ?: GENERIC_MIN_WORDS..GENERIC_MAX_WORDS
+                    } else {
+                        null
+                    },
                 )
             ) {
                 is TeacherResult.Success -> save(
@@ -731,5 +812,13 @@ class LessonViewModel @Inject constructor(
     private companion object {
         const val PLANNING = "Preparando la clase…"
         const val PRACTICE_ROUND = 10
+
+        // Extensión de la tarea genérica, mientras la unidad no tenga
+        // tareas en el banco (redacción breve de A2).
+        // ---
+        // Length of the generic task, while the unit has no task in the
+        // bank (short A2 writing).
+        const val GENERIC_MIN_WORDS = 40
+        const val GENERIC_MAX_WORDS = 60
     }
 }

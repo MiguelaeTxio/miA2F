@@ -267,6 +267,7 @@ class ConceptProgressCalculator @Inject constructor(
             StudySession.KIND_LISTENING,
             StudySession.KIND_READING,
             StudySession.KIND_PRONUNCIATION,
+            StudySession.KIND_WRITING,
         )
 
         private fun finished(

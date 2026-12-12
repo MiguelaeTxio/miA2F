@@ -4,6 +4,8 @@ import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.backup.ProgressBackupRepository
+import com.miguelaetxio.mia2f.data.content.BankPicker
+import com.miguelaetxio.mia2f.data.content.ContentRepository
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
@@ -96,6 +98,7 @@ class PronunciationViewModel @Inject constructor(
     private val voice: CourseVoice,
     private val recorder: VoiceRecorder,
     private val conceptProgressCalculator: ConceptProgressCalculator,
+    private val contentRepository: ContentRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<PronunciationState>(
@@ -305,6 +308,33 @@ class PronunciationViewModel @Inject constructor(
                 "Preparando las frases de la unidad " +
                     "${plan.unit.number}: ${plan.unit.title}…"
             )
+            // Frases del banco (H15), al azar sin repetir hasta usarlas
+            // todas; Gemini solo las evalúa. Sin banco, las escribe él.
+            // ---
+            // Bank sentences (H15), at random without repeating until
+            // all are used; Gemini only assesses them. Without a bank,
+            // it writes them.
+            val bankSentences = contentRepository.unit(course, plan.unit.id)
+                ?.pronunciation.orEmpty()
+            if (bankSentences.isNotEmpty()) {
+                val ids = BankPicker.pick(
+                    bankSentences.map { it.id },
+                    exerciseDao.bankUses(course.id),
+                    GeminiRepository.SENTENCE_COUNT,
+                )
+                val byId = bankSentences.associateBy { it.id }
+                begin(
+                    plan.unit,
+                    ids.map {
+                        GeneratedExercise(
+                            byId.getValue(it).conceptId,
+                            byId.getValue(it).sentence,
+                        )
+                    },
+                    ids,
+                )
+                return@launch
+            }
             when (
                 val result = geminiRepository.generatePronunciationSentences(
                     plan.unit, plan.progressSummary,
@@ -326,6 +356,7 @@ class PronunciationViewModel @Inject constructor(
     private suspend fun begin(
         courseUnit: CourseUnit,
         sentences: List<GeneratedExercise>,
+        bankIds: List<String>? = null,
     ) {
         val id = studySessionDao.insert(
             StudySession(
@@ -345,6 +376,7 @@ class PronunciationViewModel @Inject constructor(
                 position = index + 1,
                 conceptId = sentence.conceptId,
                 prompt = sentence.prompt,
+                bankId = bankIds?.getOrNull(index),
             )
         }
         val ids = exerciseDao.insertAll(rows)

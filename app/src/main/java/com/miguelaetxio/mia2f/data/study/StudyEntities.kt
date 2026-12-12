@@ -52,11 +52,23 @@ data class StudySession(
         const val KIND_EXAM_LISTENING = "exam_listening"
         const val KIND_EXAM_SPEAKING = "exam_speaking"
 
-        // Las cuatro partes del examen, en orden, con su nombre.
+        // Redacción corregida por Gemini (H15): una tarea por unidad
+        // como destreza de expresión escrita, y la parte de redacción
+        // del examen.
         // ---
-        // The four exam parts, in order, with their names.
+        // Writing corrected by Gemini (H15): one task per unit as the
+        // written production skill, and the writing part of the exam.
+        const val KIND_WRITING = "writing"
+        const val KIND_EXAM_WRITING = "exam_writing"
+
+        // Las partes del examen, en orden, con su nombre (cinco desde
+        // H15, con la redacción).
+        // ---
+        // The exam parts, in order, with their names (five since H15,
+        // with writing).
         val EXAM_PARTS = listOf(
             KIND_TEST to "Escrita",
+            KIND_EXAM_WRITING to "Redacción",
             KIND_EXAM_READING to "Comprensión escrita",
             KIND_EXAM_LISTENING to "Comprensión oral",
             KIND_EXAM_SPEAKING to "Expresión oral",

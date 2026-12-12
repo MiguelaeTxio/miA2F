@@ -77,6 +77,9 @@ class HistoryViewModel @Inject constructor(
             "Pronunciación · " + unitTitle(unitId)
         StudySession.KIND_LISTENING -> "Escucha · " + unitTitle(unitId)
         StudySession.KIND_READING -> "Lectura · " + unitTitle(unitId)
+        StudySession.KIND_WRITING -> "Redacción · " + unitTitle(unitId)
+        StudySession.KIND_EXAM_WRITING ->
+            "Examen de redacción · " + unitTitle(unitId)
         else -> unitTitle(unitId)
     }
 

@@ -131,6 +131,15 @@ private fun AppRoot(
                 pronunciationRun += 1
                 showPronunciation = true
             }
+            // Redacción (H15): la pantalla de clase con una sola tarea.
+            // ---
+            // Writing (H15): the class screen with a single task.
+            StudySession.KIND_WRITING -> {
+                lessonRun += 1
+                lessonKind = if (isExam) StudySession.KIND_EXAM_WRITING
+                else StudySession.KIND_WRITING
+                showLesson = true
+            }
         }
     }
     when {
@@ -247,6 +256,8 @@ private fun AppRoot(
                                 StudySession.KIND_READING
                             StudySession.KIND_EXAM_LISTENING ->
                                 StudySession.KIND_LISTENING
+                            StudySession.KIND_EXAM_WRITING ->
+                                StudySession.KIND_WRITING
                             else -> StudySession.KIND_PRONUNCIATION
                         },
                         isExam = true,

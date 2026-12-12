@@ -410,21 +410,39 @@ class GeminiRepository @Inject constructor(
         unit: CourseUnit,
         exercise: GeneratedExercise,
         answer: String,
+        writingWords: IntRange? = null,
     ): TeacherResult<AnswerCorrection> {
         val conceptIds = unit.concepts.map { it.id }
+        val language = lang
+        // Redacción (H15): se aprueba como en la expresión escrita del
+        // examen oficial, no por no tener ningún error.
+        // ---
+        // Writing (H15): passed as in the official exam's written
+        // production, not by having no error at all.
+        val passRule = if (writingWords != null) {
+            "Es una redacción de ${writingWords.first} a " +
+                "${writingWords.last} palabras. En «correctedAnswer» va el " +
+                "texto corregido. «isCorrect» es true si cumple la tarea " +
+                "(lo que pide, con una extensión cercana a la indicada) y " +
+                "se entiende con los errores propios de un " +
+                "${language.level}, como en la expresión escrita de " +
+                "${language.examReference}; false si no la cumple, se " +
+                "queda muy corta o los errores impiden entenderla."
+        } else {
+            "«isCorrect» solo es true si no hay ningún error."
+        }
         val prompt = "Conceptos de la unidad:\n" +
             describeConcepts(unit.concepts) +
             "\n\nEjercicio (concepto ${exercise.conceptId}):\n" +
             "${exercise.prompt}\n\n" +
             "Respuesta del alumno:\n$answer\n\n" +
             "Corrige la respuesta. En «correctedAnswer» va la respuesta " +
-            "corregida en ${lang.name} (igual que la del alumno si está " +
-            "bien). " +
+            "corregida en ${language.name} (igual que la del alumno si " +
+            "está bien). " +
             "En «explanation», en castellano, explica cada error; si está " +
             "bien, dilo. En «errors» va un elemento por cada error, con el " +
             "concepto de la lista al que corresponde y una descripción " +
-            "breve en castellano. «isCorrect» solo es true si no hay " +
-            "ningún error. $MINOR_SLIPS_RULE"
+            "breve en castellano. $passRule $MINOR_SLIPS_RULE"
         val schema = mapOf(
             "type" to "object",
             "properties" to mapOf(
