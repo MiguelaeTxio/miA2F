@@ -18,8 +18,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.miguelaetxio.mia2f.data.access.AccessRepository
+import com.miguelaetxio.mia2f.data.access.AccessTier
 import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.study.StudySession
+import com.miguelaetxio.mia2f.ui.access.AccessScreen
+import com.miguelaetxio.mia2f.ui.access.AccessViewModel
 import com.miguelaetxio.mia2f.ui.course.CourseScreen
 import com.miguelaetxio.mia2f.ui.games.AuxiliaryGameScreen
 import com.miguelaetxio.mia2f.ui.games.ConcordanceGameScreen
@@ -37,6 +41,7 @@ import com.miguelaetxio.mia2f.ui.pronunciation.PronunciationScreen
 import com.miguelaetxio.mia2f.ui.settings.SettingsScreen
 import com.miguelaetxio.mia2f.ui.theme.Mia2fTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Single entry point. Shows the first-run profile screen until the
@@ -47,6 +52,19 @@ import dagger.hilt.android.AndroidEntryPoint
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var accessRepository: AccessRepository
+
+    // Al volver a la app se mira de nuevo la fecha: un acceso que
+    // caduca hoy la bloquea (H15).
+    // ---
+    // On return the date is checked again: an access ending today
+    // locks the app (H15).
+    override fun onResume() {
+        super.onResume()
+        accessRepository.refresh()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Iconos claros en las barras del sistema sobre el fondo oscuro;
@@ -77,7 +95,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot(
     profileViewModel: ProfileViewModel = hiltViewModel(),
+    accessViewModel: AccessViewModel = hiltViewModel(),
 ) {
+    // Sin acceso (o caducado) solo se ve la activación por QR (H15).
+    // ---
+    // Without access (or expired) only the QR activation shows (H15).
+    val access by accessViewModel.access.collectAsState()
+    if (access.tier == AccessTier.NONE) {
+        AccessScreen(accessViewModel)
+        return
+    }
     val studentName by profileViewModel.studentName.collectAsState()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showCourse by rememberSaveable { mutableStateOf(false) }
