@@ -1278,7 +1278,7 @@ class GeminiRepository @Inject constructor(
         // ---
         // What a BASIC student sees if content is missing (H15).
         const val NO_AI_MESSAGE = "Esta parte todavía no tiene contenido " +
-            "en tu versión de la app.
+            "en tu versión de la app."
 
         // Petición de Miguel Ángel (S3): los despistes de escritura no
         // bloquean. Se comentan para no callarlos, pero no cuentan.
