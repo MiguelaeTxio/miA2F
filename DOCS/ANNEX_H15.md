@@ -163,8 +163,32 @@ Miguel Ángel (11:36), sobre el diseño anterior:
   las unidades aprobadas con el examen de cuatro partes antes del
   2026-12-12 23:00 siguen superadas. Pronunciación con frases del
   banco (5 por práctica); Gemini solo las evalúa.
-- **Pendiente para el punto 5:** en la versión BÁSICA no hay Gemini,
-  así que la redacción y la evaluación de pronunciación no pueden
-  exigirse para el examen ni para el bloque de destrezas.
+- **Punto 5 hecho** (S6, `7ce0e2a`, `6265eba` + `509bc7a`, build
+  49016016425 verde):
+  - `AccessQr`: QR TOTAL con la clave privada (se comprueba firmando
+    un reto y verificándolo con la clave pública de la app) y QR de
+    alumno firmados (ECDSA P-256) con versión, caducidad, fecha de
+    emisión y, en la MEDIA, la clave de Gemini de la Escuela.
+  - `AccessRepository`: versión, curso del año y caducidad; la clave
+    de firma, cifrada con el Keystore. Sin acceso o caducado (se mira
+    al volver a la app), solo la pantalla de activación: escanear el
+    QR y elegir curso con el aviso de un curso por año lectivo. Con un
+    QR del mismo año ya usado no se puede cambiar de curso.
+  - BÁSICA: Gemini bloqueado en `GeminiRepository.call` (aviso), sin
+    redacción ni expresión oral en destrezas ni examen
+    (`StudySession.examParts`), pronunciación para grabarse y
+    compararse con el modelo, sin nota.
+  - Ajustes: TOTAL con Curso, Clave, Probar, Logs y «QR» (generador:
+    versión, caducidad con el 30 de junio por defecto, clave de la
+    Escuela en la MEDIA; se comparte con el menú del sistema, que
+    incluye guardarlo en Drive). BÁSICA y MEDIA: Actualizar, Drive y
+    «Acceso» (versión, curso, caducidad, paso a la TOTAL).
+  - QR total subido al Drive de Miguel Ángel (ver
+    `SESSION_VARIABLES.md`, «Acceso por QR»).
+  - Decisión del modelo: el QR se guarda en Drive desde el menú de
+    compartir del sistema en lugar de subirlo la app, para no pedir
+    otro permiso de Drive.
+  - Límite conocido: desinstalar y reinstalar permite elegir otro curso
+    con el QR del mismo año (sin servidor no se puede impedir).
 
 ## REGISTRO DE SESIONES

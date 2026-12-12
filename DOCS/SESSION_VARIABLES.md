@@ -42,6 +42,22 @@ GitHub o vía `newflow-android-edit`. No es una skill.*
 introduce en Ajustes de cada dispositivo y se guarda cifrada allí. Ver
 `MASTER_DOCUMENT.md` §2.3 y §4.6.
 
+## Acceso por QR (H15)
+
+- **QR total:** archivo `miA2F QR total.png` en la raíz del Drive de
+  Miguel Ángel (cuenta `nummenor@gmail.com`), subido el 2026-12-12.
+  Contiene la clave privada de firma (ECDSA P-256, PKCS#8): activa la
+  versión TOTAL y permite firmar QR de alumnos. **No hay más copias**:
+  la del entorno del modelo se borró al subirla. Si se pierde, hay que
+  generar un par de claves nuevo, cambiar `PUBLIC_KEY` en
+  `data/access/AccessQr.kt`, publicar la app y volver a generar todos
+  los QR.
+- **Clave pública:** en el código, `AccessQr.PUBLIC_KEY` (no es
+  secreta).
+- **QR de alumnos:** los genera la TOTAL en Ajustes → QR y se
+  comparten desde allí (Drive, WhatsApp...). Prefijo
+  `MIA2F-ACCESS:v1:`; el TOTAL, `MIA2F-TOTAL:v1:`.
+
 ## Notas
 
 - Ningún token de GitHub vive en este archivo ni en ningún otro
