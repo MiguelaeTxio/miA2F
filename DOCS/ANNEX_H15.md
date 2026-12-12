@@ -115,4 +115,24 @@ alumnos de la Escuela Oficial de Idiomas:
 
 ---
 
+## ESTADO
+
+- **Punto 1 hecho** (S6): formato de contenido por unidad en
+  `miCursos` (`17df6a7`): `content` en course.json y `content/uNN.json`
+  con `exercises`, `comprehension`, `pairs`, `pronunciation` y
+  `writing`; validador y README.
+- **Punto 2 hecho** (S6, `6dc6c81`, build 48958059548 verde):
+  `ContentRepository` (baja y guarda el contenido por curso y unidad
+  al renovar el temario), `BankLessonBuilder` (clase 2-3 por concepto
+  entre 8 y 20; examen y repaso 1 por concepto; práctica 10 por ronda,
+  primero lo fallado), `BankPicker` (nada repetido en la sesión; lo
+  fallado vuelve tras 3 usos más del concepto; después lo nunca visto
+  al azar; después lo más antiguo), `BankCorrector` (4 opciones con la
+  explicación de la elegida; huecos con puntuación, mayúsculas,
+  espacios, apóstrofos y guiones como despistes leves; una letra o
+  tilde distinta es error, decisión del modelo: en francés una letra
+  suele ser concordancia), Room v5 (`exercise.bank_id`), 4 botones en
+  la pantalla de clase. Mientras una unidad no tenga banco, sigue con
+  Gemini.
+
 ## REGISTRO DE SESIONES
