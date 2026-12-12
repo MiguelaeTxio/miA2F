@@ -61,13 +61,42 @@ entero antes de volver a barajar (bolsa barajada guardada por curso y
 alumno). Lo fallado vuelve antes (repaso), lo acertado varias veces
 se espacia. El orden de las 4 opciones se baraja cada vez.
 
-### Llaves (punto 4)
+### Acceso por QR (punto 4, rediseñado el 2026-12-12)
 
-| Llave | Versión | Gemini |
+Sustituye a los códigos `1234`/`0485` y a las llaves de un solo uso.
+Miguel Ángel, tras ver que el repositorio es público y pensando en los
+alumnos de la Escuela Oficial de Idiomas:
+
+> «Versión total con el código QR. [...] En ajustes metemos quiero
+> acceder a acceso total o versión total. Le das y accedes al QR. [...]
+> una opción para que se use una clave de Gemini que pagara la Escuela
+> Oficial de Idiomas [...] tendría que ser la Escuela de Idiomas la que
+> te presenta el QR. Con el QR eliminaríamos el tema de claves [...] la
+> directora aquí en este caso se llama Sofía. Ella tendría su QR en su
+> móvil, llega un alumno, le daría acceso y el alumno no guarda su QR
+> en su móvil, con lo cual todo el mundo tendría acceso a la aplicación
+> si pertenecen a la Escuela Oficial de Idiomas, y nadie que esté fuera
+> de la Escuela Oficial de Idiomas podría usar la aplicación ni
+> siquiera en el nivel reducido, sin disponer del QR. Otra cosa es que
+> alguien robe el QR, pero [...] es de una pequeña aplicación.»
+
+| QR | Lo tiene | Da acceso a |
 |---|---|---|
-| `1234` | Reducida | Ninguna llamada: sin redacción; pronunciación sin evaluación (escuchar la frase y grabarse para compararse). |
-| `0485` | Total | Redacción y pronunciación; en Ajustes, gestión de llaves para otros usuarios. |
-| Llave de un solo uso | Usuario | Redacción y pronunciación; sin gestión de llaves. |
+| Escuela (acceso) | Sofía, en su móvil | Versión reducida: todo el contenido fijo, sin Gemini. |
+| Escuela con Gemini (futuro) | Sofía | Versión con redacción y pronunciación, con una clave de Gemini que paga la Escuela y que viaja en el QR. |
+| Total | Miguel Ángel, guardado en su Drive | Versión total (la de Miguel Ángel y Silvia): redacción, pronunciación con su propia clave, logs a Drive. Se pide en Ajustes → «Acceso total». |
+
+- Sin QR la app no se puede usar (lectura del modelo: la versión
+  reducida también exige el QR de la Escuela, según «nadie que esté
+  fuera [...] ni siquiera en el nivel reducido»).
+- El móvil del alumno solo guarda que tiene acceso, nunca el QR: no
+  puede enseñárselo a otro.
+- Seguridad, decisión del modelo: el QR lleva una ficha aleatoria
+  larga; la app (código público) solo guarda su huella SHA-256, que no
+  permite fabricar el QR. Cambiar un QR es publicar una versión con la
+  huella nueva.
+- **Drive** para el progreso se mantiene opcional: cada alumno decide
+  si da permiso a su Drive («que decidan los propios alumnos»).
 
 ---
 
@@ -80,7 +109,7 @@ se espacia. El orden de las 4 opciones se baraja cada vez.
 3. Clase, repaso, práctica y examen con el banco; Escuchar y Leer con
    el contenido escrito; juegos con diccionario.
 4. Redacción por unidad y del examen con Gemini; pronunciación igual.
-5. Llaves de acceso y versiones.
+5. Acceso por QR (Escuela, Escuela con Gemini, total) y versiones.
 6. Generar el contenido de fr-a2 por lotes, revisado y validado.
 7. Verificación en el móvil.
 
