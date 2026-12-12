@@ -190,11 +190,12 @@ class ConceptProgressCalculator @Inject constructor(
                 }
                 .mapNotNull { numberOf[it.unitId] }
                 .maxOrNull() ?: 0
+            val legacy = legacyPassedUnits(outcomes)
             return course.units
                 .filter { unit ->
                     StudySession.EXAM_PARTS.all { (kind, _) ->
                         (unit.id to kind) in passedParts
-                    } || unit.number < furthestLesson
+                    } || unit.id in legacy || unit.number < furthestLesson
                 }
                 .map { it.id }
                 .toSet()
@@ -262,6 +263,35 @@ class ConceptProgressCalculator @Inject constructor(
                 skillsDone
             return if (isReady) unit else null
         }
+
+        /**
+         * Units whose exam was passed with the four parts it had before
+         * the writing part (H15): every part passed in an attempt that
+         * ended before WRITING_PART_SINCE. Their progress is kept.
+         * ---
+         * Unidades cuyo examen se aprobó con las cuatro partes que tenía
+         * antes de la redacción (H15): cada parte aprobada en un intento
+         * terminado antes de WRITING_PART_SINCE. Se conserva su avance.
+         */
+        private fun legacyPassedUnits(
+            outcomes: List<ExerciseOutcome>,
+        ): Set<String> {
+            val before = outcomes.filter {
+                (it.endedAt ?: Long.MAX_VALUE) < WRITING_PART_SINCE
+            }
+            val passed = examPartsPassed(before)
+            return passed.map { it.first }.toSet().filter { unitId ->
+                StudySession.EXAM_PARTS
+                    .filter { it.first != StudySession.KIND_EXAM_WRITING }
+                    .all { (kind, _) -> (unitId to kind) in passed }
+            }.toSet()
+        }
+
+        // 2026-12-12 23:00 (Madrid): entrada de la redacción en el
+        // examen (H15).
+        // ---
+        // 2026-12-12 23:00 (Madrid): writing joins the exam (H15).
+        private const val WRITING_PART_SINCE = 1_797_112_800_000L
 
         private val SKILL_KINDS = listOf(
             StudySession.KIND_LISTENING,
