@@ -320,7 +320,7 @@ class PronunciationViewModel @Inject constructor(
                 val ids = BankPicker.pick(
                     bankSentences.map { it.id },
                     exerciseDao.bankUses(course.id),
-                    GeminiRepository.SENTENCE_COUNT,
+                    BANK_SENTENCES,
                 )
                 val byId = bankSentences.associateBy { it.id }
                 begin(
@@ -440,6 +440,11 @@ class PronunciationViewModel @Inject constructor(
     }
 
     private companion object {
+        // Las mismas frases por práctica que pedía a Gemini (S4).
+        // ---
+        // The same sentences per practice as asked of Gemini (S4).
+        const val BANK_SENTENCES = 5
+
         const val PLANNING = "Preparando la práctica…"
     }
 }
