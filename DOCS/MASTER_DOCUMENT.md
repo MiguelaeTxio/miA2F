@@ -43,7 +43,7 @@ Además: pronunciación evaluada sobre la **grabación real** de la voz
 del alumno, y escucha con diálogos reproducidos por la voz francesa
 del dispositivo.
 
-**Prioridad de construcción:** ver §3 (H01 → H14).
+**Prioridad de construcción:** ver §3 (H01 → H15).
 
 ---
 
@@ -226,6 +226,13 @@ oscuro, pantallas que caben sin desplazar y menos toques para llegar.
 Catálogo de cursos de `miCursos` con curso activo, progreso separado
 por curso y prompts, voz y textos tomados del curso, para que un curso
 nuevo sea solo publicar su temario.
+
+### Hito 15 — Contenido sin IA y llaves de acceso
+(Ver `DOCS/ANNEX_H15.md`)
+Ejercicios, comprensión y juegos con contenido fijo de `miCursos`
+(huecos, 4 opciones, diccionarios), Gemini solo para redacción y
+pronunciación, y llaves de instalación (reducida, total y de un solo
+uso).
 
 ---
 
