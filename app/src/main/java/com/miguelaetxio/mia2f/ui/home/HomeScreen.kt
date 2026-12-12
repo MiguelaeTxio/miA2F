@@ -93,7 +93,7 @@ fun HomeScreen(
     var scanError by rememberSaveable { mutableStateOf<String?>(null) }
     var showNextStep by rememberSaveable { mutableStateOf(false) }
     val nextExamPart = examStatus?.let { exam ->
-        StudySession.EXAM_PARTS.firstOrNull { (kind, _) ->
+        homeViewModel.examParts.firstOrNull { (kind, _) ->
             kind !in exam.passedKinds
         }
     }
@@ -313,12 +313,12 @@ fun HomeScreen(
                         Text(
                             "Ya has hecho todas las clases de la " +
                                 "Unidad ${exam.unit.number}: te toca " +
-                                "el examen. ${StudySession.EXAM_PARTS.size} " +
+                                "el examen. ${homeViewModel.examParts.size} " +
                                 "partes, un 80 % en " +
                                 "cada una; si suspendes una, repites " +
                                 "solo esa."
                         )
-                        StudySession.EXAM_PARTS.forEach { (kind, label) ->
+                        homeViewModel.examParts.forEach { (kind, label) ->
                             Text(
                                 if (kind in exam.passedKinds) {
                                     "✓ $label (hecha)"

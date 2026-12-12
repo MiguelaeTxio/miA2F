@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Expone únicamente la subcarpeta donde se descarga el APK de
-    actualización (cacheDir/apk_updates/), nunca el cacheDir completo.
+    actualización (cacheDir/apk_updates/) y la de los QR de alumnos que
+    se comparten (cacheDir/student_qr/, H15), nunca el cacheDir
+    completo.
     Exposes only the subfolder where the update APK is downloaded
-    (cacheDir/apk_updates/), never the whole cacheDir.
+    (cacheDir/apk_updates/) and the one of the student QRs being shared
+    (cacheDir/student_qr/, H15), never the whole cacheDir.
 -->
 <paths>
     <cache-path name="apk_updates" path="apk_updates/" />
+    <cache-path name="student_qr" path="student_qr/" />
 </paths>

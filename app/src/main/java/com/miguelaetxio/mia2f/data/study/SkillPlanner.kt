@@ -1,5 +1,6 @@
 package com.miguelaetxio.mia2f.data.study
 
+import com.miguelaetxio.mia2f.data.access.AccessRepository
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.LogArea
@@ -40,7 +41,17 @@ data class SkillBlock(
 class SkillPlanner @Inject constructor(
     private val studySessionDao: StudySessionDao,
     private val courseRepository: CourseRepository,
+    private val accessRepository: AccessRepository,
 ) {
+
+    // Sin IA (BÁSICA) solo las destrezas de comprensión (H15).
+    // ---
+    // Without AI (BASIC) only the comprehension skills (H15).
+    private val skills: List<Pair<String, String>>
+        get() = if (accessRepository.tier.hasAi) SKILLS else SKILLS.filter {
+            it.first != StudySession.KIND_PRONUNCIATION &&
+                it.first != StudySession.KIND_WRITING
+        }
 
     // Cada curso lleva su propio registro (S6, H14).
     // ---
@@ -58,10 +69,10 @@ class SkillPlanner @Inject constructor(
         unitId: String,
         isLogged: Boolean = true,
     ): SkillBlock {
-        val missing = SKILLS.firstOrNull { (kind, _) ->
+        val missing = skills.firstOrNull { (kind, _) ->
             !studySessionDao.hasFinished(kind, unitId)
         }
-        val blocks = SKILLS.map { (kind, label) ->
+        val blocks = skills.map { (kind, label) ->
             val done = studySessionDao.recentFinished(kind, courseId, RECENT)
                 .filter { it.answered > 0 }
             SkillBlock(
@@ -93,7 +104,7 @@ class SkillPlanner @Inject constructor(
         val lesson = studySessionDao
             .lastFinished(StudySession.KIND_LESSON, courseId) ?: return null
         val lessonEnd = lesson.endedAt ?: return null
-        val lastSkillEnd = SKILLS.mapNotNull { (kind, _) ->
+        val lastSkillEnd = skills.mapNotNull { (kind, _) ->
             studySessionDao.lastFinished(kind, courseId)?.endedAt
         }.maxOrNull() ?: 0L
         return if (lessonEnd > lastSkillEnd) {

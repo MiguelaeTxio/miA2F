@@ -2,11 +2,13 @@ package com.miguelaetxio.mia2f.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.miguelaetxio.mia2f.data.access.AccessRepository
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import com.miguelaetxio.mia2f.data.study.ConceptProgressCalculator
 import com.miguelaetxio.mia2f.data.study.SkillBlock
 import com.miguelaetxio.mia2f.data.study.SkillPlanner
+import com.miguelaetxio.mia2f.data.study.StudySession
 import com.miguelaetxio.mia2f.data.study.StudySessionDao
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +40,18 @@ class HomeViewModel @Inject constructor(
     courseRepository: CourseRepository,
     conceptProgressCalculator: ConceptProgressCalculator,
     skillPlanner: SkillPlanner,
+    private val accessRepository: AccessRepository,
 ) : ViewModel() {
+
+    /**
+     * Exam parts of this version (without AI, no writing or speaking;
+     * H15).
+     * ---
+     * Partes del examen de esta versión (sin IA, ni redacción ni
+     * expresión oral; H15).
+     */
+    val examParts: List<Pair<String, String>>
+        get() = StudySession.examParts(accessRepository.tier.hasAi)
 
     /**
      * True once 3 classes have been finished since the last review.

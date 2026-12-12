@@ -1,5 +1,6 @@
 package com.miguelaetxio.mia2f.data.study
 
+import com.miguelaetxio.mia2f.data.access.AccessRepository
 import com.miguelaetxio.mia2f.data.course.Course
 import com.miguelaetxio.mia2f.data.course.CourseUnit
 import javax.inject.Inject
@@ -55,7 +56,14 @@ data class ConceptProgress(
 class ConceptProgressCalculator @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val conceptErrorDao: ConceptErrorDao,
+    private val accessRepository: AccessRepository,
 ) {
+
+    // Sin IA (BÁSICA), ni redacción ni expresión oral cuentan (H15).
+    // ---
+    // Without AI (BASIC), neither writing nor speaking count (H15).
+    private val hasAi: Boolean
+        get() = accessRepository.tier.hasAi
 
     /**
      * State of every concept of the course, keyed by concept id.
@@ -75,7 +83,7 @@ class ConceptProgressCalculator @Inject constructor(
      * Identificadores de las unidades ya superadas (ver passedUnits).
      */
     suspend fun passedUnitIds(course: Course): Set<String> =
-        passedUnits(course, exerciseDao.outcomes(course.id))
+        passedUnits(course, exerciseDao.outcomes(course.id), hasAi)
 
     /**
      * The unit whose exam is due (see examReadyUnit), or null.
@@ -83,7 +91,7 @@ class ConceptProgressCalculator @Inject constructor(
      * La unidad cuyo examen ya toca (ver examReadyUnit), o null.
      */
     suspend fun examReadyUnit(course: Course): CourseUnit? =
-        examReadyUnit(course, exerciseDao.outcomes(course.id))
+        examReadyUnit(course, exerciseDao.outcomes(course.id), hasAi)
 
     /**
      * Exam parts already passed (see examPartsPassed).
@@ -91,7 +99,7 @@ class ConceptProgressCalculator @Inject constructor(
      * Partes de examen ya aprobadas (ver examPartsPassed).
      */
     suspend fun examPartsPassed(course: Course): Set<Pair<String, String>> =
-        examPartsPassed(exerciseDao.outcomes(course.id))
+        examPartsPassed(exerciseDao.outcomes(course.id), hasAi)
 
     companion object {
 
@@ -180,8 +188,9 @@ class ConceptProgressCalculator @Inject constructor(
         fun passedUnits(
             course: Course,
             outcomes: List<ExerciseOutcome>,
+            hasAi: Boolean = true,
         ): Set<String> {
-            val passedParts = examPartsPassed(outcomes)
+            val passedParts = examPartsPassed(outcomes, hasAi)
             val numberOf = course.units.associate { it.id to it.number }
             val furthestLesson = outcomes
                 .filter {
@@ -193,7 +202,7 @@ class ConceptProgressCalculator @Inject constructor(
             val legacy = legacyPassedUnits(outcomes)
             return course.units
                 .filter { unit ->
-                    StudySession.EXAM_PARTS.all { (kind, _) ->
+                    StudySession.examParts(hasAi).all { (kind, _) ->
                         (unit.id to kind) in passedParts
                     } || unit.id in legacy || unit.number < furthestLesson
                 }
@@ -208,8 +217,9 @@ class ConceptProgressCalculator @Inject constructor(
          */
         fun examPartsPassed(
             outcomes: List<ExerciseOutcome>,
+            hasAi: Boolean = true,
         ): Set<Pair<String, String>> =
-            StudySession.EXAM_PARTS.flatMap { (kind, _) ->
+            StudySession.examParts(hasAi).flatMap { (kind, _) ->
                 finished(outcomes, kind).values
                     .filter { rows ->
                         Grade.of(
@@ -237,8 +247,9 @@ class ConceptProgressCalculator @Inject constructor(
         fun examReadyUnit(
             course: Course,
             outcomes: List<ExerciseOutcome>,
+            hasAi: Boolean = true,
         ): CourseUnit? {
-            val passed = passedUnits(course, outcomes)
+            val passed = passedUnits(course, outcomes, hasAi)
             val unit = course.units.sortedBy { it.number }
                 .firstOrNull { it.id !in passed } ?: return null
             val practised = outcomes
@@ -252,7 +263,7 @@ class ConceptProgressCalculator @Inject constructor(
                 .filterValues { it.first().unitId == unit.id }
                 .values
                 .maxByOrNull { it.first().endedAt ?: 0L }
-            val skillsDone = SKILL_KINDS.all { kind ->
+            val skillsDone = skillKinds(hasAi).all { kind ->
                 finished(outcomes, kind).values.any {
                     it.first().unitId == unit.id
                 }
@@ -299,6 +310,15 @@ class ConceptProgressCalculator @Inject constructor(
             StudySession.KIND_PRONUNCIATION,
             StudySession.KIND_WRITING,
         )
+
+        // Sin IA solo cuentan las de comprensión (H15).
+        // ---
+        // Without AI only comprehension counts (H15).
+        private fun skillKinds(hasAi: Boolean): List<String> =
+            if (hasAi) SKILL_KINDS else SKILL_KINDS.filter {
+                it != StudySession.KIND_PRONUNCIATION &&
+                    it != StudySession.KIND_WRITING
+            }
 
         private fun finished(
             outcomes: List<ExerciseOutcome>,

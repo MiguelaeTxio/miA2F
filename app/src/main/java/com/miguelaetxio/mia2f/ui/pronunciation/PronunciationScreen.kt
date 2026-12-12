@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -178,7 +179,7 @@ private fun ColumnScope.WorkingContent(
             .fillMaxWidth()
             .weight(1f),
         accent = when {
-            feedback == null -> Mia2fColors.Violet
+            feedback == null || !feedback.isAssessed -> Mia2fColors.Violet
             feedback.isCorrect -> Mia2fColors.Mint
             else -> Mia2fColors.Rose
         },
@@ -192,7 +193,15 @@ private fun ColumnScope.WorkingContent(
                 fontSize = 26.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (feedback != null) {
+            if (feedback != null && !feedback.isAssessed) {
+                Text(
+                    "Grabada",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Mia2fColors.Violet,
+                )
+                MarkdownText(feedback.explanation)
+            } else if (feedback != null) {
                 Text(
                     if (feedback.isCorrect) "✓ Bien dicha" else
                         "✗ Hay cosas que mejorar",
@@ -244,6 +253,27 @@ private fun ColumnScope.WorkingContent(
             enabled = canListen,
             height = 52.dp,
         )
+    }
+    // BÁSICA (H15): oír la propia grabación o grabar de nuevo.
+    // ---
+    // BASIC (H15): hear one's own recording or record again.
+    if (feedback != null && !feedback.isAssessed) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionPlaque(
+                text = "▶  Mi grabación",
+                accent = Mia2fColors.Mint,
+                onClick = viewModel::playRecording,
+                modifier = Modifier.weight(1f),
+                height = 52.dp,
+            )
+            ActionPlaque(
+                text = "🎙  Otra vez",
+                accent = Mia2fColors.Amber,
+                onClick = viewModel::recordAgain,
+                modifier = Modifier.weight(1f),
+                height = 52.dp,
+            )
+        }
     }
     when {
         feedback != null -> ActionPlaque(
@@ -335,6 +365,17 @@ private fun ColumnScope.FinishedContent(
         style = MaterialTheme.typography.titleMedium,
         color = Mia2fColors.TextSoft,
     )
+    if (!state.isAssessed) {
+        Text(
+            "Has practicado ${state.total} frases. En tu versión la " +
+                "pronunciación no se evalúa: compárate siempre con el " +
+                "modelo.",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        ActionPlaque("Volver al inicio", Mia2fColors.Blue, onBack)
+        return
+    }
     Text(
         grade.text,
         fontSize = 40.sp,

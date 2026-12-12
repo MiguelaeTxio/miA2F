@@ -2,6 +2,8 @@ package com.miguelaetxio.mia2f.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.miguelaetxio.mia2f.data.access.AccessRepository
+import com.miguelaetxio.mia2f.data.access.AccessTier
 import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
@@ -37,7 +39,16 @@ class SettingsViewModel @Inject constructor(
     private val apiKeyStore: ApiKeyStore,
     private val geminiRepository: GeminiRepository,
     private val courseRepository: CourseRepository,
+    private val accessRepository: AccessRepository,
 ) : ViewModel() {
+
+    /**
+     * Whether this is the TOTAL version (technical settings, H15).
+     * ---
+     * Si es la versión TOTAL (ajustes técnicos, H15).
+     */
+    val isTotal: Boolean
+        get() = accessRepository.tier == AccessTier.TOTAL
 
     private val language: CourseLanguage
         get() = CourseLanguage.of(courseRepository.course.value)

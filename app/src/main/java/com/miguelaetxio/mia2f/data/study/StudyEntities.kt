@@ -74,6 +74,19 @@ data class StudySession(
             KIND_EXAM_SPEAKING to "Expresión oral",
         )
 
+        /**
+         * Exam parts of a version: without AI (BASIC) neither writing
+         * nor speaking can be marked (H15).
+         * ---
+         * Partes del examen de una versión: sin IA (BÁSICA) no se
+         * pueden corregir ni la redacción ni la expresión oral (H15).
+         */
+        fun examParts(hasAi: Boolean): List<Pair<String, String>> =
+            if (hasAi) EXAM_PARTS else EXAM_PARTS.filter {
+                it.first != KIND_EXAM_WRITING &&
+                    it.first != KIND_EXAM_SPEAKING
+            }
+
         // Práctica libre por tema (S4, H10): no cuenta para el
         // progreso del curso.
         // ---

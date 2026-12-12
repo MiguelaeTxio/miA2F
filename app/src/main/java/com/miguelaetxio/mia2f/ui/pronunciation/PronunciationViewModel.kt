@@ -1,8 +1,10 @@
 package com.miguelaetxio.mia2f.ui.pronunciation
 
+import android.media.MediaPlayer
 import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.miguelaetxio.mia2f.data.access.AccessRepository
 import com.miguelaetxio.mia2f.data.backup.ProgressBackupRepository
 import com.miguelaetxio.mia2f.data.content.BankPicker
 import com.miguelaetxio.mia2f.data.content.ContentRepository
@@ -71,6 +73,10 @@ sealed class PronunciationState {
         val total: Int,
         val errors: List<String>,
         val isExam: Boolean = false,
+        // false en la BÁSICA: sin nota (H15).
+        // ---
+        // false in BASIC: no mark (H15).
+        val isAssessed: Boolean = true,
     ) : PronunciationState()
 }
 
@@ -99,7 +105,10 @@ class PronunciationViewModel @Inject constructor(
     private val recorder: VoiceRecorder,
     private val conceptProgressCalculator: ConceptProgressCalculator,
     private val contentRepository: ContentRepository,
+    private val accessRepository: AccessRepository,
 ) : ViewModel() {
+
+    private var player: MediaPlayer? = null
 
     private val _state = MutableStateFlow<PronunciationState>(
         PronunciationState.Loading(PLANNING)
@@ -198,7 +207,63 @@ class PronunciationViewModel @Inject constructor(
             return
         }
         pending = recording
-        send()
+        if (accessRepository.tier.hasAi) {
+            send()
+        } else {
+            keepForComparison()
+        }
+    }
+
+    // BÁSICA (H15): sin Gemini, la grabación se queda para escucharla y
+    // compararla con el modelo; no se evalúa ni cuenta.
+    // ---
+    // BASIC (H15): without Gemini, the recording stays to be heard and
+    // compared with the model; it is not assessed and does not count.
+    private fun keepForComparison() {
+        val exercise = exercises.getOrNull(current) ?: return
+        viewModelScope.launch {
+            val saved = exercise.copy(studentAnswer = "Grabada, sin evaluar")
+            exerciseDao.update(saved)
+            exercises = exercises.map { if (it.id == saved.id) saved else it }
+            feedbacks[current] = PronunciationFeedback(
+                heard = "",
+                isCorrect = true,
+                explanation = "Escucha tu grabación y compárala con el " +
+                    "modelo (🔊). Repite hasta que te suene igual.",
+                errors = emptyList(),
+                isAssessed = false,
+            )
+            show(null)
+        }
+    }
+
+    /**
+     * Plays the student's own recording (BASIC version).
+     * ---
+     * Reproduce la grabación del propio alumno (versión BÁSICA).
+     */
+    fun playRecording() {
+        val file = pending?.file ?: return
+        player?.release()
+        player = runCatching {
+            MediaPlayer().apply {
+                setDataSource(file.absolutePath)
+                prepare()
+                start()
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * Records the same sentence again (BASIC version).
+     * ---
+     * Vuelve a grabar la misma frase (versión BÁSICA).
+     */
+    fun recordAgain() {
+        if (feedbacks[current]?.isAssessed != false) return
+        feedbacks.remove(current)
+        discardPending()
+        show(null)
     }
 
     /**
@@ -272,6 +337,7 @@ class PronunciationViewModel @Inject constructor(
      */
     fun next() {
         if (current !in feedbacks) return
+        discardPending()
         if (current + 1 < exercises.size) {
             current += 1
             show(null)
@@ -403,6 +469,7 @@ class PronunciationViewModel @Inject constructor(
                         it.description
                 },
                 isExam = isExam,
+                isAssessed = feedbacks.values.all { it.isAssessed },
             )
         }
     }
@@ -434,6 +501,7 @@ class PronunciationViewModel @Inject constructor(
         "Unidad ${courseUnit.number}: ${courseUnit.title}"
 
     override fun onCleared() {
+        player?.release()
         recorder.discard()
         discardPending()
         voice.shutdown()

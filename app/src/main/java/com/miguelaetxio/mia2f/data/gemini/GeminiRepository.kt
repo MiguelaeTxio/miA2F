@@ -2,6 +2,7 @@ package com.miguelaetxio.mia2f.data.gemini
 
 import com.google.gson.Gson
 import com.miguelaetxio.mia2f.data.course.Concept
+import com.miguelaetxio.mia2f.data.access.AccessRepository
 import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.course.CourseUnit
@@ -37,6 +38,7 @@ class GeminiRepository @Inject constructor(
     private val geminiApiService: GeminiApiService,
     private val apiKeyStore: ApiKeyStore,
     private val courseRepository: CourseRepository,
+    private val accessRepository: AccessRepository,
 ) {
 
     private val gson = Gson()
@@ -1115,6 +1117,12 @@ class GeminiRepository @Inject constructor(
         label: String,
         audio: InlineData? = null,
     ): TeacherResult<String> = withContext(Dispatchers.IO) {
+        // La versión BÁSICA no llama nunca a Gemini (H15).
+        // ---
+        // The BASIC version never calls Gemini (H15).
+        if (!accessRepository.tier.hasAi) {
+            return@withContext TeacherResult.Error(NO_AI_MESSAGE)
+        }
         val apiKey = apiKeyStore.readKey()
             ?: return@withContext TeacherResult.Error(
                 "No hay ninguna clave de Gemini guardada."
@@ -1265,6 +1273,12 @@ class GeminiRepository @Inject constructor(
         const val GAME_PAIRS_MAX = 60
         const val GAME_PAIRS_USABLE = 20
         const val SENTENCE_COUNT = 5
+
+        // Lo que ve el alumno de la BÁSICA si falta contenido (H15).
+        // ---
+        // What a BASIC student sees if content is missing (H15).
+        const val NO_AI_MESSAGE = "Esta parte todavía no tiene contenido " +
+            "en tu versión de la app.
 
         // Petición de Miguel Ángel (S3): los despistes de escritura no
         // bloquean. Se comentan para no callarlos, pero no cuentan.

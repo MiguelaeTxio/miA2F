@@ -34,6 +34,8 @@ import com.miguelaetxio.mia2f.data.gemini.GeminiResult
 import com.miguelaetxio.mia2f.ui.backup.BackupViewModel
 import com.miguelaetxio.mia2f.ui.backup.DriveBackupSection
 import com.miguelaetxio.mia2f.ui.common.MarkdownText
+import com.miguelaetxio.mia2f.ui.access.AccessSection
+import com.miguelaetxio.mia2f.ui.access.StudentQrSection
 import com.miguelaetxio.mia2f.ui.course.CourseChoiceSection
 import com.miguelaetxio.mia2f.ui.keytransfer.KeyQrDialog
 import com.miguelaetxio.mia2f.ui.logs.DebugLogsSection
@@ -78,6 +80,19 @@ fun SettingsScreen(
     // tap away and no screen scrolling. Updates first, as Miguel Ángel
     // asked in S4.
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Los ajustes técnicos solo en la versión TOTAL (H15); las demás
+    // ven Actualizar, su copia en Drive y su acceso.
+    // ---
+    // Technical settings only in the TOTAL version (H15); the others
+    // see Update, their Drive copy and their access.
+    val tabs = if (viewModel.isTotal) {
+        listOf(
+            Tab.UPDATE, Tab.COURSE, Tab.DRIVE, Tab.KEY, Tab.TEST, Tab.LOGS,
+            Tab.STUDENT_QR,
+        )
+    } else {
+        listOf(Tab.UPDATE, Tab.DRIVE, Tab.ACCESS)
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -86,14 +101,7 @@ fun SettingsScreen(
     ) {
         GlassHeader(title = "Ajustes", onBack = onBack)
         GlassTabs(
-            tabs = listOf(
-                "⬆️" to "Actualizar",
-                "📚" to "Curso",
-                "☁️" to "Drive",
-                "🔑" to "Clave",
-                "🧪" to "Probar",
-                "🛠️" to "Logs",
-            ),
+            tabs = tabs.map { it.icon to it.label },
             selected = tab,
             onSelect = { tab = it },
         )
@@ -106,20 +114,20 @@ fun SettingsScreen(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                when (tab) {
-                    0 -> {
+                when (tabs.getOrElse(tab) { Tab.UPDATE }) {
+                    Tab.UPDATE -> {
                         SectionTitle("Actualizaciones")
                         UpdateCheckSection()
                     }
-                    1 -> {
+                    Tab.COURSE -> {
                         SectionTitle("Curso")
                         CourseChoiceSection()
                     }
-                    2 -> {
+                    Tab.DRIVE -> {
                         SectionTitle("Copia en Drive")
                         DriveBackupSection(backupViewModel)
                     }
-                    3 -> {
+                    Tab.KEY -> {
                         SectionTitle("Clave de la API de Gemini")
                         Text(
                             text = keySuffix?.let {
@@ -184,7 +192,7 @@ fun SettingsScreen(
                             Text(it, color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    4 -> {
+                    Tab.TEST -> {
                         SectionTitle("Probar conexión con Gemini")
                         OutlinedTextField(
                             value = testSentence,
@@ -217,9 +225,17 @@ fun SettingsScreen(
                                 }
                         }
                     }
-                    else -> {
+                    Tab.LOGS -> {
                         SectionTitle("Logs de diagnóstico")
                         DebugLogsSection()
+                    }
+                    Tab.ACCESS -> {
+                        SectionTitle("Tu acceso")
+                        AccessSection()
+                    }
+                    Tab.STUDENT_QR -> {
+                        SectionTitle("QR para los alumnos")
+                        StudentQrSection()
                     }
                 }
             }
@@ -228,6 +244,17 @@ fun SettingsScreen(
     qrKey?.let { key ->
         KeyQrDialog(apiKey = key, onDismiss = { qrKey = null })
     }
+}
+
+private enum class Tab(val icon: String, val label: String) {
+    UPDATE("⬆️", "Actualizar"),
+    COURSE("📚", "Curso"),
+    DRIVE("☁️", "Drive"),
+    KEY("🔑", "Clave"),
+    TEST("🧪", "Probar"),
+    LOGS("🛠️", "Logs"),
+    ACCESS("🎫", "Acceso"),
+    STUDENT_QR("📲", "QR"),
 }
 
 @Composable

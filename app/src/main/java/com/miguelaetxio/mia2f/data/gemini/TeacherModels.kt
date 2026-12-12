@@ -82,6 +82,12 @@ data class PronunciationFeedback(
     val isCorrect: Boolean,
     val explanation: String,
     val errors: List<CorrectionError>,
+    // false en la versión BÁSICA: grabada para compararla con el
+    // modelo, sin evaluación (H15).
+    // ---
+    // false in the BASIC version: recorded to compare with the model,
+    // not assessed (H15).
+    val isAssessed: Boolean = true,
 )
 
 /**
