@@ -33,6 +33,8 @@ import com.miguelaetxio.mia2f.ui.history.HistoryScreen
 import com.miguelaetxio.mia2f.ui.home.HomeScreen
 import com.miguelaetxio.mia2f.ui.lesson.LessonScreen
 import com.miguelaetxio.mia2f.ui.listening.ListeningScreen
+import com.miguelaetxio.mia2f.ui.music.AppMusic
+import com.miguelaetxio.mia2f.ui.music.MusicTrack
 import com.miguelaetxio.mia2f.ui.practice.PracticePickerScreen
 import com.miguelaetxio.mia2f.ui.profile.ProfileSetupScreen
 import com.miguelaetxio.mia2f.ui.profile.ProfileViewModel
@@ -169,6 +171,29 @@ private fun AppRoot(
             }
         }
     }
+    // Banda sonora (Miguel Ángel, S6): la del menú en el inicio, el
+    // historial y el progreso; la de juegos en toda la sección de
+    // juegos; silencio en el temario, los ajustes y cualquier clase o
+    // ejercicio, que tienen su propio audio.
+    // ---
+    // Soundtrack (Miguel Ángel, S6): the menu one on home, history and
+    // progress; the games one in the whole games section; silence in
+    // the syllabus, the settings and any lesson or exercise, which have
+    // their own audio.
+    val isGames = gameKind != null || showAuxiliaryGame ||
+        showConcordanceGame || showGames
+    val isExercise = showSettings || showCourse || showLesson ||
+        showPracticePicker || showPronunciation || showListening ||
+        showReading
+    AppMusic(
+        when {
+            name == null -> null
+            isGames && !showSettings && !showCourse && !showLesson ->
+                MusicTrack.GAMES
+            isExercise -> null
+            else -> MusicTrack.MENU
+        },
+    )
     when {
         name == null ->
             ProfileSetupScreen(onSave = profileViewModel::saveStudentName)

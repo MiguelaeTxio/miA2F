@@ -1,7 +1,6 @@
 package com.miguelaetxio.mia2f.ui.games
 
 import android.media.AudioManager
-import android.media.MediaPlayer
 import android.media.ToneGenerator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,17 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
-import com.miguelaetxio.mia2f.R
 import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
@@ -73,7 +67,6 @@ internal fun TimedGameFrame(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    GameMusic()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -357,47 +350,6 @@ internal fun ColumnScope.TimedCredits(
 }
 
 /**
- * Background music of every game (Miguel Ángel, S6): an original cool
- * jazz loop made for the app (tools/music/games_music.py, no third-party
- * material), quiet under the beeps. It pauses when the app goes to the
- * background and stops when the game screen closes.
- * ---
- * Música de fondo de todos los juegos (Miguel Ángel, S6): un bucle
- * original de jazz hecho para la app (tools/music/games_music.py, sin
- * material de terceros), bajo, por debajo de los pitidos. Se pausa
- * cuando la app pasa a segundo plano y se para al cerrar la pantalla
- * del juego.
- */
-@Composable
-internal fun GameMusic() {
-    val context = LocalContext.current
-    val player = remember {
-        runCatching {
-            MediaPlayer.create(context, R.raw.games_music)?.apply {
-                isLooping = true
-                setVolume(MUSIC_VOLUME, MUSIC_VOLUME)
-            }
-        }.getOrNull()
-    }
-    val lifecycle = (context as? LifecycleOwner)?.lifecycle
-    DisposableEffect(player, lifecycle) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> player?.start()
-                Lifecycle.Event.ON_PAUSE -> player?.pause()
-                else -> Unit
-            }
-        }
-        player?.start()
-        lifecycle?.addObserver(observer)
-        onDispose {
-            lifecycle?.removeObserver(observer)
-            player?.release()
-        }
-    }
-}
-
-/**
  * Sounds of every game (S4; shared by all since S6): right, wrong, the
  * three equal countdown beeps, the beeps of the last seconds and the
  * end of the time. No tone generator from the system, no sound.
@@ -595,7 +547,6 @@ internal fun seconds(millis: Long): String =
     String.format(Locale.getDefault(), "%.1f", millis / 1000.0)
 
 private const val TONE_VOLUME = 80
-private const val MUSIC_VOLUME = 0.35f
 private const val RIGHT_TONE_MILLIS = 120
 private const val WRONG_TONE_MILLIS = 250
 private const val STEP_TONE_MILLIS = 150

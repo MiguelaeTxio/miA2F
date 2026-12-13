@@ -191,6 +191,18 @@ de jazz «sigiloso» (16 compases, 116 bpm, 33 s, Mi menor; contrabajo
 caminando, saxo con sordina, piano eléctrico, escobillas), sin muestras
 ni material de terceros: `tools/music/games_music.py` →
 `res/raw/games_music.ogg`. Suena en bucle, baja (volumen 0,35), en las
-pantallas de todos los juegos (`GameMusic` en `TimedGameFrame`); se
-pausa en segundo plano y se para al salir del juego.
+pantallas de todos los juegos; se pausa en segundo plano.
+
+### Banda sonora del menú (S6, 2026-12-13)
+
+Miguel Ángel: el menú lleva su propia banda sonora, que se corta al
+entrar en el temario o en cualquier ejercicio y da paso a la de juegos
+en la sección de juegos. Se compone un vals de café musette original
+(32 compases en 3/4, 168 bpm, 34 s; acordeón con desafinación musette,
+bajo y acordes de «um-pa-pa»): `tools/music/menu_music.py` →
+`res/raw/menu_music.ogg`. Un solo reproductor en `MainActivity`
+(`ui/music/AppMusic.kt`): menú en Inicio, Historial y Progreso; juegos
+en la lista de juegos y en cada juego (sin reiniciarse al pasar de uno
+a otro); silencio en Temario, Ajustes, clases, práctica, escucha,
+lectura y pronunciación.
 
