@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
@@ -152,11 +153,11 @@ internal fun ColumnScope.TimedCountdown(step: Int) {
 }
 
 /**
- * Scoreboard while playing: position, right and wrong, the cap, and
- * the bank in big figures.
+ * Scoreboard while playing: position, right and wrong, and the clock
+ * in big figures.
  * ---
- * Marcador mientras se juega: posición, aciertos y fallos, el tope y
- * la banca en grande.
+ * Marcador mientras se juega: posición, aciertos y fallos, y el reloj
+ * en grande.
  */
 @Composable
 internal fun TimedScoreboard(
@@ -164,7 +165,6 @@ internal fun TimedScoreboard(
     total: Int,
     right: Int,
     wrong: Int,
-    capMillis: Long,
     millisLeft: Long,
 ) {
     Row(
@@ -177,7 +177,7 @@ internal fun TimedScoreboard(
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                "✓ $right   ✗ $wrong   tope ${seconds(capMillis)} s",
+                "✓ $right   ✗ $wrong",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Mia2fColors.TextSoft,
             )
@@ -187,7 +187,7 @@ internal fun TimedScoreboard(
             fontSize = 40.sp,
             lineHeight = 46.sp,
             fontWeight = FontWeight.Bold,
-            color = if (millisLeft <= LOW_MILLIS) {
+            color = if (millisLeft < TimeBank.LOW_MILLIS) {
                 MaterialTheme.colorScheme.error
             } else {
                 MaterialTheme.colorScheme.onSurface
@@ -347,22 +347,20 @@ internal fun ColumnScope.TimedCredits(
 }
 
 /**
- * Sounds of every game (S4; shared by all and with the last-seconds
- * tick since S6): right, wrong, countdown steps and "go", the tick of
- * the last seconds and the end of the time. No tone generator from the
- * system, no sound.
+ * Sounds of every game (S4; shared by all since S6): right, wrong, the
+ * three equal countdown beeps, the beeps of the last seconds and the
+ * end of the time. No tone generator from the system, no sound.
  * ---
- * Sonidos de todos los juegos (S4; comunes a todos y con el tic de los
- * últimos segundos desde S6): acierto, fallo, pasos de la cuenta atrás
- * y «¡ya!», el tic de los últimos segundos y el final del tiempo. Si
- * el sistema no da generador de tonos, sin sonido.
+ * Sonidos de todos los juegos (S4; comunes desde S6): acierto, fallo,
+ * los tres pitidos iguales de la cuenta atrás, los pitidos de los
+ * últimos segundos y el final del tiempo. Si el sistema no da
+ * generador de tonos, sin sonido.
  */
 internal class GameSounds(private val tones: ToneGenerator?) {
     fun right() = play(ToneGenerator.TONE_PROP_BEEP, RIGHT_TONE_MILLIS)
     fun wrong() = play(ToneGenerator.TONE_SUP_ERROR, WRONG_TONE_MILLIS)
-    fun step() = play(ToneGenerator.TONE_PROP_BEEP, RIGHT_TONE_MILLIS)
-    fun go() = play(ToneGenerator.TONE_PROP_BEEP2, GO_TONE_MILLIS)
-    fun tick() = play(ToneGenerator.TONE_CDMA_PIP, TICK_TONE_MILLIS)
+    fun step() = play(ToneGenerator.TONE_PROP_BEEP, STEP_TONE_MILLIS)
+    fun tick() = play(ToneGenerator.TONE_PROP_BEEP, TICK_TONE_MILLIS)
     fun end() = play(ToneGenerator.TONE_CDMA_ABBR_ALERT, END_TONE_MILLIS)
 
     private fun play(tone: Int, millis: Int) {
@@ -387,73 +385,80 @@ internal fun rememberGameSounds(): GameSounds {
 }
 
 /**
- * Beep on each countdown step and a longer one on "¡YA!" (step 3).
+ * The countdown (Miguel Ángel, S6): three equal beeps, one per step,
+ * evenly spaced ("pi, pi, pi").
  * ---
- * Pitido en cada paso de la cuenta atrás y otro más largo en «¡YA!»
- * (paso 3).
+ * La cuenta atrás (Miguel Ángel, S6): tres pitidos iguales, uno por
+ * paso, con el mismo tiempo entre ellos («pi, pi, pi»).
  */
 @Composable
 internal fun CountdownSounds(step: Int?, sounds: GameSounds) {
     LaunchedEffect(step) {
-        when (step) {
-            null -> Unit
-            COUNTDOWN_GO_STEP -> sounds.go()
-            else -> sounds.step()
-        }
+        if (step != null) sounds.step()
     }
 }
 
 /**
- * A tick each second of the last TICK_FROM_SECONDS seconds of the time
- * (S6: pressure from the start, Miguel Ángel). millisLeft is null when
- * not playing.
+ * A beep each second while less than 3 s are left (Miguel Ángel, S6),
+ * in every game. millisLeft is null when not playing.
  * ---
- * Un tic cada segundo de los últimos TICK_FROM_SECONDS segundos del
- * tiempo (S6: presión desde el principio, Miguel Ángel). millisLeft es
- * null cuando no se juega.
+ * Un pitido cada segundo mientras quedan menos de 3 s (Miguel Ángel,
+ * S6), en todos los juegos. millisLeft es null cuando no se juega.
  */
 @Composable
 internal fun LowTimeTicks(millisLeft: Long?, sounds: GameSounds) {
-    val secondsLeft = millisLeft?.let { (it + MILLIS_PER_SECOND - 1) /
-        MILLIS_PER_SECOND }
+    val secondsLeft = millisLeft
+        ?.takeIf { it in 1L until TimeBank.LOW_MILLIS }
+        ?.let { (it + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND }
     LaunchedEffect(secondsLeft) {
-        if (secondsLeft != null && secondsLeft in 1..TICK_FROM_SECONDS) {
-            sounds.tick()
-        }
+        if (secondsLeft != null) sounds.tick()
     }
 }
 
-// Corrimiento al rojo mientras corre el tope; al resolver, destello
-// verde (acierto) o rojo (fallo o tope) durante la pausa.
+// Igual en todos los juegos (S6): la pantalla se tiñe de rojo cuando
+// quedan menos de 3 s, más cuanto menos queda; al contestar, destello
+// verde (acierto) o rojo (fallo).
 // ---
-// Red shift while the cap runs; once resolved, a green (right) or red
-// (wrong or timeout) flash during the pause.
+// The same in every game (S6): the screen turns red when less than 3 s
+// are left, more the less is left; on answering, a green (right) or
+// red (wrong) flash.
 internal fun timedBackground(
     lastWasRight: Boolean?,
-    elapsed: Long,
-    capMillis: Long,
+    millisLeft: Long,
 ): Color = when (lastWasRight) {
     true -> FLASH_GREEN
     false -> FLASH_RED
     null -> lerp(
         Color.Transparent,
         FLASH_RED,
-        (elapsed.toFloat() / capMillis).coerceIn(0f, 1f) * MAX_SHIFT,
+        (1f - millisLeft.toFloat() / TimeBank.LOW_MILLIS)
+            .coerceIn(0f, 1f) * MAX_SHIFT,
     )
 }
+
+/**
+ * The rules of the shared clock, the same in every game's intro.
+ * ---
+ * Las reglas del reloj común, iguales en la presentación de todos los
+ * juegos.
+ */
+internal fun timeBankRules(): List<Pair<String, String>> = listOf(
+    "⏱" to "Empiezas con ${seconds(TimeBank.START_MILLIS)} s y el " +
+        "reloj no se para",
+    "✅" to "Acertar suma ${seconds(TimeBank.REFERENCE_MILLIS)} s menos " +
+        "lo que tardas: si eres rápido, ganas tiempo",
+    "❌" to "Fallar resta el doble de lo que tardas",
+)
 
 internal fun seconds(millis: Long): String =
     String.format(Locale.getDefault(), "%.1f", millis / 1000.0)
 
-private const val LOW_MILLIS = 3000L
 private const val TONE_VOLUME = 80
 private const val RIGHT_TONE_MILLIS = 120
 private const val WRONG_TONE_MILLIS = 250
-private const val GO_TONE_MILLIS = 300
-private const val TICK_TONE_MILLIS = 60
+private const val STEP_TONE_MILLIS = 150
+private const val TICK_TONE_MILLIS = 100
 private const val END_TONE_MILLIS = 600
-private const val COUNTDOWN_GO_STEP = 3
-private const val TICK_FROM_SECONDS = 5L
 private const val MILLIS_PER_SECOND = 1000L
 private const val MAX_SHIFT = 0.85f
 private const val CREDIT_LINE_MILLIS = 400L

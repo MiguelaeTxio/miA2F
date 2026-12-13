@@ -29,12 +29,12 @@ data class ConcordanceQuestion(
  * "Concordances" game (S5, H11): the être participles of "Être o avoir"
  * (the 17 of the rule and the pronominal verbs) agreeing with a subject
  * of clear gender and number. Fixed lists, no Gemini; same rules and
- * timing as "Être o avoir" (AuxiliaryGame).
+ * shared clock (TimeBank) as "Être o avoir".
  * ---
  * Juego «Concordancias» (S5, H11): los participios con être de «Être o
  * avoir» (los 17 de la regla y los pronominales) concordando con un
  * sujeto de género y número claros. Listas fijas, sin Gemini; mismas
- * reglas y tiempos que «Être o avoir» (AuxiliaryGame).
+ * reglas que «Être o avoir» y el reloj común (TimeBank).
  */
 object ConcordanceGame {
 
@@ -43,19 +43,6 @@ object ConcordanceGame {
     // A 50-question game, like "Être o avoir" (Miguel Ángel, S4).
     const val QUESTIONS = 50
     const val OPTIONS = 3
-
-    // Tope inicial por frase más largo que en «Être o avoir»: hay que
-    // leer una frase y elegir entre tres (Miguel Ángel, S5: «hiper
-    // difícil»). Baja igual: 0,25 s por fallo hasta 0,5 s.
-    // ---
-    // Longer starting cap per sentence than in "Être o avoir": a
-    // sentence to read and three options (Miguel Ángel, S5: "far too
-    // hard"). It drops the same: 0.25 s per fault down to 0.5 s.
-    const val CAP_START_MILLIS = 2_500L
-
-    fun capFor(faults: Int): Long =
-        (CAP_START_MILLIS - faults * AuxiliaryGame.CAP_STEP_MILLIS)
-            .coerceAtLeast(AuxiliaryGame.CAP_MIN_MILLIS)
 
     // Solo il, elle, ils, elles y sujetos nominales (Miguel Ángel, S4):
     // nada de je, tu, nous ni vous. Sin sujetos mixtos.

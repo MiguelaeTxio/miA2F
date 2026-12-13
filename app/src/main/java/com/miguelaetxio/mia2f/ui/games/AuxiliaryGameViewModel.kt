@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
+import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.games.Participle
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.LogArea
@@ -36,13 +37,11 @@ sealed class AuxiliaryState {
     /**
      * lastWasRight is null while answering, or the result of the last
      * answer during the short pause between participles (clock
-     * stopped). elapsed is the time on this participle, for the red
-     * shift; isTimeout, that the cap ran out.
+     * stopped).
      * ---
      * lastWasRight es null mientras se contesta, o el resultado de la
      * última respuesta durante la pausa breve entre participios (reloj
-     * parado). elapsed es el tiempo en este participio, para el
-     * corrimiento al rojo; isTimeout, que se agotó el tope.
+     * parado).
      */
     data class Playing(
         val number: Int,
@@ -51,9 +50,6 @@ sealed class AuxiliaryState {
         val right: Int,
         val wrong: Int,
         val lastWasRight: Boolean?,
-        val elapsed: Long = 0L,
-        val capMillis: Long = AuxiliaryGame.CAP_START_MILLIS,
-        val isTimeout: Boolean = false,
     ) : AuxiliaryState()
 
     /**
@@ -74,18 +70,18 @@ sealed class AuxiliaryState {
     ) : AuxiliaryState()
 }
 
-enum class EndReason { COMPLETED, OUT_OF_TIME, WRONG_STREAK }
+enum class EndReason { COMPLETED, OUT_OF_TIME }
 
 /**
- * Runs one "être or avoir" game (S4, H11): a 10 s bank; each
- * participle's clock runs from when it appears until the button is
- * pressed, and that time comes off the bank (twice as much if wrong).
- * The game ends after 17 participles or when the bank runs out.
+ * Runs one "être or avoir" game (S4, H11) with the shared clock
+ * (TimeBank, S6): it runs while each participle is on screen and stops
+ * during the short pause after answering. The game ends after all the
+ * participles or when the clock runs out.
  * ---
- * Lleva una partida de «être o avoir» (S4, H11): banca de 10 s; el
- * reloj de cada participio corre desde que aparece hasta que se pulsa,
- * y ese tiempo se resta de la banca (el doble si se falla). La partida
- * acaba tras 17 participios o cuando se agota la banca.
+ * Lleva una partida de «être o avoir» (S4, H11) con el reloj común
+ * (TimeBank, S6): corre mientras el participio está en pantalla y se
+ * para en la pausa breve tras contestar. La partida acaba tras todos
+ * los participios o cuando se agota el reloj.
  */
 @HiltViewModel
 class AuxiliaryGameViewModel @Inject constructor(
@@ -97,11 +93,10 @@ class AuxiliaryGameViewModel @Inject constructor(
 
     private var participles: List<Participle> = emptyList()
     private var index = 0
-    private var bank = AuxiliaryGame.START_MILLIS
+    private var bank = TimeBank.START_MILLIS
     private var shownAt = 0L
     private var right = 0
     private var wrong = 0
-    private var streak = 0
     private val misses = mutableListOf<Participle>()
     private var clock: Job? = null
     private var countdown: Job? = null
@@ -114,10 +109,9 @@ class AuxiliaryGameViewModel @Inject constructor(
     fun start() {
         participles = AuxiliaryGame.newGame()
         index = 0
-        bank = AuxiliaryGame.START_MILLIS
+        bank = TimeBank.START_MILLIS
         right = 0
         wrong = 0
-        streak = 0
         misses.clear()
         clock?.cancel()
         countdown?.cancel()
@@ -138,35 +132,30 @@ class AuxiliaryGameViewModel @Inject constructor(
     fun answer(isEtre: Boolean) {
         val playing = _state.value as? AuxiliaryState.Playing ?: return
         if (playing.lastWasRight != null) return
-        val elapsed = (System.currentTimeMillis() - shownAt)
-            .coerceAtMost(playing.capMillis)
+        val elapsed = System.currentTimeMillis() - shownAt
         resolve(
             playing,
             isRight = isEtre == playing.participle.isEtre,
             elapsed = elapsed,
-            isTimeout = false,
         )
     }
 
-    // Acierto, fallo o tope agotado (que cuenta como fallo).
+    // Acierto o fallo, con el reloj común (TimeBank).
     // ---
-    // Right, wrong or cap run out (which counts as wrong).
+    // Right or wrong, with the shared clock (TimeBank).
     private fun resolve(
         playing: AuxiliaryState.Playing,
         isRight: Boolean,
         elapsed: Long,
-        isTimeout: Boolean,
     ) {
         clock?.cancel()
         if (isRight) {
             right += 1
-            streak = 0
         } else {
             wrong += 1
-            streak += 1
             misses += playing.participle
         }
-        bank -= if (isRight) elapsed else elapsed * AuxiliaryGame.WRONG_FACTOR
+        bank = TimeBank.afterAnswer(bank, elapsed, isRight)
         if (bank <= 0) {
             end(EndReason.OUT_OF_TIME)
             return
@@ -176,15 +165,11 @@ class AuxiliaryGameViewModel @Inject constructor(
             right = right,
             wrong = wrong,
             lastWasRight = isRight,
-            elapsed = elapsed,
-            isTimeout = isTimeout,
         )
         viewModelScope.launch {
             delay(PAUSE)
             index += 1
             when {
-                streak >= AuxiliaryGame.WRONG_STREAK_LIMIT ->
-                    end(EndReason.WRONG_STREAK)
                 index < participles.size -> show()
                 else -> end(EndReason.COMPLETED)
             }
@@ -211,7 +196,6 @@ class AuxiliaryGameViewModel @Inject constructor(
             right = right,
             wrong = wrong,
             lastWasRight = null,
-            capMillis = AuxiliaryGame.capFor(wrong),
         )
         clock?.cancel()
         clock = viewModelScope.launch {
@@ -225,19 +209,7 @@ class AuxiliaryGameViewModel @Inject constructor(
                     break
                 }
                 val playing = _state.value as? AuxiliaryState.Playing ?: break
-                if (elapsed >= playing.capMillis) {
-                    resolve(
-                        playing,
-                        isRight = false,
-                        elapsed = playing.capMillis,
-                        isTimeout = true,
-                    )
-                    break
-                }
-                _state.value = playing.copy(
-                    millisLeft = left,
-                    elapsed = elapsed,
-                )
+                _state.value = playing.copy(millisLeft = left)
             }
         }
     }
@@ -246,7 +218,6 @@ class AuxiliaryGameViewModel @Inject constructor(
         clock?.cancel()
         val reached = when (reason) {
             EndReason.COMPLETED -> participles.size
-            EndReason.WRONG_STREAK -> index
             EndReason.OUT_OF_TIME -> index + 1
         }
         val left = bank.coerceAtLeast(0)

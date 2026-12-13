@@ -33,40 +33,13 @@ data class Participle(
 object AuxiliaryGame {
 
     // Decisiones de Miguel Ángel (S4): los 17 de la regla siempre, más
-    // pronominales; acertar resta el tiempo tardado y fallar el doble.
-    // Del modelo: 8 pronominales y tantos de avoir como de être (50 en
-    // total), banca de 30 s, el mismo ritmo que 10 s para 17 (unos
-    // 0,6 s por participio).
+    // pronominales. Del modelo: 8 pronominales y tantos de avoir como
+    // de être (50 en total). El tiempo lo lleva TimeBank (S6).
     // ---
     // Miguel Ángel's decisions (S4): always the 17 of the rule, plus
-    // pronominal verbs; a right answer costs the time taken and a
-    // wrong one twice as much. The model's: 8 pronominal and as many
-    // avoir as être (50 in all), 30 s bank, the same pace as 10 s for
-    // 17 (about 0.6 s per participle).
+    // pronominal verbs. The model's: 8 pronominal and as many avoir as
+    // être (50 in all). TimeBank keeps the time (S6).
     const val PRONOMINAL_PER_GAME = 8
-    const val START_MILLIS = 30_000L
-    const val WRONG_FACTOR = 2
-
-    // Tope por participio (Miguel Ángel, S4): pasado, cuenta como
-    // fallo. Empieza en 1,75 s y cada fallo (error o tope agotado) lo
-    // baja 0,25 s para el resto de la partida, con suelo de 0,5 s.
-    // ---
-    // Per-participle cap (Miguel Ángel, S4): past it, it counts as a
-    // wrong answer. Starts at 1.75 s and every fault (wrong answer or
-    // timeout) lowers it by 0.25 s for the rest of the game, down to
-    // 0.5 s.
-    // Tres fallos seguidos (errores o topes) acaban la partida.
-    // ---
-    // Three faults in a row (wrong answers or timeouts) end the game.
-    const val WRONG_STREAK_LIMIT = 3
-
-    const val CAP_START_MILLIS = 1_750L
-    const val CAP_STEP_MILLIS = 250L
-    const val CAP_MIN_MILLIS = 500L
-
-    fun capFor(faults: Int): Long =
-        (CAP_START_MILLIS - faults * CAP_STEP_MILLIS)
-            .coerceAtLeast(CAP_MIN_MILLIS)
 
     val VANDERTRAMP = listOf(
         "aller" to "allé", "venir" to "venu", "arriver" to "arrivé",

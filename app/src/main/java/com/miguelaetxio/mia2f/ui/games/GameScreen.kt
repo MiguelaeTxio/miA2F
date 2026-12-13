@@ -26,18 +26,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.games.GameKind
-import com.miguelaetxio.mia2f.data.games.GameRound
+import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
 
 /**
- * One matching game: round intro, timed board, round result and game
- * result with records. Glass style, no scrolling (S5, H13).
+ * One matching game: intro with the rules and the record, the board
+ * against the shared clock and the result. Glass style, no scrolling
+ * (S5, H13; one game against the clock since S6).
  * ---
- * Una partida de parejas: presentación de la tanda, tablero con
- * tiempo, resultado de la tanda y de la partida con récords. Estilo de
- * cristal, sin desplazar (S5, H13).
+ * Una partida de parejas: presentación con las reglas y el récord, el
+ * tablero contra el reloj común y el resultado. Estilo de cristal, sin
+ * desplazar (S5, H13; una partida contra el reloj desde S6).
  */
 @Composable
 fun GameScreen(
@@ -47,15 +48,15 @@ fun GameScreen(
 ) {
     LaunchedEffect(viewModel) { viewModel.start(kind) }
     val state by viewModel.state.collectAsState()
-    // Presión desde el principio (S6): cuenta atrás con pitidos,
-    // pitido al acertar y al fallar, tic en los últimos segundos y aviso
-    // al acabar la tanda; la pantalla se tiñe de rojo según corre el
-    // tiempo y destella verde o roja con cada intento.
+    // Igual que en todos los juegos (S6): tres pitidos de salida,
+    // pitido al acertar y al fallar, pitidos con menos de 3 s y aviso
+    // al acabar; la pantalla se tiñe de rojo con menos de 3 s y
+    // destella verde o roja con cada intento.
     // ---
-    // Pressure from the start (S6): countdown with beeps, a beep when
-    // right and when wrong, a tick in the last seconds and an alert when
-    // the round ends; the screen turns red as time runs and flashes
-    // green or red with each try.
+    // The same as in every game (S6): three starting beeps, a beep when
+    // right and when wrong, beeps under 3 s and an alert at the end;
+    // the screen turns red under 3 s and flashes green or red with each
+    // try.
     val sounds = rememberGameSounds()
     CountdownSounds((state as? GameState.Countdown)?.step, sounds)
     val playing = state as? GameState.Playing
@@ -67,16 +68,12 @@ fun GameScreen(
         }
     }
     LowTimeTicks(playing?.millisLeft, sounds)
-    val roundOver = (state as? GameState.RoundOver)?.round
-    LaunchedEffect(roundOver) { if (roundOver != null) sounds.end() }
+    val isOver = state is GameState.GameOver
+    LaunchedEffect(isOver) { if (isOver) sounds.end() }
     TimedGameFrame(
         title = kind.title,
         background = playing?.let {
-            timedBackground(
-                lastWasRight = it.flash,
-                elapsed = it.totalMillis - it.millisLeft,
-                capMillis = it.totalMillis,
-            )
+            timedBackground(lastWasRight = it.flash, millisLeft = it.millisLeft)
         } ?: Color.Transparent,
         onBack = onBack,
     ) {
@@ -106,123 +103,66 @@ fun GameScreen(
                     fontSize = 20.sp,
                 )
             }
-            is GameState.RoundIntro -> {
-                Centered {
-                    Text(
-                        "Tanda ${current.round + 1} de " +
-                            "${GameRound.ROUNDS.size}",
-                        fontSize = 34.sp,
-                        lineHeight = 39.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "${current.rows} filas en ${current.seconds} " +
-                            "segundos",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Mia2fColors.TextSoft,
-                    )
-                    Text(
-                        if (current.bestRound == 0) {
-                            "Sin récord en esta tanda"
-                        } else {
-                            "🏆 Récord de la tanda: ${current.bestRound} " +
-                                "puntos"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Mia2fColors.Amber,
-                    )
-                    if (current.round > 0) {
-                        Text(
-                            "Llevas ${current.total} puntos",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
-                AnswerPlaque(
-                    text = "¡Empezar!",
-                    accent = Mia2fColors.Mint,
-                    onClick = viewModel::startRound,
-                    height = 76.dp,
-                )
-            }
+            is GameState.Intro -> TimedIntro(
+                summary = kind.description,
+                rules = timeBankRules() + (
+                    "🔁" to "El tablero se rellena: sigue hasta que se " +
+                        "acabe el tiempo"
+                ),
+                record = if (current.best > 0) {
+                    "🏆 Récord: ${current.best} parejas"
+                } else {
+                    "Sin récord todavía"
+                },
+                onStart = viewModel::startGame,
+            )
             is GameState.Playing -> Board(current, viewModel)
-            is GameState.RoundOver -> {
-                Centered {
-                    Text(
-                        "Tanda ${current.round + 1} terminada",
-                        fontSize = 30.sp,
-                        lineHeight = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "${current.matches} aciertos · ${current.points} " +
-                            "puntos",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Text(
-                        "(aciertos por minuto)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Mia2fColors.TextSoft,
-                    )
-                    if (current.isRecord) {
-                        Text(
-                            "¡Récord nuevo en esta tanda!",
-                            color = Mia2fColors.Amber,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    Text(
-                        "Total de la partida: ${current.total} puntos",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                AnswerPlaque(
-                    text = if (current.isLast) "Ver resultado" else
-                        "Siguiente tanda",
-                    accent = Mia2fColors.Mint,
-                    onClick = viewModel::nextRound,
-                    height = 76.dp,
-                    fontSize = 22.sp,
-                )
-            }
             is GameState.GameOver -> {
                 Centered {
                     Text(
-                        "Partida terminada",
-                        fontSize = 32.sp,
-                        lineHeight = 37.sp,
+                        "GAME OVER",
+                        fontSize = 44.sp,
+                        lineHeight = 51.sp,
                         fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error,
                     )
-                    GlassPanel {
-                        current.roundPoints.forEachIndexed { index, points ->
-                            Text(
-                                "Tanda ${index + 1}: $points puntos",
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                    }
                     Text(
-                        "Total: ${current.total} puntos",
+                        "${current.matches} parejas",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
+                        "Fallos: ${current.misses}",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
                         if (current.isRecord) {
-                            "¡Récord nuevo de la partida!"
+                            "¡Récord nuevo!"
                         } else {
-                            "🏆 Récord de la partida: ${current.best} puntos"
+                            "🏆 Récord: ${current.best} parejas"
                         },
                         color = Mia2fColors.Amber,
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                AnswerPlaque(
-                    text = "Volver a Juegos",
-                    accent = Color.White,
-                    onClick = onBack,
-                    height = 64.dp,
-                    fontSize = 20.sp,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AnswerPlaque(
+                        text = "Otra partida",
+                        accent = Mia2fColors.Mint,
+                        onClick = viewModel::startGame,
+                        modifier = Modifier.weight(1f),
+                        height = 64.dp,
+                        fontSize = 18.sp,
+                    )
+                    AnswerPlaque(
+                        text = "Volver a Juegos",
+                        accent = Color.White,
+                        onClick = onBack,
+                        modifier = Modifier.weight(1f),
+                        height = 64.dp,
+                        fontSize = 18.sp,
+                    )
+                }
             }
         }
     }
@@ -246,22 +186,21 @@ private fun ColumnScope.Centered(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun ColumnScope.Board(state: GameState.Playing, viewModel: GameViewModel) {
-    val seconds = (state.millisLeft + 999) / 1000
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "Tanda ${state.round + 1} · ✓ ${state.matches}",
+            "✓ ${state.matches}   ✗ ${state.misses}",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
         Text(
-            "$seconds s",
-            fontSize = 34.sp,
-            lineHeight = 39.sp,
+            "${seconds(state.millisLeft)} s",
+            fontSize = 40.sp,
+            lineHeight = 46.sp,
             fontWeight = FontWeight.Bold,
-            color = if (seconds <= LOW_TIME) {
+            color = if (state.millisLeft < TimeBank.LOW_MILLIS) {
                 MaterialTheme.colorScheme.error
             } else {
                 MaterialTheme.colorScheme.onSurface
@@ -269,10 +208,10 @@ private fun ColumnScope.Board(state: GameState.Playing, viewModel: GameViewModel
         )
     }
     // Las fichas reparten el alto disponible (hasta un máximo), así
-    // que las 10 filas de la última tanda caben sin desplazar.
+    // que el tablero cabe sin desplazar.
     // ---
     // The tiles share out the available height (up to a maximum), so
-    // the 10 rows of the last round fit without scrolling.
+    // the board fits without scrolling.
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -347,4 +286,3 @@ private fun Tile(
 }
 
 private const val TILE_HEIGHT = 52
-private const val LOW_TIME = 5L

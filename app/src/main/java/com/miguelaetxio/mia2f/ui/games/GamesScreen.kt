@@ -24,10 +24,8 @@ import androidx.lifecycle.ViewModel
 import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.games.ConcordanceGame
-import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
 import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
-import com.miguelaetxio.mia2f.data.games.GameRound
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
@@ -85,10 +83,7 @@ fun GamesScreen(
         GlassHeader(title = "Juegos", onBack = onBack)
         Section(
             "Parejas",
-            "Empareja las dos columnas. " +
-                GameRound.ROUNDS.joinToString(" · ") {
-                    "${it.rows} filas en ${it.seconds} s"
-                },
+            "Empareja las dos columnas hasta que se acabe el tiempo.",
         )
         GameRow(weight = 1.2f) {
             GameKind.entries.forEach { kind ->
@@ -97,7 +92,7 @@ fun GamesScreen(
                     icon = iconFor(kind),
                     title = kind.title,
                     description = null,
-                    record = if (best == 0) "Sin récord" else "🏆 $best ptos",
+                    record = if (best == 0) "Sin récord" else "🏆 $best parejas",
                     accent = accentFor(kind),
                     onClick = { onPlay(kind) },
                 )
@@ -106,9 +101,7 @@ fun GamesScreen(
         if (viewModel.hasFrenchGames) {
             Section(
                 "Contra la banca",
-                "${ConcordanceGame.QUESTIONS} preguntas · " +
-                    "${AuxiliaryGame.START_MILLIS / 1000} s de banca · " +
-                    "fallar resta el doble",
+                "${ConcordanceGame.QUESTIONS} preguntas contra el reloj",
             )
             GameRow(weight = 1f) {
                 val bestAux = records.bestAuxiliaryRight()

@@ -7,10 +7,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Best scores of each game on this phone: whole game and each round.
+ * Best scores of each game on this phone.
  * Plain SharedPreferences; not part of the progress backup.
  * ---
- * Récords de cada juego en este móvil: partida y cada tanda.
+ * Récords de cada juego en este móvil.
  * SharedPreferences normales; no entran en la copia de progreso.
  */
 @Singleton
@@ -23,37 +23,20 @@ class GameRecordStore @Inject constructor(
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /**
-     * Best whole-game score, 0 if never played.
+     * Best matching game: most pairs in one game, 0 if never played.
      * ---
-     * Récord de partida, 0 si nunca se ha jugado.
+     * Récord de un juego de parejas: más parejas en una partida, 0 si
+     * nunca se ha jugado.
      */
     fun bestGame(kind: GameKind): Int = prefs.getInt(gameKey(kind), 0)
 
     /**
-     * Best score of a round (index from 0), 0 if never played.
+     * Saves a matching game if it beats the record. True if it did.
      * ---
-     * Récord de una tanda (índice desde 0), 0 si nunca se ha jugado.
+     * Guarda una partida de parejas si bate el récord. True si lo bate.
      */
-    fun bestRound(kind: GameKind, round: Int): Int =
-        prefs.getInt(roundKey(kind, round), 0)
-
-    /**
-     * Saves the game score if it beats the record. True if it did.
-     * ---
-     * Guarda la puntuación de la partida si bate el récord. True si
-     * lo bate.
-     */
-    fun saveGame(kind: GameKind, points: Int): Boolean =
-        saveIfBetter(gameKey(kind), points)
-
-    /**
-     * Saves a round score if it beats the record. True if it did.
-     * ---
-     * Guarda la puntuación de una tanda si bate el récord. True si lo
-     * bate.
-     */
-    fun saveRound(kind: GameKind, round: Int, points: Int): Boolean =
-        saveIfBetter(roundKey(kind, round), points)
+    fun saveGame(kind: GameKind, matches: Int): Boolean =
+        saveIfBetter(gameKey(kind), matches)
 
     /**
      * "Être or avoir": most right answers in one game (Miguel Ángel,
@@ -103,14 +86,17 @@ class GameRecordStore @Inject constructor(
             if (it == CourseRepository.DEFAULT_COURSE_ID) "" else "${it}_"
         }
 
-    private fun gameKey(kind: GameKind) = "game_$coursePrefix${kind.name}"
-
-    private fun roundKey(kind: GameKind, round: Int) =
-        "round_$coursePrefix${kind.name}_$round"
+    // Claves nuevas con el reloj común (S6): las puntuaciones de antes
+    // no son comparables.
+    // ---
+    // New keys with the shared clock (S6): earlier scores are not
+    // comparable.
+    private fun gameKey(kind: GameKind) =
+        "game_$coursePrefix${kind.name}_bank"
 
     private companion object {
         const val PREFS_NAME = "game_records"
-        const val KEY_AUX_RIGHT = "auxiliary_right_50cap"
-        const val KEY_CONCORD_RIGHT = "concordance_right_50cap"
+        const val KEY_AUX_RIGHT = "auxiliary_right_bank"
+        const val KEY_CONCORD_RIGHT = "concordance_right_bank"
     }
 }

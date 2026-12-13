@@ -46,10 +46,12 @@ fun AuxiliaryGameScreen(
         }
     }
     LowTimeTicks(playing?.millisLeft, sounds)
+    val isOver = state is AuxiliaryState.Over
+    LaunchedEffect(isOver) { if (isOver) sounds.end() }
     TimedGameFrame(
         title = "Être o avoir",
         background = playing?.let {
-            timedBackground(it.lastWasRight, it.elapsed, it.capMillis)
+            timedBackground(it.lastWasRight, it.millisLeft)
         } ?: Color.Transparent,
         onBack = onBack,
     ) {
@@ -57,17 +59,9 @@ fun AuxiliaryGameScreen(
             is AuxiliaryState.Intro -> TimedIntro(
                 summary = "Sale un participio con su infinitivo: pulsa " +
                     "con qué auxiliar va.",
-                rules = listOf(
-                    "⏱" to "${seconds(AuxiliaryGame.START_MILLIS)} s de " +
-                        "banca para ${AuxiliaryGame.QUESTIONS} participios",
-                    "➖" to "Lo que tardas se resta; si fallas, el doble",
-                    "🔥" to "Tope por participio: " +
-                        "${seconds(AuxiliaryGame.CAP_START_MILLIS)} s, " +
-                        "baja ${seconds(AuxiliaryGame.CAP_STEP_MILLIS)} s " +
-                        "por fallo (mín. " +
-                        "${seconds(AuxiliaryGame.CAP_MIN_MILLIS)} s)",
-                    "💥" to "${AuxiliaryGame.WRONG_STREAK_LIMIT} fallos " +
-                        "seguidos: fin de la partida",
+                rules = timeBankRules() + (
+                    "🏁" to "${AuxiliaryGame.QUESTIONS} participios o hasta " +
+                        "que se acabe el tiempo"
                 ),
                 record = if (current.bestRight > 0) {
                     "🏆 Récord: ${current.bestRight} de " +
@@ -86,9 +80,6 @@ fun AuxiliaryGameScreen(
                         EndReason.COMPLETED -> "¡Completado! Te sobran " +
                             "${seconds(current.millisLeft)} s."
                         EndReason.OUT_OF_TIME -> "Se acabó el tiempo."
-                        EndReason.WRONG_STREAK ->
-                            "${AuxiliaryGame.WRONG_STREAK_LIMIT} fallos " +
-                                "seguidos."
                     },
                     "Aciertos: ${current.right}",
                     "Fallos: ${current.wrong}",
@@ -117,7 +108,6 @@ private fun ColumnScope.Playing(
         total = AuxiliaryGame.QUESTIONS,
         right = state.right,
         wrong = state.wrong,
-        capMillis = state.capMillis,
         millisLeft = state.millisLeft,
     )
     // El infinitivo deshace la ambigüedad: levé es avoir con lever
@@ -150,7 +140,6 @@ private fun ColumnScope.Playing(
         isRight = state.lastWasRight,
         text = when {
             state.lastWasRight == true -> "✓ Bien: "
-            state.isTimeout -> "⏱ Tiempo: era con "
             else -> "✗ Era con "
         } + if (state.participle.isEtre) "être" else "avoir",
     )

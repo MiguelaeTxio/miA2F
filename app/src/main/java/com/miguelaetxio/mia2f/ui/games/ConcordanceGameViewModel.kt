@@ -2,10 +2,10 @@ package com.miguelaetxio.mia2f.ui.games
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
 import com.miguelaetxio.mia2f.data.games.ConcordanceGame
 import com.miguelaetxio.mia2f.data.games.ConcordanceQuestion
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
+import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.LogArea
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,11 +33,11 @@ sealed class ConcordanceState {
     data class Countdown(val step: Int) : ConcordanceState()
 
     /**
-     * chosen is null while answering, or the button pressed (empty if
-     * the cap ran out) during the short pause between questions.
+     * chosen is null while answering, or the button pressed during the
+     * short pause between questions.
      * ---
-     * chosen es null mientras se contesta, o el botón pulsado (vacío si
-     * se agotó el tope) durante la pausa breve entre preguntas.
+     * chosen es null mientras se contesta, o el botón pulsado durante
+     * la pausa breve entre preguntas.
      */
     data class Playing(
         val number: Int,
@@ -47,9 +47,6 @@ sealed class ConcordanceState {
         val wrong: Int,
         val lastWasRight: Boolean?,
         val chosen: String? = null,
-        val elapsed: Long = 0L,
-        val capMillis: Long = ConcordanceGame.CAP_START_MILLIS,
-        val isTimeout: Boolean = false,
     ) : ConcordanceState()
 
     data class Over(
@@ -64,15 +61,11 @@ sealed class ConcordanceState {
 }
 
 /**
- * Runs one "Concordances" game (S5, H11) with the rules of "Être o
- * avoir": 30 s bank, time taken comes off it (twice if wrong), a
- * per-question cap that drops with every fault, three faults in a row
- * end the game.
+ * Runs one "Concordances" game (S5, H11) with the shared clock
+ * (TimeBank, S6), like "Être o avoir".
  * ---
- * Lleva una partida de «Concordancias» (S5, H11) con las reglas de
- * «Être o avoir»: banca de 30 s, lo tardado se resta (el doble si se
- * falla), tope por pregunta que baja con cada fallo, tres fallos
- * seguidos acaban la partida.
+ * Lleva una partida de «Concordancias» (S5, H11) con el reloj común
+ * (TimeBank, S6), como «Être o avoir».
  */
 @HiltViewModel
 class ConcordanceGameViewModel @Inject constructor(
@@ -84,11 +77,10 @@ class ConcordanceGameViewModel @Inject constructor(
 
     private var questions: List<ConcordanceQuestion> = emptyList()
     private var index = 0
-    private var bank = AuxiliaryGame.START_MILLIS
+    private var bank = TimeBank.START_MILLIS
     private var shownAt = 0L
     private var right = 0
     private var wrong = 0
-    private var streak = 0
     private val misses = mutableListOf<ConcordanceQuestion>()
     private var clock: Job? = null
     private var countdown: Job? = null
@@ -96,10 +88,9 @@ class ConcordanceGameViewModel @Inject constructor(
     fun start() {
         questions = ConcordanceGame.newGame()
         index = 0
-        bank = AuxiliaryGame.START_MILLIS
+        bank = TimeBank.START_MILLIS
         right = 0
         wrong = 0
-        streak = 0
         misses.clear()
         clock?.cancel()
         countdown?.cancel()
@@ -120,13 +111,11 @@ class ConcordanceGameViewModel @Inject constructor(
     fun answer(option: String) {
         val playing = _state.value as? ConcordanceState.Playing ?: return
         if (playing.lastWasRight != null) return
-        val elapsed = (System.currentTimeMillis() - shownAt)
-            .coerceAtMost(playing.capMillis)
+        val elapsed = System.currentTimeMillis() - shownAt
         resolve(
             playing,
             chosen = option,
             elapsed = elapsed,
-            isTimeout = false,
         )
     }
 
@@ -134,19 +123,16 @@ class ConcordanceGameViewModel @Inject constructor(
         playing: ConcordanceState.Playing,
         chosen: String,
         elapsed: Long,
-        isTimeout: Boolean,
     ) {
         clock?.cancel()
-        val isRight = !isTimeout && chosen == playing.question.answer
+        val isRight = chosen == playing.question.answer
         if (isRight) {
             right += 1
-            streak = 0
         } else {
             wrong += 1
-            streak += 1
             misses += playing.question
         }
-        bank -= if (isRight) elapsed else elapsed * AuxiliaryGame.WRONG_FACTOR
+        bank = TimeBank.afterAnswer(bank, elapsed, isRight)
         if (bank <= 0) {
             end(EndReason.OUT_OF_TIME)
             return
@@ -157,15 +143,11 @@ class ConcordanceGameViewModel @Inject constructor(
             wrong = wrong,
             lastWasRight = isRight,
             chosen = chosen,
-            elapsed = elapsed,
-            isTimeout = isTimeout,
         )
         viewModelScope.launch {
             delay(PAUSE)
             index += 1
             when {
-                streak >= AuxiliaryGame.WRONG_STREAK_LIMIT ->
-                    end(EndReason.WRONG_STREAK)
                 index < questions.size -> show()
                 else -> end(EndReason.COMPLETED)
             }
@@ -187,7 +169,6 @@ class ConcordanceGameViewModel @Inject constructor(
             right = right,
             wrong = wrong,
             lastWasRight = null,
-            capMillis = ConcordanceGame.capFor(wrong),
         )
         clock?.cancel()
         clock = viewModelScope.launch {
@@ -201,19 +182,7 @@ class ConcordanceGameViewModel @Inject constructor(
                     break
                 }
                 val playing = _state.value as? ConcordanceState.Playing ?: break
-                if (elapsed >= playing.capMillis) {
-                    resolve(
-                        playing,
-                        chosen = "",
-                        elapsed = playing.capMillis,
-                        isTimeout = true,
-                    )
-                    break
-                }
-                _state.value = playing.copy(
-                    millisLeft = left,
-                    elapsed = elapsed,
-                )
+                _state.value = playing.copy(millisLeft = left)
             }
         }
     }
@@ -222,7 +191,6 @@ class ConcordanceGameViewModel @Inject constructor(
         clock?.cancel()
         val reached = when (reason) {
             EndReason.COMPLETED -> questions.size
-            EndReason.WRONG_STREAK -> index
             EndReason.OUT_OF_TIME -> index + 1
         }
         val left = bank.coerceAtLeast(0)

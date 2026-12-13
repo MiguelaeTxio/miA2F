@@ -48,10 +48,12 @@ fun ConcordanceGameScreen(
         }
     }
     LowTimeTicks(playing?.millisLeft, sounds)
+    val isOver = state is ConcordanceState.Over
+    LaunchedEffect(isOver) { if (isOver) sounds.end() }
     TimedGameFrame(
         title = "Concordancias",
         background = playing?.let {
-            timedBackground(it.lastWasRight, it.elapsed, it.capMillis)
+            timedBackground(it.lastWasRight, it.millisLeft)
         } ?: Color.Transparent,
         onBack = onBack,
     ) {
@@ -59,17 +61,9 @@ fun ConcordanceGameScreen(
             is ConcordanceState.Intro -> TimedIntro(
                 summary = "Sale un sujeto con être («Elles sont ___») y " +
                     "pulsas la forma del participio que concuerda.",
-                rules = listOf(
-                    "⏱" to "${seconds(AuxiliaryGame.START_MILLIS)} s de " +
-                        "banca para ${ConcordanceGame.QUESTIONS} frases",
-                    "➖" to "Lo que tardas se resta; si fallas, el doble",
-                    "🔥" to "Tope por frase: " +
-                        "${seconds(ConcordanceGame.CAP_START_MILLIS)} s, " +
-                        "baja ${seconds(AuxiliaryGame.CAP_STEP_MILLIS)} s " +
-                        "por fallo (mín. " +
-                        "${seconds(AuxiliaryGame.CAP_MIN_MILLIS)} s)",
-                    "💥" to "${AuxiliaryGame.WRONG_STREAK_LIMIT} fallos " +
-                        "seguidos: fin de la partida",
+                rules = timeBankRules() + (
+                    "🏁" to "${ConcordanceGame.QUESTIONS} frases o hasta " +
+                        "que se acabe el tiempo"
                 ),
                 record = if (current.bestRight > 0) {
                     "🏆 Récord: ${current.bestRight} de " +
@@ -88,9 +82,6 @@ fun ConcordanceGameScreen(
                         EndReason.COMPLETED -> "¡Completado! Te sobran " +
                             "${seconds(current.millisLeft)} s."
                         EndReason.OUT_OF_TIME -> "Se acabó el tiempo."
-                        EndReason.WRONG_STREAK ->
-                            "${AuxiliaryGame.WRONG_STREAK_LIMIT} fallos " +
-                                "seguidos."
                     },
                     "Aciertos: ${current.right}",
                     "Fallos: ${current.wrong}",
@@ -118,7 +109,6 @@ private fun ColumnScope.Playing(
         total = ConcordanceGame.QUESTIONS,
         right = state.right,
         wrong = state.wrong,
-        capMillis = state.capMillis,
         millisLeft = state.millisLeft,
     )
     Box(
@@ -148,7 +138,6 @@ private fun ColumnScope.Playing(
         isRight = state.lastWasRight,
         text = when {
             state.lastWasRight == true -> "✓ Bien: "
-            state.isTimeout -> "⏱ Tiempo: era "
             else -> "✗ Era "
         } + state.question.answer,
     )

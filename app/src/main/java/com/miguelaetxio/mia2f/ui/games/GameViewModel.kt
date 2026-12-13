@@ -7,7 +7,7 @@ import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.content.ContentRepository
 import com.miguelaetxio.mia2f.data.games.GamePair
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
-import com.miguelaetxio.mia2f.data.games.GameRound
+import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
 import com.miguelaetxio.mia2f.data.gemini.TeacherResult
 import com.miguelaetxio.mia2f.data.log.AppLog
@@ -42,16 +42,9 @@ sealed class GameState {
 
     data class Countdown(val step: Int) : GameState()
 
-    data class RoundIntro(
-        val round: Int,
-        val rows: Int,
-        val seconds: Int,
-        val bestRound: Int,
-        val total: Int,
-    ) : GameState()
+    data class Intro(val best: Int) : GameState()
 
     data class Playing(
-        val round: Int,
         val left: List<GameTile?>,
         val right: List<GameTile?>,
         val selectedLeft: Int?,
@@ -60,7 +53,6 @@ sealed class GameState {
         val wrongRight: Int?,
         val millisLeft: Long,
         val matches: Int,
-        val totalMillis: Long = millisLeft,
         val misses: Int = 0,
         // Destello (S6): true al acertar, false al fallar, null sin él.
         // ---
@@ -68,38 +60,27 @@ sealed class GameState {
         val flash: Boolean? = null,
     ) : GameState()
 
-    data class RoundOver(
-        val round: Int,
-        val matches: Int,
-        val points: Int,
-        val isRecord: Boolean,
-        val total: Int,
-        val isLast: Boolean,
-    ) : GameState()
-
     data class GameOver(
-        val roundPoints: List<Int>,
-        val total: Int,
+        val matches: Int,
+        val misses: Int,
         val best: Int,
         val isRecord: Boolean,
     ) : GameState()
 }
 
 /**
- * Runs one matching game (S4, H11): three timed rounds of a two-column
- * board; matched tiles leave a gap and, when only 2 pairs are left,
- * the gaps are refilled with new pairs. Points are matches per minute
- * of each round; records are kept per game and per round. Since S6
- * each round starts with a countdown and every match or miss flashes
- * the screen, to keep the pressure on.
+ * Runs one matching game (S4, H11) with the shared clock (TimeBank,
+ * S6): one board of two columns that never empties (when only 2 pairs
+ * are left, the gaps are refilled with new pairs) and the game goes on
+ * until the clock runs out. Each pair tried is an answer, timed from
+ * the previous one. The record is the most pairs in one game.
  * ---
- * Lleva una partida de parejas (S4, H11): tres tandas cronometradas de
- * un tablero de dos columnas; cada pareja acertada deja hueco y,
- * cuando solo quedan 2 parejas, los huecos se rellenan con parejas
- * nuevas. Los puntos son aciertos por minuto de cada tanda; hay
- * récords por juego y por tanda. Desde S6 cada tanda empieza con cuenta
- * atrás y cada acierto o fallo hace destellar la pantalla, para
- * mantener la presión.
+ * Lleva una partida de parejas (S4, H11) con el reloj común (TimeBank,
+ * S6): un tablero de dos columnas que nunca se vacía (cuando solo
+ * quedan 2 parejas, los huecos se rellenan con parejas nuevas) y la
+ * partida sigue hasta que se agota el reloj. Cada pareja intentada es
+ * una respuesta, cronometrada desde la anterior. El récord es el mayor
+ * número de parejas en una partida.
  */
 @HiltViewModel
 class GameViewModel @Inject constructor(
@@ -119,8 +100,8 @@ class GameViewModel @Inject constructor(
     private var started = false
     private var pairs: List<GamePair> = emptyList()
     private var queue = ArrayDeque<Int>()
-    private var round = 0
-    private val roundPoints = mutableListOf<Int>()
+    private var bank = TimeBank.START_MILLIS
+    private var answeredAt = 0L
     private var timer: Job? = null
     private var wrongClear: Job? = null
     private var countdown: Job? = null
@@ -150,44 +131,49 @@ class GameViewModel @Inject constructor(
     }
 
     /**
-     * Starts the round shown in the intro.
+     * Starts a game from the intro: countdown, then the board.
      * ---
-     * Empieza la tanda que muestra la presentación.
+     * Empieza una partida desde la presentación: cuenta atrás y luego
+     * el tablero.
      */
-    fun startRound() {
-        if (_state.value !is GameState.RoundIntro) return
+    fun startGame() {
+        if (_state.value !is GameState.Intro &&
+            _state.value !is GameState.GameOver
+        ) {
+            return
+        }
         countdown?.cancel()
         countdown = viewModelScope.launch {
             for (step in 1..COUNTDOWN_STEPS) {
                 _state.value = GameState.Countdown(step)
                 delay(COUNTDOWN_STEP_MILLIS)
             }
-            beginRound()
+            beginGame()
         }
     }
 
-    private fun beginRound() {
-        val setup = GameRound.ROUNDS[round]
-        val ids = take(setup.rows)
-        val endAt = System.currentTimeMillis() + setup.seconds * MILLIS
+    private fun beginGame() {
+        queue = ArrayDeque(pairs.indices.shuffled())
+        val ids = take(ROWS)
+        bank = TimeBank.START_MILLIS
+        answeredAt = System.currentTimeMillis()
         _state.value = GameState.Playing(
-            round = round,
             left = ids.map { GameTile(it, pairs[it].left) }.shuffled(),
             right = ids.map { GameTile(it, pairs[it].right) }.shuffled(),
             selectedLeft = null,
             selectedRight = null,
             wrongLeft = null,
             wrongRight = null,
-            millisLeft = setup.seconds * MILLIS,
+            millisLeft = bank,
             matches = 0,
         )
         timer?.cancel()
         timer = viewModelScope.launch {
             while (true) {
-                val left = endAt - System.currentTimeMillis()
+                val left = bank - (System.currentTimeMillis() - answeredAt)
                 val playing = _state.value as? GameState.Playing ?: break
                 if (left <= 0) {
-                    endRound(playing.matches)
+                    endGame(playing)
                     break
                 }
                 _state.value = playing.copy(millisLeft = left)
@@ -218,7 +204,21 @@ class GameViewModel @Inject constructor(
         }
         val leftTile = selected.left[l]
         val rightTile = selected.right[r]
-        if (leftTile != null && leftTile.pair == rightTile?.pair) {
+        val isRight = leftTile != null && leftTile.pair == rightTile?.pair
+        val now = System.currentTimeMillis()
+        bank = TimeBank.afterAnswer(bank, now - answeredAt, isRight)
+        answeredAt = now
+        if (bank <= 0) {
+            endGame(
+                if (isRight) {
+                    selected.copy(matches = selected.matches + 1)
+                } else {
+                    selected.copy(misses = selected.misses + 1)
+                },
+            )
+            return
+        }
+        if (isRight) {
             _state.value = refill(
                 selected.copy(
                     left = selected.left.toMutableList().also {
@@ -230,6 +230,7 @@ class GameViewModel @Inject constructor(
                     selectedLeft = null,
                     selectedRight = null,
                     matches = selected.matches + 1,
+                    millisLeft = bank,
                     flash = true,
                 )
             )
@@ -240,6 +241,7 @@ class GameViewModel @Inject constructor(
                 wrongLeft = l,
                 wrongRight = r,
                 misses = selected.misses + 1,
+                millisLeft = bank,
                 flash = false,
             )
         }
@@ -254,16 +256,6 @@ class GameViewModel @Inject constructor(
                 )
             }
         }
-    }
-
-    /**
-     * After a round: the next round's intro, or the end of the game.
-     * ---
-     * Tras una tanda: la presentación de la siguiente, o el final.
-     */
-    fun nextRound() {
-        round += 1
-        if (round < GameRound.ROUNDS.size) showIntro() else endGame()
     }
 
     private fun load() {
@@ -289,9 +281,6 @@ class GameViewModel @Inject constructor(
             )
             if (fromDictionary.size >= MIN_DICTIONARY_PAIRS) {
                 pairs = fromDictionary
-                queue = ArrayDeque(pairs.indices.shuffled())
-                round = 0
-                roundPoints.clear()
                 showIntro()
                 return@launch
             }
@@ -307,9 +296,6 @@ class GameViewModel @Inject constructor(
             ) {
                 is TeacherResult.Success -> {
                     pairs = result.value
-                    queue = ArrayDeque(pairs.indices.shuffled())
-                    round = 0
-                    roundPoints.clear()
                     showIntro()
                 }
                 is TeacherResult.Error -> _state.value =
@@ -352,14 +338,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun showIntro() {
-        val setup = GameRound.ROUNDS[round]
-        _state.value = GameState.RoundIntro(
-            round = round,
-            rows = setup.rows,
-            seconds = setup.seconds,
-            bestRound = recordStore.bestRound(kind, round),
-            total = roundPoints.sum(),
-        )
+        _state.value = GameState.Intro(best = recordStore.bestGame(kind))
     }
 
     // Cuando quedan 2 parejas, los huecos se llenan con parejas nuevas
@@ -409,32 +388,18 @@ class GameViewModel @Inject constructor(
         return chosen
     }
 
-    private fun endRound(matches: Int) {
-        val setup = GameRound.ROUNDS[round]
-        val points = setup.points(matches)
-        roundPoints += points
-        val isRecord = recordStore.saveRound(kind, round, points)
+    private fun endGame(playing: GameState.Playing) {
+        timer?.cancel()
+        wrongClear?.cancel()
+        val isRecord = recordStore.saveGame(kind, playing.matches)
         AppLog.log(
             LogArea.STUDY,
-            "Juego ${kind.name}, tanda ${round + 1}: $matches aciertos, " +
-                "$points puntos" + if (isRecord) " (récord)" else "",
+            "Juego ${kind.name}: ${playing.matches} parejas, " +
+                "${playing.misses} fallos" + if (isRecord) " (récord)" else "",
         )
-        _state.value = GameState.RoundOver(
-            round = round,
-            matches = matches,
-            points = points,
-            isRecord = isRecord,
-            total = roundPoints.sum(),
-            isLast = round == GameRound.ROUNDS.lastIndex,
-        )
-    }
-
-    private fun endGame() {
-        val total = roundPoints.sum()
-        val isRecord = recordStore.saveGame(kind, total)
         _state.value = GameState.GameOver(
-            roundPoints = roundPoints.toList(),
-            total = total,
+            matches = playing.matches,
+            misses = playing.misses,
             best = recordStore.bestGame(kind),
             isRecord = isRecord,
         )
@@ -442,12 +407,18 @@ class GameViewModel @Inject constructor(
 
     private companion object {
         const val PREPARING = "Preparando las palabras…"
-        const val MILLIS = 1000L
-        const val TICK = 100L
+        const val TICK = 50L
         const val WRONG_FLASH = 400L
         const val COUNTDOWN_STEPS = 3
         const val COUNTDOWN_STEP_MILLIS = 800L
         const val PAIRS_LEFT_TO_REFILL = 2
+
+        // Un solo tablero de 5 filas (S6, modelo): con 5 s de salida,
+        // las 10 filas de la última tanda de antes eran demasiadas.
+        // ---
+        // A single 5-row board (S6, model): with 5 s to start, the 10
+        // rows of the old last round were too many.
+        const val ROWS = 5
 
         // Lo mismo que se pedía a Gemini (S4): entre 20 utilizables y 60.
         // ---
