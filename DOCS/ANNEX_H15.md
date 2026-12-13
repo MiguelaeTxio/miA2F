@@ -237,3 +237,12 @@ Drive) y «📂 Recuperar» lo junta con el progreso del móvil
 (`ProgressMerger`, nunca sustituye). La oferta del primer arranque
 permite también recuperar de un archivo.
 
+### QR de acceso sin compartir ni capturas (S6, 2026-12-13)
+
+Miguel Ángel: el QR de acceso de los alumnos (básica y media) no se
+comparte y no admite capturas, igual que lo que lleva clave. Se quita
+«Compartir» del QR generado y se activa `FLAG_SECURE` mientras se ve
+(`ui/common/SecureScreen`); el diálogo «Pasar la clave a otro móvil»
+también impide capturas (`SecureFlagPolicy.SecureOn`). El QR de
+instalación sí se puede compartir (solo lleva el enlace al APK).
+

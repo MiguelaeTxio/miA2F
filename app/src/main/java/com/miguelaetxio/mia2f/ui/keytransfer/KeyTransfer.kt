@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -90,7 +92,11 @@ fun KeyQrDialog(
     onDismiss: () -> Unit,
 ) {
     val bitmap = remember(apiKey) { qrBitmap(KeyQrCodec.encode(apiKey)) }
+    // Sin capturas (S6): la clave de Gemini no debe copiarse.
+    // ---
+    // No screenshots (S6): the Gemini key must not be copied.
     AlertDialog(
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = onDismiss) { Text("Cerrar") }

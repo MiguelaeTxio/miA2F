@@ -45,6 +45,7 @@ import com.miguelaetxio.mia2f.data.access.AccessTier
 import com.miguelaetxio.mia2f.data.access.ScannedQr
 import com.miguelaetxio.mia2f.data.access.StudentPass
 import com.miguelaetxio.mia2f.data.course.CourseRepository
+import com.miguelaetxio.mia2f.ui.common.SecureScreen
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -201,12 +202,12 @@ fun AccessSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
 /**
  * Student QR generator (TOTAL): version, expiry date (end of the school
  * year by default) and, for MEDIA, the school's Gemini key. The QR is
- * shown to be scanned and can be shared (Drive, WhatsApp...).
+ * only shown to be scanned: no sharing nor screenshots (S6).
  * ---
  * Generador de QR de alumnos (TOTAL): versión, fecha de caducidad
  * (final del año lectivo por defecto) y, en la MEDIA, la clave de
- * Gemini de la Escuela. El QR se muestra para escanearlo y se puede
- * compartir (Drive, WhatsApp...).
+ * Gemini de la Escuela. El QR solo se muestra para escanearlo: sin
+ * compartir ni capturas (S6).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -225,6 +226,12 @@ fun StudentQrSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
     }
     val current = qr
     if (current != null) {
+        // Sin compartir ni capturas (Miguel Ángel, S6): el QR de acceso
+        // solo se enseña en pantalla.
+        // ---
+        // No sharing nor screenshots (Miguel Ángel, S6): the access QR
+        // is only shown on screen.
+        SecureScreen()
         val bitmap = remember(current.content) { qrBitmap(current.content) }
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -241,24 +248,12 @@ fun StudentQrSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
                 modifier = Modifier.size(260.dp),
             )
             Text(
-                "Compártelo para guardarlo en tu Drive o enviárselo a la " +
-                    "directora.",
+                "Para que el alumno lo escanee desde su móvil. No se " +
+                    "puede compartir ni hacer captura.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Mia2fColors.TextSoft,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(onClick = {
-                    share(
-                        context,
-                        bitmap,
-                        "miA2F QR ${current.tier.label.lowercase()} hasta " +
-                            "${current.expires}.png",
-                    )
-                }) {
-                    Text("Compartir")
-                }
-                TextButton(onClick = viewModel::clear) { Text("Otro QR") }
-            }
+            TextButton(onClick = viewModel::clear) { Text("Otro QR") }
         }
         return
     }
