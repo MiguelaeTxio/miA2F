@@ -48,12 +48,13 @@ fun ConcordanceGameScreen(
         }
     }
     LowTimeTicks(playing?.millisLeft, sounds)
+    val levelUp = levelUpShowing(playing?.level, sounds)
     val isOver = state is ConcordanceState.Over
     LaunchedEffect(isOver) { if (isOver) sounds.end() }
     TimedGameFrame(
         title = "Concordancias",
         background = playing?.let {
-            timedBackground(it.lastWasRight, it.millisLeft)
+            timedBackground(it.lastWasRight, it.millisLeft, levelUp)
         } ?: Color.Transparent,
         onBack = onBack,
     ) {
@@ -61,20 +62,15 @@ fun ConcordanceGameScreen(
             is ConcordanceState.Intro -> TimedIntro(
                 summary = "Sale un sujeto con être («Elles sont ___») y " +
                     "pulsas la forma del participio que concuerda.",
-                rules = timeBankRules() + (
+                rules = timeBankRules(isPairs = false) + (
                     "🏁" to "${ConcordanceGame.QUESTIONS} frases o hasta " +
                         "que se acabe el tiempo"
                 ),
-                record = if (current.bestRight > 0) {
-                    "🏆 Récord: ${current.bestRight} de " +
-                        "${ConcordanceGame.QUESTIONS}"
-                } else {
-                    "Sin récord todavía"
-                },
+                record = recordText(current.best, "aciertos"),
                 onStart = viewModel::start,
             )
             is ConcordanceState.Countdown -> TimedCountdown(current.step)
-            is ConcordanceState.Playing -> Playing(current, viewModel)
+            is ConcordanceState.Playing -> Playing(current, viewModel, levelUp)
             is ConcordanceState.Over -> TimedCredits(
                 reason = current.reason,
                 summary = listOf(
@@ -83,7 +79,7 @@ fun ConcordanceGameScreen(
                             "${seconds(current.millisLeft)} s."
                         EndReason.OUT_OF_TIME -> "Se acabó el tiempo."
                     },
-                    "Aciertos: ${current.right}",
+                    "Nivel ${current.level} · aciertos: ${current.right}",
                     "Fallos: ${current.wrong}",
                     "Frases jugadas: ${current.reached} de " +
                         "${ConcordanceGame.QUESTIONS}",
@@ -103,10 +99,12 @@ fun ConcordanceGameScreen(
 private fun ColumnScope.Playing(
     state: ConcordanceState.Playing,
     viewModel: ConcordanceGameViewModel,
+    levelUp: Boolean,
 ) {
     TimedScoreboard(
         number = state.number,
         total = ConcordanceGame.QUESTIONS,
+        level = state.level,
         right = state.right,
         wrong = state.wrong,
         millisLeft = state.millisLeft,
@@ -134,13 +132,17 @@ private fun ColumnScope.Playing(
             )
         }
     }
-    TimedVerdict(
-        isRight = state.lastWasRight,
-        text = when {
-            state.lastWasRight == true -> "✓ Bien: "
-            else -> "✗ Era "
-        } + state.question.answer,
-    )
+    if (levelUp) {
+        LevelUpBanner(state.level)
+    } else {
+        TimedVerdict(
+            isRight = state.lastWasRight,
+            text = when {
+                state.lastWasRight == true -> "✓ Bien: "
+                else -> "✗ Era "
+            } + state.question.answer,
+        )
+    }
     // Tres placas a lo ancho, una debajo de otra: las formas largas
     // (réveillées) no caben en tres columnas.
     // ---

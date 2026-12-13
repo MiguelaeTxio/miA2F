@@ -25,6 +25,7 @@ import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.games.ConcordanceGame
 import com.miguelaetxio.mia2f.data.games.GameKind
+import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
@@ -92,7 +93,7 @@ fun GamesScreen(
                     icon = iconFor(kind),
                     title = kind.title,
                     description = null,
-                    record = if (best == 0) "Sin récord" else "🏆 $best parejas",
+                    record = shortRecord(best, "parejas"),
                     accent = accentFor(kind),
                     onClick = { onPlay(kind) },
                 )
@@ -104,23 +105,21 @@ fun GamesScreen(
                 "${ConcordanceGame.QUESTIONS} preguntas contra el reloj",
             )
             GameRow(weight = 1f) {
-                val bestAux = records.bestAuxiliaryRight()
+                val bestAux = records.bestAuxiliary()
                 GameTile(
                     icon = "⚖️",
                     title = "Être o avoir",
                     description = "¿Con qué auxiliar va el participio?",
-                    record = if (bestAux > 0) "🏆 $bestAux aciertos" else
-                        "Sin récord",
+                    record = shortRecord(bestAux, "aciertos"),
                     accent = Mia2fColors.Amber,
                     onClick = onPlayAuxiliary,
                 )
-                val bestConcord = records.bestConcordanceRight()
+                val bestConcord = records.bestConcordance()
                 GameTile(
                     icon = "🧩",
                     title = "Concordancias",
                     description = "«Elles sont allées»: la forma que concuerda",
-                    record = if (bestConcord > 0) "🏆 $bestConcord aciertos"
-                    else "Sin récord",
+                    record = shortRecord(bestConcord, "aciertos"),
                     accent = Mia2fColors.Cyan,
                     onClick = onPlayConcordance,
                 )
@@ -225,3 +224,14 @@ private fun accentFor(kind: GameKind): Color = when (kind) {
     GameKind.BILINGUAL -> Mia2fColors.Rose
     else -> Mia2fColors.Mint
 }
+
+// Récord corto para las fichas: nivel y número (TimeBank.score).
+// ---
+// Short record for the tiles: level and count (TimeBank.score).
+private fun shortRecord(score: Int, unit: String): String =
+    if (score <= 0) {
+        "Sin récord"
+    } else {
+        "🏆 Niv. ${TimeBank.levelOf(score)} · " +
+            "${TimeBank.countOf(score)} $unit"
+    }

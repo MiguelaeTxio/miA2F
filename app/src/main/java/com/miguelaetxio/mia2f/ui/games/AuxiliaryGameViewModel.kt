@@ -3,6 +3,7 @@ package com.miguelaetxio.mia2f.ui.games
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
+import com.miguelaetxio.mia2f.data.games.GameClock
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.games.Participle
@@ -23,7 +24,7 @@ import javax.inject.Inject
  * Lo que muestra la pantalla de «être o avoir».
  */
 sealed class AuxiliaryState {
-    data class Intro(val bestRight: Int) : AuxiliaryState()
+    data class Intro(val best: Int) : AuxiliaryState()
 
     /**
      * "Preparados, listos, ¡ya!" before the first participle; step
@@ -47,6 +48,7 @@ sealed class AuxiliaryState {
         val number: Int,
         val participle: Participle,
         val millisLeft: Long,
+        val level: Int,
         val right: Int,
         val wrong: Int,
         val lastWasRight: Boolean?,
@@ -61,6 +63,7 @@ sealed class AuxiliaryState {
      */
     data class Over(
         val reason: EndReason,
+        val level: Int,
         val reached: Int,
         val right: Int,
         val wrong: Int,
@@ -93,7 +96,7 @@ class AuxiliaryGameViewModel @Inject constructor(
 
     private var participles: List<Participle> = emptyList()
     private var index = 0
-    private var bank = TimeBank.START_MILLIS
+    private var time = GameClock()
     private var shownAt = 0L
     private var right = 0
     private var wrong = 0
@@ -109,7 +112,7 @@ class AuxiliaryGameViewModel @Inject constructor(
     fun start() {
         participles = AuxiliaryGame.newGame()
         index = 0
-        bank = TimeBank.START_MILLIS
+        time = GameClock()
         right = 0
         wrong = 0
         misses.clear()
@@ -155,13 +158,16 @@ class AuxiliaryGameViewModel @Inject constructor(
             wrong += 1
             misses += playing.participle
         }
-        bank = TimeBank.afterAnswer(bank, elapsed, isRight)
-        if (bank <= 0) {
+        time = TimeBank.afterAnswer(
+            time, elapsed, isRight, shrinks = false,
+        )
+        if (time.millis <= 0) {
             end(EndReason.OUT_OF_TIME)
             return
         }
         _state.value = playing.copy(
-            millisLeft = bank,
+            millisLeft = time.millis,
+            level = time.level,
             right = right,
             wrong = wrong,
             lastWasRight = isRight,
@@ -192,7 +198,8 @@ class AuxiliaryGameViewModel @Inject constructor(
         _state.value = AuxiliaryState.Playing(
             number = index + 1,
             participle = participles[index],
-            millisLeft = bank,
+            millisLeft = time.millis,
+            level = time.level,
             right = right,
             wrong = wrong,
             lastWasRight = null,
@@ -202,9 +209,9 @@ class AuxiliaryGameViewModel @Inject constructor(
             while (true) {
                 delay(TICK)
                 val elapsed = System.currentTimeMillis() - shownAt
-                val left = bank - elapsed
+                val left = time.millis - elapsed
                 if (left <= 0) {
-                    bank = 0
+                    time = time.copy(millis = 0)
                     end(EndReason.OUT_OF_TIME)
                     break
                 }
@@ -220,16 +227,19 @@ class AuxiliaryGameViewModel @Inject constructor(
             EndReason.COMPLETED -> participles.size
             EndReason.OUT_OF_TIME -> index + 1
         }
-        val left = bank.coerceAtLeast(0)
-        val isRecord = recordStore.saveAuxiliary(right)
+        val left = time.millis.coerceAtLeast(0)
+        val isRecord =
+            recordStore.saveAuxiliary(TimeBank.score(time.level, right))
         AppLog.log(
             LogArea.STUDY,
             "Juego être/avoir: $reached/${participles.size}, $right " +
-                "bien, $wrong mal, quedan $left ms, fin $reason" +
+                "bien, $wrong mal, nivel ${time.level}, quedan $left ms, " +
+                "fin $reason" +
                 if (isRecord) " (récord)" else "",
         )
         _state.value = AuxiliaryState.Over(
             reason = reason,
+            level = time.level,
             reached = reached,
             right = right,
             wrong = wrong,
@@ -240,7 +250,7 @@ class AuxiliaryGameViewModel @Inject constructor(
     }
 
     private fun intro() = AuxiliaryState.Intro(
-        bestRight = recordStore.bestAuxiliaryRight(),
+        best = recordStore.bestAuxiliary(),
     )
 
     private companion object {

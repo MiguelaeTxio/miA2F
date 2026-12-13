@@ -6,6 +6,7 @@ import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.content.ContentRepository
 import com.miguelaetxio.mia2f.data.games.GamePair
+import com.miguelaetxio.mia2f.data.games.GameClock
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
@@ -52,6 +53,7 @@ sealed class GameState {
         val wrongLeft: Int?,
         val wrongRight: Int?,
         val millisLeft: Long,
+        val level: Int,
         val matches: Int,
         val misses: Int = 0,
         // Destello (S6): true al acertar, false al fallar, null sin él.
@@ -61,6 +63,7 @@ sealed class GameState {
     ) : GameState()
 
     data class GameOver(
+        val level: Int,
         val matches: Int,
         val misses: Int,
         val best: Int,
@@ -100,7 +103,7 @@ class GameViewModel @Inject constructor(
     private var started = false
     private var pairs: List<GamePair> = emptyList()
     private var queue = ArrayDeque<Int>()
-    private var bank = TimeBank.START_MILLIS
+    private var time = GameClock()
     private var answeredAt = 0L
     private var timer: Job? = null
     private var wrongClear: Job? = null
@@ -154,23 +157,14 @@ class GameViewModel @Inject constructor(
 
     private fun beginGame() {
         queue = ArrayDeque(pairs.indices.shuffled())
-        val ids = take(ROWS)
-        bank = TimeBank.START_MILLIS
+        time = GameClock()
         answeredAt = System.currentTimeMillis()
-        _state.value = GameState.Playing(
-            left = ids.map { GameTile(it, pairs[it].left) }.shuffled(),
-            right = ids.map { GameTile(it, pairs[it].right) }.shuffled(),
-            selectedLeft = null,
-            selectedRight = null,
-            wrongLeft = null,
-            wrongRight = null,
-            millisLeft = bank,
-            matches = 0,
-        )
+        _state.value = newBoard(matches = 0, misses = 0)
         timer?.cancel()
         timer = viewModelScope.launch {
             while (true) {
-                val left = bank - (System.currentTimeMillis() - answeredAt)
+                val left =
+                    time.millis - (System.currentTimeMillis() - answeredAt)
                 val playing = _state.value as? GameState.Playing ?: break
                 if (left <= 0) {
                     endGame(playing)
@@ -206,9 +200,12 @@ class GameViewModel @Inject constructor(
         val rightTile = selected.right[r]
         val isRight = leftTile != null && leftTile.pair == rightTile?.pair
         val now = System.currentTimeMillis()
-        bank = TimeBank.afterAnswer(bank, now - answeredAt, isRight)
+        val level = time.level
+        time = TimeBank.afterAnswer(
+            time, now - answeredAt, isRight, shrinks = true,
+        )
         answeredAt = now
-        if (bank <= 0) {
+        if (time.millis <= 0) {
             endGame(
                 if (isRight) {
                     selected.copy(matches = selected.matches + 1)
@@ -218,7 +215,15 @@ class GameViewModel @Inject constructor(
             )
             return
         }
-        if (isRight) {
+        if (time.level > level) {
+            // Nivel nuevo: tablero nuevo, de 10 filas desde el nivel 2.
+            // ---
+            // New level: a new board, of 10 rows from level 2.
+            _state.value = newBoard(
+                matches = selected.matches + 1,
+                misses = selected.misses,
+            ).copy(flash = true)
+        } else if (isRight) {
             _state.value = refill(
                 selected.copy(
                     left = selected.left.toMutableList().also {
@@ -230,7 +235,7 @@ class GameViewModel @Inject constructor(
                     selectedLeft = null,
                     selectedRight = null,
                     matches = selected.matches + 1,
-                    millisLeft = bank,
+                    millisLeft = time.millis,
                     flash = true,
                 )
             )
@@ -241,7 +246,7 @@ class GameViewModel @Inject constructor(
                 wrongLeft = l,
                 wrongRight = r,
                 misses = selected.misses + 1,
-                millisLeft = bank,
+                millisLeft = time.millis,
                 flash = false,
             )
         }
@@ -257,6 +262,27 @@ class GameViewModel @Inject constructor(
             }
         }
     }
+
+    private fun newBoard(matches: Int, misses: Int): GameState.Playing {
+        val onBoard = (_state.value as? GameState.Playing)
+            ?.left?.filterNotNull()?.map { it.pair }?.toSet().orEmpty()
+        val ids = take(rowsFor(time.level), onBoard)
+        return GameState.Playing(
+            left = ids.map { GameTile(it, pairs[it].left) }.shuffled(),
+            right = ids.map { GameTile(it, pairs[it].right) }.shuffled(),
+            selectedLeft = null,
+            selectedRight = null,
+            wrongLeft = null,
+            wrongRight = null,
+            millisLeft = time.millis,
+            level = time.level,
+            matches = matches,
+            misses = misses,
+        )
+    }
+
+    private fun rowsFor(level: Int): Int =
+        if (level == 1) ROWS else ROWS * 2
 
     private fun load() {
         viewModelScope.launch {
@@ -391,13 +417,17 @@ class GameViewModel @Inject constructor(
     private fun endGame(playing: GameState.Playing) {
         timer?.cancel()
         wrongClear?.cancel()
-        val isRecord = recordStore.saveGame(kind, playing.matches)
+        val isRecord = recordStore.saveGame(
+            kind, TimeBank.score(time.level, playing.matches),
+        )
         AppLog.log(
             LogArea.STUDY,
-            "Juego ${kind.name}: ${playing.matches} parejas, " +
+            "Juego ${kind.name}: nivel ${time.level}, " +
+                "${playing.matches} parejas, " +
                 "${playing.misses} fallos" + if (isRecord) " (récord)" else "",
         )
         _state.value = GameState.GameOver(
+            level = time.level,
             matches = playing.matches,
             misses = playing.misses,
             best = recordStore.bestGame(kind),
@@ -413,11 +443,11 @@ class GameViewModel @Inject constructor(
         const val COUNTDOWN_STEP_MILLIS = 800L
         const val PAIRS_LEFT_TO_REFILL = 2
 
-        // Un solo tablero de 5 filas (S6, modelo): con un reloj tan corto,
-        // las 10 filas de la última tanda de antes eran demasiadas.
+        // 5 filas en el nivel 1 y el doble desde el 2 (Miguel Ángel, S6);
+        // más de 10 no caben sin desplazar.
         // ---
-        // A single 5-row board (S6, model): with such a short clock, the 10
-        // rows of the old last round were too many.
+        // 5 rows on level 1 and twice as many from level 2 (Miguel
+        // Ángel, S6); more than 10 do not fit without scrolling.
         const val ROWS = 5
 
         // Lo mismo que se pedía a Gemini (S4): entre 20 utilizables y 60.

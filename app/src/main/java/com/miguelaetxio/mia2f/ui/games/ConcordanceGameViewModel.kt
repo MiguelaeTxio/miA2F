@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.games.ConcordanceGame
 import com.miguelaetxio.mia2f.data.games.ConcordanceQuestion
+import com.miguelaetxio.mia2f.data.games.GameClock
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.log.AppLog
@@ -23,7 +24,7 @@ import javax.inject.Inject
  * Lo que muestra la pantalla de «Concordancias».
  */
 sealed class ConcordanceState {
-    data class Intro(val bestRight: Int) : ConcordanceState()
+    data class Intro(val best: Int) : ConcordanceState()
 
     /**
      * "Preparados, listos, ¡ya!"; step goes 1, 2, 3.
@@ -43,6 +44,7 @@ sealed class ConcordanceState {
         val number: Int,
         val question: ConcordanceQuestion,
         val millisLeft: Long,
+        val level: Int,
         val right: Int,
         val wrong: Int,
         val lastWasRight: Boolean?,
@@ -51,6 +53,7 @@ sealed class ConcordanceState {
 
     data class Over(
         val reason: EndReason,
+        val level: Int,
         val reached: Int,
         val right: Int,
         val wrong: Int,
@@ -77,7 +80,7 @@ class ConcordanceGameViewModel @Inject constructor(
 
     private var questions: List<ConcordanceQuestion> = emptyList()
     private var index = 0
-    private var bank = TimeBank.START_MILLIS
+    private var time = GameClock()
     private var shownAt = 0L
     private var right = 0
     private var wrong = 0
@@ -88,7 +91,7 @@ class ConcordanceGameViewModel @Inject constructor(
     fun start() {
         questions = ConcordanceGame.newGame()
         index = 0
-        bank = TimeBank.START_MILLIS
+        time = GameClock()
         right = 0
         wrong = 0
         misses.clear()
@@ -132,13 +135,16 @@ class ConcordanceGameViewModel @Inject constructor(
             wrong += 1
             misses += playing.question
         }
-        bank = TimeBank.afterAnswer(bank, elapsed, isRight)
-        if (bank <= 0) {
+        time = TimeBank.afterAnswer(
+            time, elapsed, isRight, shrinks = false,
+        )
+        if (time.millis <= 0) {
             end(EndReason.OUT_OF_TIME)
             return
         }
         _state.value = playing.copy(
-            millisLeft = bank,
+            millisLeft = time.millis,
+            level = time.level,
             right = right,
             wrong = wrong,
             lastWasRight = isRight,
@@ -165,7 +171,8 @@ class ConcordanceGameViewModel @Inject constructor(
         _state.value = ConcordanceState.Playing(
             number = index + 1,
             question = questions[index],
-            millisLeft = bank,
+            millisLeft = time.millis,
+            level = time.level,
             right = right,
             wrong = wrong,
             lastWasRight = null,
@@ -175,9 +182,9 @@ class ConcordanceGameViewModel @Inject constructor(
             while (true) {
                 delay(TICK)
                 val elapsed = System.currentTimeMillis() - shownAt
-                val left = bank - elapsed
+                val left = time.millis - elapsed
                 if (left <= 0) {
-                    bank = 0
+                    time = time.copy(millis = 0)
                     end(EndReason.OUT_OF_TIME)
                     break
                 }
@@ -193,16 +200,19 @@ class ConcordanceGameViewModel @Inject constructor(
             EndReason.COMPLETED -> questions.size
             EndReason.OUT_OF_TIME -> index + 1
         }
-        val left = bank.coerceAtLeast(0)
-        val isRecord = recordStore.saveConcordance(right)
+        val left = time.millis.coerceAtLeast(0)
+        val isRecord =
+            recordStore.saveConcordance(TimeBank.score(time.level, right))
         AppLog.log(
             LogArea.STUDY,
             "Juego concordancias: $reached/${questions.size}, $right " +
-                "bien, $wrong mal, quedan $left ms, fin $reason" +
+                "bien, $wrong mal, nivel ${time.level}, quedan $left ms, " +
+                "fin $reason" +
                 if (isRecord) " (récord)" else "",
         )
         _state.value = ConcordanceState.Over(
             reason = reason,
+            level = time.level,
             reached = reached,
             right = right,
             wrong = wrong,
@@ -213,7 +223,7 @@ class ConcordanceGameViewModel @Inject constructor(
     }
 
     private fun intro() = ConcordanceState.Intro(
-        bestRight = recordStore.bestConcordanceRight(),
+        best = recordStore.bestConcordance(),
     )
 
     private companion object {

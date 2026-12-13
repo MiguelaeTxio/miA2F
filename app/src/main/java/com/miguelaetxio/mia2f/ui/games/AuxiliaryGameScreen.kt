@@ -46,12 +46,13 @@ fun AuxiliaryGameScreen(
         }
     }
     LowTimeTicks(playing?.millisLeft, sounds)
+    val levelUp = levelUpShowing(playing?.level, sounds)
     val isOver = state is AuxiliaryState.Over
     LaunchedEffect(isOver) { if (isOver) sounds.end() }
     TimedGameFrame(
         title = "Être o avoir",
         background = playing?.let {
-            timedBackground(it.lastWasRight, it.millisLeft)
+            timedBackground(it.lastWasRight, it.millisLeft, levelUp)
         } ?: Color.Transparent,
         onBack = onBack,
     ) {
@@ -59,20 +60,15 @@ fun AuxiliaryGameScreen(
             is AuxiliaryState.Intro -> TimedIntro(
                 summary = "Sale un participio con su infinitivo: pulsa " +
                     "con qué auxiliar va.",
-                rules = timeBankRules() + (
+                rules = timeBankRules(isPairs = false) + (
                     "🏁" to "${AuxiliaryGame.QUESTIONS} participios o hasta " +
                         "que se acabe el tiempo"
                 ),
-                record = if (current.bestRight > 0) {
-                    "🏆 Récord: ${current.bestRight} de " +
-                        "${AuxiliaryGame.QUESTIONS}"
-                } else {
-                    "Sin récord todavía"
-                },
+                record = recordText(current.best, "aciertos"),
                 onStart = viewModel::start,
             )
             is AuxiliaryState.Countdown -> TimedCountdown(current.step)
-            is AuxiliaryState.Playing -> Playing(current, viewModel)
+            is AuxiliaryState.Playing -> Playing(current, viewModel, levelUp)
             is AuxiliaryState.Over -> TimedCredits(
                 reason = current.reason,
                 summary = listOf(
@@ -81,7 +77,7 @@ fun AuxiliaryGameScreen(
                             "${seconds(current.millisLeft)} s."
                         EndReason.OUT_OF_TIME -> "Se acabó el tiempo."
                     },
-                    "Aciertos: ${current.right}",
+                    "Nivel ${current.level} · aciertos: ${current.right}",
                     "Fallos: ${current.wrong}",
                     "Participios jugados: ${current.reached} de " +
                         "${AuxiliaryGame.QUESTIONS}",
@@ -102,10 +98,12 @@ fun AuxiliaryGameScreen(
 private fun ColumnScope.Playing(
     state: AuxiliaryState.Playing,
     viewModel: AuxiliaryGameViewModel,
+    levelUp: Boolean,
 ) {
     TimedScoreboard(
         number = state.number,
         total = AuxiliaryGame.QUESTIONS,
+        level = state.level,
         right = state.right,
         wrong = state.wrong,
         millisLeft = state.millisLeft,
@@ -136,13 +134,17 @@ private fun ColumnScope.Playing(
             )
         }
     }
-    TimedVerdict(
-        isRight = state.lastWasRight,
-        text = when {
-            state.lastWasRight == true -> "✓ Bien: "
-            else -> "✗ Era con "
-        } + if (state.participle.isEtre) "être" else "avoir",
-    )
+    if (levelUp) {
+        LevelUpBanner(state.level)
+    } else {
+        TimedVerdict(
+            isRight = state.lastWasRight,
+            text = when {
+                state.lastWasRight == true -> "✓ Bien: "
+                else -> "✗ Era con "
+            } + if (state.participle.isEtre) "être" else "avoir",
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf(true to "être", false to "avoir").forEach { (isEtre, label) ->
             AnswerPlaque(

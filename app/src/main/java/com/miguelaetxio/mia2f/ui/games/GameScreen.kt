@@ -68,12 +68,13 @@ fun GameScreen(
         }
     }
     LowTimeTicks(playing?.millisLeft, sounds)
+    val levelUp = levelUpShowing(playing?.level, sounds)
     val isOver = state is GameState.GameOver
     LaunchedEffect(isOver) { if (isOver) sounds.end() }
     TimedGameFrame(
         title = kind.title,
         background = playing?.let {
-            timedBackground(lastWasRight = it.flash, millisLeft = it.millisLeft)
+            timedBackground(it.flash, it.millisLeft, levelUp)
         } ?: Color.Transparent,
         onBack = onBack,
     ) {
@@ -105,18 +106,14 @@ fun GameScreen(
             }
             is GameState.Intro -> TimedIntro(
                 summary = kind.description,
-                rules = timeBankRules() + (
+                rules = timeBankRules(isPairs = true) + (
                     "🔁" to "El tablero se rellena: sigue hasta que se " +
                         "acabe el tiempo"
                 ),
-                record = if (current.best > 0) {
-                    "🏆 Récord: ${current.best} parejas"
-                } else {
-                    "Sin récord todavía"
-                },
+                record = recordText(current.best, "parejas"),
                 onStart = viewModel::startGame,
             )
-            is GameState.Playing -> Board(current, viewModel)
+            is GameState.Playing -> Board(current, viewModel, levelUp)
             is GameState.GameOver -> {
                 Centered {
                     Text(
@@ -127,7 +124,7 @@ fun GameScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
                     Text(
-                        "${current.matches} parejas",
+                        "Nivel ${current.level} · ${current.matches} parejas",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -139,7 +136,7 @@ fun GameScreen(
                         if (current.isRecord) {
                             "¡Récord nuevo!"
                         } else {
-                            "🏆 Récord: ${current.best} parejas"
+                            recordText(current.best, "parejas")
                         },
                         color = Mia2fColors.Amber,
                         style = MaterialTheme.typography.titleMedium,
@@ -185,14 +182,25 @@ private fun ColumnScope.Centered(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.Board(state: GameState.Playing, viewModel: GameViewModel) {
+private fun ColumnScope.Board(
+    state: GameState.Playing,
+    viewModel: GameViewModel,
+    levelUp: Boolean,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "✓ ${state.matches}   ✗ ${state.misses}",
+            if (levelUp) {
+                "¡Nivel ${state.level}!"
+            } else {
+                "Nivel ${state.level} · ✓ ${state.matches}   ✗ ${state.misses}"
+            },
             style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (levelUp) FontWeight.Bold else FontWeight.Normal,
+            color = if (levelUp) Mia2fColors.Amber else
+                MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         Text(

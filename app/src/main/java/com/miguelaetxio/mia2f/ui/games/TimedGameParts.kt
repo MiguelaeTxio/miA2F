@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -163,6 +164,7 @@ internal fun ColumnScope.TimedCountdown(step: Int) {
 internal fun TimedScoreboard(
     number: Int,
     total: Int,
+    level: Int,
     right: Int,
     wrong: Int,
     millisLeft: Long,
@@ -173,7 +175,7 @@ internal fun TimedScoreboard(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "$number de $total",
+                "Nivel $level · $number de $total",
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
@@ -425,6 +427,15 @@ internal fun LowTimeTicks(millisLeft: Long?, sounds: GameSounds) {
 internal fun timedBackground(
     lastWasRight: Boolean?,
     millisLeft: Long,
+    isLevelUp: Boolean = false,
+): Color = when {
+    isLevelUp -> FLASH_GOLD
+    else -> plainBackground(lastWasRight, millisLeft)
+}
+
+private fun plainBackground(
+    lastWasRight: Boolean?,
+    millisLeft: Long,
 ): Color = when (lastWasRight) {
     true -> FLASH_GREEN
     false -> FLASH_RED
@@ -437,18 +448,97 @@ internal fun timedBackground(
 }
 
 /**
- * The rules of the shared clock, the same in every game's intro.
+ * The rules of the shared clock, the same in every game's intro; the
+ * pair games also say how the board and the reference change.
  * ---
  * Las reglas del reloj común, iguales en la presentación de todos los
- * juegos.
+ * juegos; los de parejas dicen además cómo cambian el tablero y la
+ * referencia.
  */
-internal fun timeBankRules(): List<Pair<String, String>> = listOf(
-    "⏱" to "Empiezas con ${seconds(TimeBank.START_MILLIS)} s y el " +
-        "reloj no se para",
-    "✅" to "Acertar suma ${seconds(TimeBank.REFERENCE_MILLIS)} s menos " +
-        "lo que tardas: si eres rápido, ganas tiempo",
-    "❌" to "Fallar resta el doble de lo que tardas",
-)
+internal fun timeBankRules(isPairs: Boolean): List<Pair<String, String>> =
+    listOf(
+        "⏱" to "Empiezas con ${seconds(TimeBank.START_MILLIS)} s y el " +
+            "reloj no se para",
+        "✅" to "Acertar suma ${seconds(TimeBank.REFERENCE_MILLIS)} s " +
+            "menos lo que tardas: si eres rápido, ganas tiempo",
+        "❌" to "Fallar resta el doble de lo que tardas",
+        "⬆️" to "Al llegar a ${seconds(TimeBank.LEVEL_UP_MILLIS)} s " +
+            "subes de nivel, vuelves a " +
+            "${seconds(TimeBank.START_MILLIS)} s y fallar resta el doble " +
+            "que antes" + if (isPairs) {
+                "; en el nivel 2 el tablero pasa a 10 filas y desde el 3 " +
+                    "acertar suma menos"
+            } else {
+                ""
+            },
+    )
+
+/**
+ * A record as shown everywhere: level first, then the count.
+ * ---
+ * Un récord tal como se muestra en todas partes: primero el nivel,
+ * luego el número.
+ */
+internal fun recordText(score: Int, unit: String): String =
+    if (score <= 0) {
+        "Sin récord todavía"
+    } else {
+        "🏆 Récord: nivel ${TimeBank.levelOf(score)} · " +
+            "${TimeBank.countOf(score)} $unit"
+    }
+
+/**
+ * Level-up announcement (S6): a gold flash, three quick beeps and
+ * "¡Nivel N!" for a moment. Returns true while it shows.
+ * ---
+ * Aviso de subida de nivel (S6): destello dorado, tres pitidos rápidos
+ * y «¡Nivel N!» un momento. Devuelve true mientras se ve.
+ */
+@Composable
+internal fun levelUpShowing(level: Int?, sounds: GameSounds): Boolean {
+    var shownFor by remember { mutableIntStateOf(1) }
+    var showing by remember { mutableStateOf(false) }
+    LaunchedEffect(level) {
+        if (level == null || level <= shownFor) {
+            if (level != null) shownFor = level
+            return@LaunchedEffect
+        }
+        shownFor = level
+        showing = true
+        repeat(LEVEL_UP_BEEPS) {
+            sounds.step()
+            delay(LEVEL_UP_BEEP_MILLIS)
+        }
+        delay(LEVEL_UP_MILLIS)
+        showing = false
+    }
+    return showing
+}
+
+/**
+ * The "¡Nivel N!" banner, in the slot of the verdict line (same
+ * height, so nothing jumps).
+ * ---
+ * El cartel «¡Nivel N!», en el hueco de la línea de veredicto (mismo
+ * alto, para que nada salte).
+ */
+@Composable
+internal fun LevelUpBanner(level: Int) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "¡Nivel $level!",
+            fontSize = 22.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = Mia2fColors.Amber,
+        )
+    }
+}
 
 internal fun seconds(millis: Long): String =
     String.format(Locale.getDefault(), "%.1f", millis / 1000.0)
@@ -462,5 +552,9 @@ private const val END_TONE_MILLIS = 600
 private const val MILLIS_PER_SECOND = 1000L
 private const val MAX_SHIFT = 0.85f
 private const val CREDIT_LINE_MILLIS = 400L
+private const val LEVEL_UP_BEEPS = 3
+private const val LEVEL_UP_BEEP_MILLIS = 150L
+private const val LEVEL_UP_MILLIS = 900L
 private val FLASH_RED = Color(0xFFE53935).copy(alpha = 0.75f)
 private val FLASH_GREEN = Color(0xFF43A047).copy(alpha = 0.75f)
+private val FLASH_GOLD = Color(0xFFFFB300).copy(alpha = 0.6f)
