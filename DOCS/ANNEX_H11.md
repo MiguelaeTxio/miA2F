@@ -157,3 +157,14 @@ Propuesta de Miguel Ángel, sustituye a las tandas y a la banca de 30 s:
 - Commit `a92c643`. Los valores 5 s y 3 s quedan para ajustar al
   probar.
 
+### Niveles (S6, 2026-12-13)
+
+Miguel Ángel: al llegar el reloj a 20 s se sube de nivel y el reloj
+vuelve a 10 s. En cada nivel el fallo resta el doble que en el
+anterior (×2, ×4, ×8…). En las parejas, además, el tablero pasa de 5 a
+10 filas en el nivel 2 (más no caben sin desplazar) y desde el nivel 3
+el acierto se mide contra 2,5 s y desde el 4 contra 2 s. Aviso de
+nivel: destello dorado, tres pitidos y «¡Nivel N!». Récord: primero el
+nivel y luego parejas o aciertos (`TimeBank.score`, claves nuevas).
+Commit `26314b2`, build 49135365575 verde.
+
