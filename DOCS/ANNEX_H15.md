@@ -214,3 +214,14 @@ Miguel Ángel (11:36), sobre el diseño anterior:
     (participios en u01 y u03). Validador sin errores.
 
 ## REGISTRO DE SESIONES
+
+### QR de instalación (S6, 2026-12-13)
+
+Miguel Ángel: el enlace para instalar también por QR desde la versión
+TOTAL. En Ajustes → QR, botón «📥 QR para instalar la app»: QR con
+`https://github.com/MiguelaeTxio/miA2FReleases/releases/latest/download/miA2F.apk`
+(siempre la última Release; el APK se llama igual en todas), para
+escanear con la cámara y compartir como el QR de acceso. Flujo del
+alumno: QR de instalación (cámara) → instalar → QR de acceso (en la
+app).
+

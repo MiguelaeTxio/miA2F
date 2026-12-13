@@ -218,6 +218,11 @@ fun StudentQrSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
     var expires by remember { mutableStateOf(defaultExpiry()) }
     var schoolKey by remember { mutableStateOf("") }
     var pickDate by remember { mutableStateOf(false) }
+    var showInstall by remember { mutableStateOf(false) }
+    if (showInstall) {
+        InstallQr(onBack = { showInstall = false })
+        return
+    }
     val current = qr
     if (current != null) {
         val bitmap = remember(current.content) { qrBitmap(current.content) }
@@ -242,7 +247,14 @@ fun StudentQrSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
                 color = Mia2fColors.TextSoft,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(onClick = { share(context, bitmap, current) }) {
+                TextButton(onClick = {
+                    share(
+                        context,
+                        bitmap,
+                        "miA2F QR ${current.tier.label.lowercase()} hasta " +
+                            "${current.expires}.png",
+                    )
+                }) {
                     Text("Compartir")
                 }
                 TextButton(onClick = viewModel::clear) { Text("Otro QR") }
@@ -307,6 +319,9 @@ fun StudentQrSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
             Text("Generar QR", fontWeight = FontWeight.SemiBold)
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        TextButton(onClick = { showInstall = true }) {
+            Text("📥 QR para instalar la app")
+        }
     }
     if (pickDate) {
         val state = rememberDatePickerState(
@@ -340,13 +355,49 @@ private fun defaultExpiry(): LocalDate {
     return if (today.isAfter(june)) june.plusYears(1) else june
 }
 
-private fun share(context: Context, bitmap: Bitmap, qr: GeneratedQr) {
+/**
+ * Install QR (Miguel Ángel, S6): the link to the latest APK, to scan
+ * with the phone camera before installing; the app then asks for the
+ * access QR.
+ * ---
+ * QR de instalación (Miguel Ángel, S6): el enlace al último APK, para
+ * escanearlo con la cámara del móvil antes de instalar; después la app
+ * pide el QR de acceso.
+ */
+@Composable
+private fun InstallQr(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val bitmap = remember { qrBitmap(INSTALL_URL) }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Instalar miA2F", fontWeight = FontWeight.SemiBold)
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "QR para instalar la app",
+            modifier = Modifier.size(260.dp),
+        )
+        Text(
+            "Se escanea con la cámara del móvil: descarga la última " +
+                "versión. Android pedirá permiso para instalar apps de " +
+                "esta fuente. Al abrirla, la app pide el QR de acceso.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Mia2fColors.TextSoft,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TextButton(onClick = {
+                share(context, bitmap, "miA2F QR instalar.png")
+            }) { Text("Compartir") }
+            TextButton(onClick = onBack) { Text("Volver") }
+        }
+    }
+}
+
+private fun share(context: Context, bitmap: Bitmap, fileName: String) {
     val dir = File(context.cacheDir, "student_qr").apply { mkdirs() }
     dir.listFiles()?.forEach { it.delete() }
-    val file = File(
-        dir,
-        "miA2F QR ${qr.tier.label.lowercase()} hasta ${qr.expires}.png",
-    )
+    val file = File(dir, fileName)
     file.outputStream().use {
         bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
     }
@@ -378,3 +429,12 @@ private fun qrBitmap(content: String, sizePx: Int = 720): Bitmap {
 private const val END_MONTH = 6
 private const val END_DAY = 30
 private const val PNG_QUALITY = 100
+
+// Siempre la última versión publicada (el APK se llama igual en cada
+// Release de miA2FReleases).
+// ---
+// Always the latest published version (the APK has the same name in
+// every miA2FReleases Release).
+private const val INSTALL_URL =
+    "https://github.com/MiguelaeTxio/miA2FReleases/releases/latest/" +
+        "download/miA2F.apk"
