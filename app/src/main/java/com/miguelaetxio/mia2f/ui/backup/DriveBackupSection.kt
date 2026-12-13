@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -16,8 +18,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
+import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
 import java.text.DateFormat
+import java.time.LocalDate
 import java.util.Date
 
 /**
@@ -55,7 +61,8 @@ fun PendingBackupNotice(viewModel: BackupViewModel) {
     val isPending by viewModel.isPending.collectAsState()
     val isBusy by viewModel.isBusy.collectAsState()
     val message by viewModel.message.collectAsState()
-    if (!isPending && !isBusy) return
+    val isLocalOnly by viewModel.isLocalOnly.collectAsState()
+    if (isLocalOnly || (!isPending && !isBusy)) return
     Card {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -81,9 +88,11 @@ fun PendingBackupNotice(viewModel: BackupViewModel) {
 }
 
 /**
- * Settings: last sync and "Sync now".
+ * Settings (S6): where the progress is kept, Drive or only this phone,
+ * and copies to a file in both cases.
  * ---
- * Ajustes: última sincronización y «Sincronizar ahora».
+ * Ajustes (S6): dónde se guarda el progreso, Drive o solo este móvil,
+ * y copias en un archivo en los dos casos.
  */
 @Composable
 fun DriveBackupSection(viewModel: BackupViewModel) {
@@ -91,29 +100,89 @@ fun DriveBackupSection(viewModel: BackupViewModel) {
     val lastBackupAt by viewModel.lastBackupAt.collectAsState()
     val isBusy by viewModel.isBusy.collectAsState()
     val message by viewModel.message.collectAsState()
-    Text(
-        lastBackupAt?.let {
-            "Última sincronización: " + DateFormat
-                .getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT)
-                .format(Date(it))
-        } ?: "Este dispositivo todavía no se ha sincronizado con Drive.",
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(
-        "El progreso se guarda en el Drive de la cuenta de Google que " +
-            "elijas y se sincroniza solo al abrir la app y al terminar " +
-            "cada clase. Si usas la misma cuenta en varios dispositivos " +
-            "(móvil y tablet), sus progresos se juntan: no se pierde " +
-            "nada de ninguno. No incluye la clave de Gemini ni los " +
-            "récords de los juegos.",
-        style = MaterialTheme.typography.bodySmall,
-    )
+    val isLocalOnly by viewModel.isLocalOnly.collectAsState()
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(false to "☁️ Drive", true to "📱 Solo en el móvil")
+            .forEach { (localOnly, label) ->
+                val isChosen = isLocalOnly == localOnly
+                GlassButtonBox(
+                    onClick = { viewModel.setLocalOnly(localOnly) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp),
+                    accent = if (isChosen) Mia2fColors.Mint else
+                        Mia2fColors.Blue,
+                ) {
+                    Text(
+                        (if (isChosen) "✓ " else "") + label,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+    }
+    if (isLocalOnly) {
+        Text(
+            "El progreso se queda solo en este móvil y nunca se pide " +
+                "la cuenta de Google. Guarda una copia en un archivo de " +
+                "vez en cuando: si cambias de móvil o reinstalas la app, " +
+                "con ese archivo lo recuperas.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    } else {
+        Text(
+            lastBackupAt?.let {
+                "Última sincronización: " + DateFormat
+                    .getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT)
+                    .format(Date(it))
+            } ?: "Este dispositivo todavía no se ha sincronizado con Drive.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            "El progreso se guarda en el Drive de la cuenta de Google que " +
+                "elijas y se sincroniza solo al abrir la app y al terminar " +
+                "cada clase. Si usas la misma cuenta en varios " +
+                "dispositivos (móvil y tablet), sus progresos se juntan: " +
+                "no se pierde nada de ninguno. No incluye la clave de " +
+                "Gemini ni los récords de los juegos.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
     if (isBusy) {
         CircularProgressIndicator()
     } else {
-        Button(onClick = viewModel::syncNow) { Text("Sincronizar ahora") }
+        if (!isLocalOnly) {
+            Button(onClick = viewModel::syncNow) {
+                Text("Sincronizar ahora")
+            }
+        }
+        FileBackupButtons(viewModel)
     }
     message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+}
+
+/**
+ * Save a copy to a file (the student picks where: Downloads, a memory
+ * card...) and bring one back; joining, never replacing.
+ * ---
+ * Guardar una copia en un archivo (el alumno elige dónde: Descargas,
+ * una tarjeta...) y recuperar una; juntando, nunca sustituyendo.
+ */
+@Composable
+private fun FileBackupButtons(viewModel: BackupViewModel) {
+    val save = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(JSON_TYPE),
+    ) { uri -> uri?.let(viewModel::exportTo) }
+    val open = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(viewModel::importFrom) }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = {
+            save.launch("miA2F progreso ${LocalDate.now()}.json")
+        }) { Text("💾 Guardar copia") }
+        OutlinedButton(onClick = {
+            open.launch(arrayOf(JSON_TYPE, "application/octet-stream"))
+        }) { Text("📂 Recuperar") }
+    }
 }
 
 /**
@@ -128,6 +197,9 @@ fun RestoreOffer(viewModel: BackupViewModel) {
     val show by viewModel.showRestoreOffer.collectAsState()
     val isBusy by viewModel.isBusy.collectAsState()
     val message by viewModel.message.collectAsState()
+    val open = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(viewModel::importFrom) }
     if (!show) return
     Card {
         Column(
@@ -136,7 +208,7 @@ fun RestoreOffer(viewModel: BackupViewModel) {
         ) {
             Text(
                 "¿Ya usabas miA2F en otro dispositivo? Puedes traer tu " +
-                    "progreso desde tu Drive.",
+                    "progreso desde tu Drive o desde un archivo de copia.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             message?.let {
@@ -146,8 +218,11 @@ fun RestoreOffer(viewModel: BackupViewModel) {
                 CircularProgressIndicator()
             } else {
                 Button(onClick = viewModel::syncNow) {
-                    Text("Recuperar mi progreso")
+                    Text("Recuperar mi progreso de Drive")
                 }
+                OutlinedButton(onClick = {
+                    open.launch(arrayOf(JSON_TYPE, "application/octet-stream"))
+                }) { Text("Recuperar de un archivo") }
                 OutlinedButton(onClick = viewModel::dismissRestoreOffer) {
                     Text("No, empiezo de cero")
                 }
@@ -155,3 +230,6 @@ fun RestoreOffer(viewModel: BackupViewModel) {
         }
     }
 }
+
+private const val JSON_TYPE = "application/json"
+

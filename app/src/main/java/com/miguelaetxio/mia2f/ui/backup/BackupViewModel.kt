@@ -1,6 +1,7 @@
 package com.miguelaetxio.mia2f.ui.backup
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,6 +43,51 @@ class BackupViewModel @Inject constructor(
 
     val lastBackupAt: StateFlow<Long?> = repository.lastBackupAt
     val isPending: StateFlow<Boolean> = repository.isPending
+    val isLocalOnly: StateFlow<Boolean> = repository.isLocalOnly
+
+    /**
+     * Drive or only this phone (S6).
+     * ---
+     * Drive o solo este móvil (S6).
+     */
+    fun setLocalOnly(on: Boolean) {
+        _message.value = null
+        repository.setLocalOnly(on)
+    }
+
+    /**
+     * Saves the progress to the file the student picked.
+     * ---
+     * Guarda el progreso en el archivo que eligió el alumno.
+     */
+    fun exportTo(uri: Uri) = runFileJob {
+        val classes = repository.exportToFile(uri)
+        "Copia guardada: $classes ${if (classes == 1) "clase" else "clases"}."
+    }
+
+    /**
+     * Brings the progress of a copy file and joins it with this one.
+     * ---
+     * Trae el progreso de un archivo de copia y lo junta con este.
+     */
+    fun importFrom(uri: Uri) = runFileJob {
+        when (val added = repository.importFromFile(uri)) {
+            0 -> "Copia recuperada: no había clases nuevas."
+            1 -> "Copia recuperada: ha llegado 1 clase."
+            else -> "Copia recuperada: han llegado $added clases."
+        }
+    }
+
+    private fun runFileJob(job: suspend () -> String) {
+        if (_isBusy.value) return
+        _isBusy.value = true
+        viewModelScope.launch {
+            _message.value = runCatching { job() }.getOrElse {
+                "No se pudo: ${it.message}"
+            }
+            _isBusy.value = false
+        }
+    }
 
     private val _isBusy = MutableStateFlow(false)
 
@@ -97,6 +143,7 @@ class BackupViewModel @Inject constructor(
      */
     fun syncOnHome() {
         val now = System.currentTimeMillis()
+        if (repository.isLocalOnly.value) return
         val wanted = repository.isPending.value || repository.isLinked.value
         if (!wanted || consentDeclined) return
         // Lo pendiente se sube siempre; solo traer cambios va limitado.

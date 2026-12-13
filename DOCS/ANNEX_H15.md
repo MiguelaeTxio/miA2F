@@ -225,3 +225,15 @@ escanear con la cámara y compartir como el QR de acceso. Flujo del
 alumno: QR de instalación (cámara) → instalar → QR de acceso (en la
 app).
 
+### Progreso solo en el móvil (S6, 2026-12-13)
+
+Miguel Ángel: habrá alumnos que no quieran usar Drive. Ajustes → Copia
+(antes «Drive»): elegir «☁️ Drive» o «📱 Solo en el móvil». Solo en el
+móvil no sincroniza ni pide nunca la cuenta de Google (antes, tras
+cualquier clase quedaba «pendiente» y el inicio intentaba sincronizar).
+En los dos modos: «💾 Guardar copia» escribe todo el progreso en un
+archivo JSON donde elija el alumno (mismo formato que la copia de
+Drive) y «📂 Recuperar» lo junta con el progreso del móvil
+(`ProgressMerger`, nunca sustituye). La oferta del primer arranque
+permite también recuperar de un archivo.
+

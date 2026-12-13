@@ -1,6 +1,7 @@
 package com.miguelaetxio.mia2f.data.backup
 
 import android.content.Context
+import android.net.Uri
 import androidx.activity.result.IntentSenderRequest
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.DebugLogFile
@@ -9,6 +10,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,7 +64,7 @@ data class SyncResult(val syncedAt: Long, val addedSessions: Int)
  */
 @Singleton
 class ProgressBackupRepository @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     private val authorizationHelper: DriveAuthorizationHelper,
     private val driveApiService: DriveApiService,
     private val driveUploadApiService: DriveUploadApiService,
@@ -113,6 +115,95 @@ class ProgressBackupRepository @Inject constructor(
      */
     val isLinked: StateFlow<Boolean> = _isLinked.asStateFlow()
 
+    private val _isLocalOnly =
+        MutableStateFlow(prefs.getBoolean(KEY_LOCAL_ONLY, false))
+
+    /**
+     * True when the student keeps the progress only on this phone (S6):
+     * no Drive at all, copies to a file when they want.
+     * ---
+     * True cuando el alumno guarda el progreso solo en este móvil (S6):
+     * nada de Drive, copias en un archivo cuando quiera.
+     */
+    val isLocalOnly: StateFlow<Boolean> = _isLocalOnly.asStateFlow()
+
+    /**
+     * Chooses Drive or only this phone. Only this phone clears the
+     * pending mark, so nothing asks for Google again.
+     * ---
+     * Elige Drive o solo este móvil. Solo este móvil borra la marca de
+     * pendiente, para que nada vuelva a pedir Google.
+     */
+    fun setLocalOnly(on: Boolean) {
+        val edit = prefs.edit().putBoolean(KEY_LOCAL_ONLY, on)
+        if (on) edit.putBoolean(KEY_PENDING, false)
+        edit.apply()
+        _isLocalOnly.value = on
+        if (on) _isPending.value = false
+    }
+
+    /**
+     * Writes the whole progress to a file the student picked (S6).
+     * Returns how many classes it holds.
+     * ---
+     * Escribe todo el progreso en un archivo que eligió el alumno
+     * (S6). Devuelve cuántas clases contiene.
+     */
+    suspend fun exportToFile(uri: Uri): Int = syncMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val backup = serializer.snapshot()
+            val json = serializer.toJson(backup)
+            context.contentResolver.openOutputStream(uri, "wt")?.use {
+                it.write(json.toByteArray(Charsets.UTF_8))
+            } ?: throw IOException("No se pudo escribir el archivo.")
+            AppLog.log(
+                LogArea.DRIVE,
+                "Copia en archivo: ${backup.sessions.size} clases, " +
+                    "${json.length} car.",
+            )
+            backup.sessions.size
+        }
+    }
+
+    /**
+     * Joins the progress in a file with the local one (ProgressMerger,
+     * nothing is lost). Call it only while no class is open. Returns
+     * how many classes arrived.
+     * ---
+     * Junta el progreso de un archivo con el local (ProgressMerger, no
+     * se pierde nada). Solo sin ninguna clase abierta. Devuelve
+     * cuántas clases han llegado.
+     */
+    suspend fun importFromFile(uri: Uri): Int = syncMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val json = context.contentResolver.openInputStream(uri)?.use {
+                it.readBytes().toString(Charsets.UTF_8)
+            } ?: throw IOException("No se pudo leer el archivo.")
+            val fromFile = when (val read = serializer.read(json)) {
+                is BackupReadResult.Valid -> read.backup
+                is BackupReadResult.Invalid ->
+                    throw IOException(read.message)
+            }
+            val local = serializer.snapshot()
+            val merged = ProgressMerger.merge(local, fromFile)
+            val added = merged.sessions.size - local.sessions.size
+            if (added > 0 || merged.copy(exportedAt = 0L) !=
+                ProgressMerger.merge(local, null).copy(exportedAt = 0L)
+            ) {
+                serializer.restore(merged)
+            }
+            prefs.edit().putBoolean(KEY_OFFER_DISMISSED, true).apply()
+            _isRestoreOfferDismissed.value = true
+            AppLog.log(
+                LogArea.DRIVE,
+                "Recuperado de archivo: local ${local.sessions.size}, " +
+                    "archivo ${fromFile.sessions.size}, combinado " +
+                    "${merged.sessions.size}",
+            )
+            added
+        }
+    }
+
     private val _isRestoreOfferDismissed = MutableStateFlow(
         prefs.getBoolean(KEY_LINKED, false) ||
             prefs.getBoolean(KEY_OFFER_DISMISSED, false)
@@ -152,6 +243,7 @@ class ProgressBackupRepository @Inject constructor(
      * con una clase abierta.
      */
     fun markPending() {
+        if (_isLocalOnly.value) return
         prefs.edit().putBoolean(KEY_PENDING, true).apply()
         _isPending.value = true
         if (_isLinked.value) {
@@ -340,5 +432,6 @@ class ProgressBackupRepository @Inject constructor(
         // This phone already wrote or restored the Drive copy.
         const val KEY_LINKED = "linked"
         const val KEY_OFFER_DISMISSED = "restore_offer_dismissed"
+        const val KEY_LOCAL_ONLY = "local_only"
     }
 }

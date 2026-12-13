@@ -145,7 +145,7 @@ fun SettingsScreen(
                         CourseChoiceSection()
                     }
                     Tab.DRIVE -> {
-                        SectionTitle("Copia en Drive")
+                        SectionTitle("Copia de tu progreso")
                         DriveBackupSection(backupViewModel)
                     }
                     Tab.KEY -> {
@@ -271,7 +271,7 @@ private enum class Tab(val icon: String, val label: String) {
     UPDATE("⬆️", "Actualizar"),
     SOUND("🔊", "Sonido"),
     COURSE("📚", "Curso"),
-    DRIVE("☁️", "Drive"),
+    DRIVE("💾", "Copia"),
     KEY("🔑", "Clave"),
     TEST("🧪", "Probar"),
     LOGS("🛠️", "Logs"),
