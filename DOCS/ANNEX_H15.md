@@ -246,3 +246,22 @@ comparte y no admite capturas, igual que lo que lleva clave. Se quita
 también impide capturas (`SecureFlagPolicy.SecureOn`). El QR de
 instalación sí se puede compartir (solo lleva el enlace al APK).
 
+### Versión de profesorado (S6, 2026-12-13)
+
+Miguel Ángel: hace falta una versión para el profesorado, para que la
+Escuela enseñe el QR de acceso sin depender del móvil TOTAL. Decisiones
+(propuestas 1.3 y 2.3 aceptadas, con la clave de la Escuela):
+
+- La TOTAL genera en Ajustes → QR un «QR de profesorado» (opción
+  «Profes.»), con caducidad y la clave de Gemini de la Escuela si la
+  hay. Lleva dentro los QR de alumnos del año ya firmados: el de la
+  básica siempre y el de la media solo si hay clave
+  (`MIA2F-TEACHER:v1:`, misma firma ECDSA).
+- La profesora lo escanea al instalar: versión `TEACHER` (con clave:
+  como la media) o `TEACHER_BASIC` (sin clave: sin IA). Sin curso fijo
+  (pestaña Curso para cambiarlo), sin ajustes técnicos.
+- Pestaña «QR» de la profesora: enseña el QR de alumnos (básica o
+  media) sin compartir ni capturas. No puede crear QR ni cambiar
+  fechas ni claves.
+- Cada año: QR de profesorado nuevo.
+

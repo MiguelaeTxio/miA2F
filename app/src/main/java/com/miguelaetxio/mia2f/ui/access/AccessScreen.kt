@@ -97,6 +97,20 @@ class AccessViewModel @Inject constructor(
                 _step.value = AccessStep.Scan()
             }
             is ScannedQr.Invalid -> _step.value = AccessStep.Scan(qr.message)
+            is ScannedQr.Teacher -> {
+                val problem = accessRepository.checkStudentPass(qr.pass)
+                if (problem != null) {
+                    _step.value = AccessStep.Scan(problem)
+                    return
+                }
+                viewModelScope.launch {
+                    qr.pass.geminiKey?.takeIf { it.isNotBlank() }?.let {
+                        apiKeyStore.saveKey(it)
+                    }
+                    accessRepository.activateTeacher(qr.pass)
+                    _step.value = AccessStep.Scan()
+                }
+            }
             is ScannedQr.Student -> {
                 val problem = accessRepository.checkStudentPass(qr.pass)
                 if (problem != null) {

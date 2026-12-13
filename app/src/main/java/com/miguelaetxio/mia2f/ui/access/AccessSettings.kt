@@ -93,6 +93,8 @@ class AccessSettingsViewModel @Inject constructor(
             }
             is ScannedQr.Student -> "Ese es un QR de alumno: solo hace " +
                 "falta al empezar el curso."
+            is ScannedQr.Teacher -> "Ese es un QR de profesorado: se " +
+                "escanea al instalar la app."
             is ScannedQr.Invalid -> qr.message
         }
     }
@@ -110,6 +112,10 @@ class AccessSettingsViewModel @Inject constructor(
         val key = accessRepository.signingKey() ?: run {
             _message.value = "Falta la clave de firma: vuelve a escanear " +
                 "el QR total."
+            return
+        }
+        if (tier.isTeacher) {
+            generateTeacher(key, expires, geminiKey.trim())
             return
         }
         if (tier == AccessTier.MEDIA && geminiKey.isBlank()) {
@@ -137,9 +143,55 @@ class AccessSettingsViewModel @Inject constructor(
         )
     }
 
+    // Profesorado (S6): lleva dentro los QR de alumnos ya firmados, el
+    // de la media solo si hay clave de la Escuela.
+    // ---
+    // Teachers (S6): carries the student QRs already signed, the MEDIA
+    // one only if there is a school key.
+    private fun generateTeacher(
+        key: ByteArray,
+        expires: LocalDate,
+        schoolKey: String,
+    ) {
+        if (!expires.isAfter(LocalDate.now())) {
+            _message.value = "La caducidad tiene que ser una fecha futura."
+            return
+        }
+        val today = LocalDate.now().toString()
+        fun student(tier: AccessTier, gemini: String?) = AccessQr.signStudent(
+            StudentPass(tier.name, expires.toString(), today, gemini), key,
+        )
+        val hasKey = schoolKey.isNotEmpty()
+        val tier = if (hasKey) AccessTier.TEACHER else
+            AccessTier.TEACHER_BASIC
+        val pass = StudentPass(
+            tier = tier.name,
+            expires = expires.toString(),
+            issued = today,
+            geminiKey = schoolKey.takeIf { hasKey },
+            basicQr = student(AccessTier.BASIC, null),
+            mediaQr = if (hasKey) student(AccessTier.MEDIA, schoolKey) else
+                null,
+        )
+        _message.value = null
+        _qr.value = GeneratedQr(
+            tier = tier,
+            expires = expires,
+            content = AccessQr.signTeacher(pass, key),
+        )
+    }
+
     fun clear() {
         _qr.value = null
     }
+
+    /**
+     * Student QRs the teacher version can show.
+     * ---
+     * QR de alumnos que puede enseñar la versión de profesorado.
+     */
+    fun teacherStudentQrs(): Map<AccessTier, String> =
+        accessRepository.teacherStudentQrs()
 }
 
 /**
@@ -248,8 +300,13 @@ fun StudentQrSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
                 modifier = Modifier.size(260.dp),
             )
             Text(
-                "Para que el alumno lo escanee desde su móvil. No se " +
-                    "puede compartir ni hacer captura.",
+                if (current.tier.isTeacher) {
+                    "Para que la profesora lo escanee al instalar la app. " +
+                        "No se puede compartir ni hacer captura."
+                } else {
+                    "Para que el alumno lo escanee desde su móvil. No se " +
+                        "puede compartir ni hacer captura."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = Mia2fColors.TextSoft,
             )
@@ -265,37 +322,54 @@ fun StudentQrSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
             color = Mia2fColors.TextSoft,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(AccessTier.BASIC, AccessTier.MEDIA).forEach { option ->
-                GlassButtonBox(
-                    onClick = { tier = option },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp),
-                    accent = if (tier == option) Mia2fColors.Mint else
-                        Mia2fColors.Blue,
-                ) {
-                    Text(
-                        (if (tier == option) "✓ " else "") + option.label,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+            listOf(AccessTier.BASIC, AccessTier.MEDIA, AccessTier.TEACHER)
+                .forEach { option ->
+                    GlassButtonBox(
+                        onClick = { tier = option },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        accent = if (tier == option) Mia2fColors.Mint else
+                            Mia2fColors.Blue,
+                    ) {
+                        Text(
+                            (if (tier == option) "✓ " else "") +
+                                if (option.isTeacher) "Profes." else
+                                    option.label,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
                 }
-            }
         }
         Text(
-            if (tier == AccessTier.MEDIA) {
-                "Media: con corrección de redacción y pronunciación, " +
-                    "pagada con la clave de Gemini de la Escuela."
-            } else {
-                "Básica: todo el contenido fijo, sin IA."
+            when {
+                tier == AccessTier.MEDIA ->
+                    "Media: con corrección de redacción y pronunciación, " +
+                        "pagada con la clave de Gemini de la Escuela."
+                tier.isTeacher ->
+                    "Profesorado: la app como la media (con la clave de la " +
+                        "Escuela, si la pones), cualquier curso y los QR " +
+                        "de alumnos de este año para enseñarlos. No puede " +
+                        "crear QR."
+                else -> "Básica: todo el contenido fijo, sin IA."
             },
             style = MaterialTheme.typography.bodySmall,
         )
-        if (tier == AccessTier.MEDIA) {
+        if (tier == AccessTier.MEDIA || tier.isTeacher) {
             OutlinedTextField(
                 value = schoolKey,
                 onValueChange = { schoolKey = it },
-                label = { Text("Clave de Gemini de la Escuela") },
+                label = {
+                    Text(
+                        if (tier.isTeacher) {
+                            "Clave de Gemini de la Escuela (si la hay)"
+                        } else {
+                            "Clave de Gemini de la Escuela"
+                        },
+                    )
+                },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -433,3 +507,69 @@ private const val PNG_QUALITY = 100
 private const val INSTALL_URL =
     "https://github.com/MiguelaeTxio/miA2FReleases/releases/latest/" +
         "download/miA2F.apk"
+
+/**
+ * Teacher version (S6): shows the student QRs of the year that came in
+ * the teacher QR, one at a time, with no sharing nor screenshots. It
+ * cannot make new ones.
+ * ---
+ * Versión de profesorado (S6): enseña los QR de alumnos del año que
+ * venían en el QR de profesorado, uno cada vez, sin compartir ni
+ * capturas. No puede crear otros.
+ */
+@Composable
+fun TeacherQrSection(viewModel: AccessSettingsViewModel = hiltViewModel()) {
+    val access by viewModel.access.collectAsState()
+    val qrs = remember(access) { viewModel.teacherStudentQrs() }
+    var shown by remember { mutableStateOf(qrs.keys.firstOrNull()) }
+    SecureScreen()
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (qrs.size > 1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                qrs.keys.forEach { option ->
+                    GlassButtonBox(
+                        onClick = { shown = option },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        accent = if (shown == option) Mia2fColors.Mint else
+                            Mia2fColors.Blue,
+                    ) {
+                        Text(
+                            (if (shown == option) "✓ " else "") + option.label,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        }
+        val content = shown?.let { qrs[it] }
+        if (content == null) {
+            Text("No hay QR de alumnos en este móvil.")
+        } else {
+            val bitmap = remember(content) { qrBitmap(content) }
+            Text(
+                "Versión ${shown?.label?.lowercase()} · caduca el " +
+                    (access.expires?.let { AccessRepository.spanishDate(it) }
+                        ?: ""),
+                fontWeight = FontWeight.SemiBold,
+            )
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "QR para los alumnos",
+                modifier = Modifier.size(260.dp),
+            )
+            Text(
+                "Cada alumno lo escanea al abrir la app y elige su curso. " +
+                    "No se puede compartir ni hacer captura.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Mia2fColors.TextSoft,
+            )
+        }
+    }
+}
+

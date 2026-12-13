@@ -116,6 +116,7 @@ class AccessRepository @Inject constructor(
         if (tier == AccessTier.TOTAL) {
             return "Este móvil ya tiene la versión total."
         }
+        if (pass.tier.startsWith("TEACHER")) return null
         val current = _state.value
         if (current.courseId != null && current.expires == expires &&
             !current.isExpired
@@ -138,6 +139,8 @@ class AccessRepository @Inject constructor(
             .putString(KEY_TIER, pass.tier)
             .putString(KEY_EXPIRES, pass.expires)
             .putString(KEY_COURSE, courseId)
+            .remove(KEY_STUDENT_BASIC)
+            .remove(KEY_STUDENT_MEDIA)
             .remove(KEY_SIGNING_IV)
             .remove(KEY_SIGNING_KEY)
             .apply()
@@ -147,6 +150,46 @@ class AccessRepository @Inject constructor(
                 pass.expires,
         )
         refresh()
+    }
+
+    /**
+     * Activates the teacher version (S6): no fixed course, and keeps
+     * the student QRs it carries, to show them.
+     * ---
+     * Activa la versión de profesorado (S6): sin curso fijo, y guarda
+     * los QR de alumnos que lleva, para enseñarlos.
+     */
+    fun activateTeacher(pass: StudentPass) {
+        prefs.edit()
+            .putString(KEY_TIER, pass.tier)
+            .putString(KEY_EXPIRES, pass.expires)
+            .remove(KEY_COURSE)
+            .putString(KEY_STUDENT_BASIC, pass.basicQr)
+            .putString(KEY_STUDENT_MEDIA, pass.mediaQr)
+            .remove(KEY_SIGNING_IV)
+            .remove(KEY_SIGNING_KEY)
+            .apply()
+        AppLog.log(
+            LogArea.APP,
+            "Acceso: profesorado (${pass.tier}) hasta ${pass.expires}",
+        )
+        refresh()
+    }
+
+    /**
+     * Student QRs a teacher can show, by version; empty otherwise.
+     * ---
+     * QR de alumnos que puede enseñar el profesorado, por versión;
+     * vacío en las demás versiones.
+     */
+    fun teacherStudentQrs(): Map<AccessTier, String> {
+        if (!tier.isTeacher) return emptyMap()
+        return buildMap {
+            prefs.getString(KEY_STUDENT_BASIC, null)
+                ?.let { put(AccessTier.BASIC, it) }
+            prefs.getString(KEY_STUDENT_MEDIA, null)
+                ?.let { put(AccessTier.MEDIA, it) }
+        }
     }
 
     /**
@@ -232,6 +275,8 @@ class AccessRepository @Inject constructor(
         private const val KEY_TIER = "tier"
         private const val KEY_EXPIRES = "expires"
         private const val KEY_COURSE = "course_id"
+        private const val KEY_STUDENT_BASIC = "student_qr_basic"
+        private const val KEY_STUDENT_MEDIA = "student_qr_media"
         private const val KEY_SIGNING_IV = "signing_iv"
         private const val KEY_SIGNING_KEY = "signing_key"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"

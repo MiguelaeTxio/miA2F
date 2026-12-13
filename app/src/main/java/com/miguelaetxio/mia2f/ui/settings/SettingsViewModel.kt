@@ -64,6 +64,15 @@ class SettingsViewModel @Inject constructor(
     val isTotal: Boolean
         get() = accessRepository.tier == AccessTier.TOTAL
 
+    /**
+     * Teacher version (S6): free course and the student QRs to show.
+     * ---
+     * Versión de profesorado (S6): curso libre y los QR de alumnos para
+     * enseñarlos.
+     */
+    val isTeacher: Boolean
+        get() = accessRepository.tier.isTeacher
+
     private val language: CourseLanguage
         get() = CourseLanguage.of(courseRepository.course.value)
 

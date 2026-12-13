@@ -26,10 +26,21 @@ enum class AccessTier(val label: String) {
     NONE("Sin activar"),
     BASIC("Básica"),
     MEDIA("Media"),
-    TOTAL("Total");
+    TOTAL("Total"),
+
+    // Profesorado (S6): como la media con la clave de la Escuela, curso
+    // libre y los QR de alumnos para enseñarlos; sin clave, sin IA.
+    // ---
+    // Teachers (S6): like MEDIA with the school's key, free course and
+    // the student QRs to show; without a key, no AI.
+    TEACHER("Profesorado"),
+    TEACHER_BASIC("Profesorado");
 
     val hasAi: Boolean
-        get() = this == MEDIA || this == TOTAL
+        get() = this == MEDIA || this == TOTAL || this == TEACHER
+
+    val isTeacher: Boolean
+        get() = this == TEACHER || this == TEACHER_BASIC
 
     val hasTechnical: Boolean
         get() = this == TOTAL
@@ -49,6 +60,13 @@ data class StudentPass(
     val expires: String,
     val issued: String,
     val geminiKey: String? = null,
+    // Solo en el QR de profesorado: los QR de alumnos ya firmados que
+    // la profesora enseña (S6).
+    // ---
+    // Only in the teacher QR: the already signed student QRs the
+    // teacher shows (S6).
+    val basicQr: String? = null,
+    val mediaQr: String? = null,
 )
 
 /**
@@ -59,6 +77,7 @@ data class StudentPass(
 sealed class ScannedQr {
     data class Total(val privateKey: ByteArray) : ScannedQr()
     data class Student(val pass: StudentPass) : ScannedQr()
+    data class Teacher(val pass: StudentPass) : ScannedQr()
     data class Invalid(val message: String) : ScannedQr()
 }
 
@@ -81,6 +100,7 @@ object AccessQr {
 
     private const val TOTAL_PREFIX = "MIA2F-TOTAL:v1:"
     private const val STUDENT_PREFIX = "MIA2F-ACCESS:v1:"
+    private const val TEACHER_PREFIX = "MIA2F-TEACHER:v1:"
     private const val ALGORITHM = "SHA256withECDSA"
     private const val FLAGS = Base64.URL_SAFE or Base64.NO_WRAP or
         Base64.NO_PADDING
@@ -112,6 +132,9 @@ object AccessQr {
             text.startsWith(STUDENT_PREFIX) -> readStudent(
                 text.removePrefix(STUDENT_PREFIX),
             )
+            text.startsWith(TEACHER_PREFIX) -> readTeacher(
+                text.removePrefix(TEACHER_PREFIX),
+            )
             else -> ScannedQr.Invalid("Ese código QR no es de miA2F.")
         }
     }
@@ -121,7 +144,18 @@ object AccessQr {
      * ---
      * Prepara un QR de alumno firmado (solo la versión TOTAL).
      */
-    fun signStudent(pass: StudentPass, privateKey: ByteArray): String {
+    fun signStudent(pass: StudentPass, privateKey: ByteArray): String =
+        STUDENT_PREFIX + signed(pass, privateKey)
+
+    /**
+     * Builds a signed teacher QR (TOTAL version only, S6).
+     * ---
+     * Prepara un QR de profesorado firmado (solo la versión TOTAL, S6).
+     */
+    fun signTeacher(pass: StudentPass, privateKey: ByteArray): String =
+        TEACHER_PREFIX + signed(pass, privateKey)
+
+    private fun signed(pass: StudentPass, privateKey: ByteArray): String {
         val body = Base64.encodeToString(
             gson.toJson(pass).toByteArray(Charsets.UTF_8), FLAGS,
         )
@@ -130,8 +164,7 @@ object AccessQr {
             update(body.toByteArray(Charsets.UTF_8))
             sign()
         }
-        return STUDENT_PREFIX + body + "." +
-            Base64.encodeToString(signature, FLAGS)
+        return body + "." + Base64.encodeToString(signature, FLAGS)
     }
 
     private fun readTotal(encoded: String): ScannedQr = try {
@@ -152,7 +185,26 @@ object AccessQr {
         ScannedQr.Invalid("El QR total está dañado.")
     }
 
-    private fun readStudent(encoded: String): ScannedQr = try {
+    private fun readStudent(encoded: String): ScannedQr {
+        val pass = verified(encoded)
+        val isStudent = pass?.tier == AccessTier.BASIC.name ||
+            pass?.tier == AccessTier.MEDIA.name
+        return if (pass != null && isStudent) ScannedQr.Student(pass) else
+            ScannedQr.Invalid("Ese QR no es válido.")
+    }
+
+    private fun readTeacher(encoded: String): ScannedQr {
+        val pass = verified(encoded)
+        val isTeacher = pass?.tier == AccessTier.TEACHER.name ||
+            pass?.tier == AccessTier.TEACHER_BASIC.name
+        return if (pass != null && isTeacher) ScannedQr.Teacher(pass) else
+            ScannedQr.Invalid("Ese QR no es válido.")
+    }
+
+    // Contenido si la firma es buena; null si no.
+    // ---
+    // Content if the signature is good; null otherwise.
+    private fun verified(encoded: String): StudentPass? = try {
         val body = encoded.substringBefore('.')
         val signature = Base64.decode(encoded.substringAfter('.'), FLAGS)
         val isValid = Signature.getInstance(ALGORITHM).run {
@@ -161,22 +213,15 @@ object AccessQr {
             verify(signature)
         }
         if (!isValid) {
-            ScannedQr.Invalid("Ese QR no es válido.")
+            null
         } else {
-            val pass = gson.fromJson(
+            gson.fromJson(
                 String(Base64.decode(body, FLAGS), Charsets.UTF_8),
                 StudentPass::class.java,
             )
-            if (pass.tier != AccessTier.BASIC.name &&
-                pass.tier != AccessTier.MEDIA.name
-            ) {
-                ScannedQr.Invalid("Ese QR no es válido.")
-            } else {
-                ScannedQr.Student(pass)
-            }
         }
     } catch (e: Exception) {
-        ScannedQr.Invalid("Ese QR no es válido.")
+        null
     }
 
     private fun publicKey(): PublicKey = KeyFactory.getInstance("EC")

@@ -38,6 +38,7 @@ import com.miguelaetxio.mia2f.ui.backup.DriveBackupSection
 import com.miguelaetxio.mia2f.ui.common.MarkdownText
 import com.miguelaetxio.mia2f.ui.access.AccessSection
 import com.miguelaetxio.mia2f.ui.access.StudentQrSection
+import com.miguelaetxio.mia2f.ui.access.TeacherQrSection
 import com.miguelaetxio.mia2f.ui.course.CourseChoiceSection
 import com.miguelaetxio.mia2f.ui.keytransfer.KeyQrDialog
 import com.miguelaetxio.mia2f.ui.logs.DebugLogsSection
@@ -92,6 +93,11 @@ fun SettingsScreen(
         listOf(
             Tab.UPDATE, Tab.SOUND, Tab.COURSE, Tab.DRIVE, Tab.KEY,
             Tab.TEST, Tab.LOGS, Tab.STUDENT_QR,
+        )
+    } else if (viewModel.isTeacher) {
+        listOf(
+            Tab.UPDATE, Tab.SOUND, Tab.COURSE, Tab.DRIVE, Tab.ACCESS,
+            Tab.STUDENT_QR,
         )
     } else {
         listOf(Tab.UPDATE, Tab.SOUND, Tab.DRIVE, Tab.ACCESS)
@@ -256,7 +262,11 @@ fun SettingsScreen(
                     }
                     Tab.STUDENT_QR -> {
                         SectionTitle("QR para los alumnos")
-                        StudentQrSection()
+                        if (viewModel.isTeacher) {
+                            TeacherQrSection()
+                        } else {
+                            StudentQrSection()
+                        }
                     }
                 }
             }
