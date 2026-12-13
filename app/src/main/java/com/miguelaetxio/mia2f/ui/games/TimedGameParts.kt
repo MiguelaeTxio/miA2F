@@ -461,7 +461,8 @@ internal fun timeBankRules(isPairs: Boolean): List<Pair<String, String>> =
             "reloj no se para",
         "✅" to "Acertar suma ${seconds(TimeBank.REFERENCE_MILLIS)} s " +
             "menos lo que tardas: si eres rápido, ganas tiempo",
-        "❌" to "Fallar resta el doble de lo que tardas",
+        "❌" to "Fallar resta " +
+            "${seconds(TimeBank.WRONG_PENALTY_MILLIS)} s",
         "⬆️" to "Al llegar a ${seconds(TimeBank.LEVEL_UP_MILLIS)} s " +
             "subes de nivel, vuelves a " +
             "${seconds(TimeBank.START_MILLIS)} s y fallar resta el doble " +

@@ -168,3 +168,10 @@ nivel: destello dorado, tres pitidos y «¡Nivel N!». Récord: primero el
 nivel y luego parejas o aciertos (`TimeBank.score`, claves nuevas).
 Commit `26314b2`, build 49135365575 verde.
 
+### Fallo con castigo fijo (S6, 2026-12-13)
+
+Miguel Ángel: con el doble de lo tardado, un solo fallo lento sacaba de
+la partida. Ahora un fallo resta 1 s fijo (además de lo que ha corrido
+el reloj), que se dobla en cada nivel (1 s, 2 s, 4 s…). Elegido 1 s
+frente a 0,5 s para que no compense tocar al azar en las parejas.
+

@@ -4,14 +4,16 @@ package com.miguelaetxio.mia2f.data.games
  * The clock shared by every game (S6, H11, Miguel Ángel): it starts
  * with 10 s and keeps running while you think. A right answer given in
  * t seconds adds (3 - t) s, so answering fast earns time and slow
- * answers cost it; a wrong one takes away twice the time taken. The
- * game ends when the clock reaches zero.
+ * answers cost it; a wrong one takes away a fixed 1 s (S6: with twice
+ * the time taken, one slow mistake ended the game). The game ends when
+ * the clock reaches zero.
  * ---
  * El reloj común de todos los juegos (S6, H11, Miguel Ángel): empieza
  * con 10 s y sigue corriendo mientras piensas. Un acierto en t segundos
  * suma (3 - t) s, así que contestar rápido da tiempo y tardar lo
- * quita; un fallo resta el doble del tiempo tardado. La partida acaba
- * cuando el reloj llega a cero.
+ * quita; un fallo resta 1 s fijo (S6: con el doble de lo tardado, un
+ * solo fallo lento sacaba de la partida). La partida acaba cuando el
+ * reloj llega a cero.
  */
 object TimeBank {
 
@@ -20,7 +22,7 @@ object TimeBank {
     // 10 s to start (Miguel Ángel, S6: 5 s was far too little).
     const val START_MILLIS = 10_000L
     const val REFERENCE_MILLIS = 3_000L
-    const val WRONG_FACTOR = 2
+    const val WRONG_PENALTY_MILLIS = 1_000L
 
     // Niveles (Miguel Ángel, S6): al llegar a 20 s se sube de nivel y
     // el reloj vuelve a 10 s. En cada nivel el fallo resta el doble que
@@ -43,12 +45,14 @@ object TimeBank {
     const val LOW_MILLIS = 3_000L
 
     /**
-     * Times the wrong-answer time is taken away on a level (from 1).
+     * Fixed time a wrong answer takes away on a level (from 1): 1 s,
+     * doubling on each level.
      * ---
-     * Veces que se resta el tiempo de un fallo en un nivel (desde 1).
+     * Tiempo fijo que resta un fallo en un nivel (desde 1): 1 s, que se
+     * dobla en cada nivel.
      */
-    fun wrongFactor(level: Int): Long =
-        WRONG_FACTOR.toLong() shl (level - 1).coerceIn(0, MAX_DOUBLINGS)
+    fun wrongPenalty(level: Int): Long =
+        WRONG_PENALTY_MILLIS shl (level - 1).coerceIn(0, MAX_DOUBLINGS)
 
     /**
      * What a right answer is measured against on a level; it only
@@ -83,7 +87,7 @@ object TimeBank {
         val left = clock.millis - elapsed
         if (!isRight) {
             return clock.copy(
-                millis = left - wrongFactor(clock.level) * elapsed,
+                millis = left - wrongPenalty(clock.level),
             )
         }
         val millis = left + (referenceMillis(clock.level, shrinks) - elapsed)
