@@ -206,3 +206,11 @@ en la lista de juegos y en cada juego (sin reiniciarse al pasar de uno
 a otro); silencio en Temario, Ajustes, clases, práctica, escucha,
 lectura y pronunciación.
 
+### Música y sonidos en Ajustes (S6, 2026-12-13)
+
+Miguel Ángel: en Ajustes se deben poder quitar la música y los sonidos.
+Pestaña «Sonido» en todas las versiones (TOTAL, MEDIA y BÁSICA) con dos
+interruptores: Música (bandas sonoras del menú y de los juegos) y
+Sonidos (pitidos de los juegos). Se guardan en el móvil
+(`data/sound/SoundSettings`), activados por defecto.
+

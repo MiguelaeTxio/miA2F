@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +45,7 @@ import com.miguelaetxio.mia2f.ui.keytransfer.scanKeyQr
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.GlassTabs
+import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
 import com.miguelaetxio.mia2f.ui.update.UpdateCheckSection
 
 /**
@@ -87,11 +90,11 @@ fun SettingsScreen(
     // see Update, their Drive copy and their access.
     val tabs = if (viewModel.isTotal) {
         listOf(
-            Tab.UPDATE, Tab.COURSE, Tab.DRIVE, Tab.KEY, Tab.TEST, Tab.LOGS,
-            Tab.STUDENT_QR,
+            Tab.UPDATE, Tab.SOUND, Tab.COURSE, Tab.DRIVE, Tab.KEY,
+            Tab.TEST, Tab.LOGS, Tab.STUDENT_QR,
         )
     } else {
-        listOf(Tab.UPDATE, Tab.DRIVE, Tab.ACCESS)
+        listOf(Tab.UPDATE, Tab.SOUND, Tab.DRIVE, Tab.ACCESS)
     }
     Column(
         modifier = Modifier
@@ -118,6 +121,24 @@ fun SettingsScreen(
                     Tab.UPDATE -> {
                         SectionTitle("Actualizaciones")
                         UpdateCheckSection()
+                    }
+                    Tab.SOUND -> {
+                        SectionTitle("Música y sonidos")
+                        val music by viewModel.music.collectAsState()
+                        val effects by viewModel.effects.collectAsState()
+                        SoundSwitch(
+                            title = "Música",
+                            detail = "Bandas sonoras del menú y de los juegos",
+                            checked = music,
+                            onChange = viewModel::setMusic,
+                        )
+                        SoundSwitch(
+                            title = "Sonidos",
+                            detail = "Pitidos de los juegos: cuenta atrás, " +
+                                "aciertos, fallos y últimos segundos",
+                            checked = effects,
+                            onChange = viewModel::setEffects,
+                        )
                     }
                     Tab.COURSE -> {
                         SectionTitle("Curso")
@@ -248,6 +269,7 @@ fun SettingsScreen(
 
 private enum class Tab(val icon: String, val label: String) {
     UPDATE("⬆️", "Actualizar"),
+    SOUND("🔊", "Sonido"),
     COURSE("📚", "Curso"),
     DRIVE("☁️", "Drive"),
     KEY("🔑", "Clave"),
@@ -255,6 +277,29 @@ private enum class Tab(val icon: String, val label: String) {
     LOGS("🛠️", "Logs"),
     ACCESS("🎫", "Acceso"),
     STUDENT_QR("📲", "QR"),
+}
+
+@Composable
+private fun SoundSwitch(
+    title: String,
+    detail: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = Mia2fColors.TextSoft,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
 }
 
 @Composable

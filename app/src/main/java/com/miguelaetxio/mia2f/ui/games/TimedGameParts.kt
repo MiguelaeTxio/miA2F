@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.TimeBank
+import com.miguelaetxio.mia2f.ui.music.LocalSoundEffects
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
@@ -378,10 +379,19 @@ internal class GameSounds(private val tones: ToneGenerator?) {
  */
 @Composable
 internal fun rememberGameSounds(): GameSounds {
-    val tones = remember {
-        runCatching {
-            ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME)
-        }.getOrNull()
+    // Sin generador de tonos si los sonidos están desactivados en
+    // Ajustes (S6).
+    // ---
+    // No tone generator when sounds are off in Settings (S6).
+    val effectsOn = LocalSoundEffects.current
+    val tones = remember(effectsOn) {
+        if (!effectsOn) {
+            null
+        } else {
+            runCatching {
+                ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME)
+            }.getOrNull()
+        }
     }
     DisposableEffect(tones) { onDispose { tones?.release() } }
     return remember(tones) { GameSounds(tones) }

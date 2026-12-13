@@ -4,6 +4,7 @@ import android.media.MediaPlayer
 import androidx.annotation.RawRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -69,5 +70,13 @@ fun AppMusic(track: MusicTrack?) {
         }
     }
 }
+
+/**
+ * Whether the game sound effects (beeps) are on, from Settings (S6).
+ * ---
+ * Si los sonidos de los juegos (pitidos) están activados, según
+ * Ajustes (S6).
+ */
+val LocalSoundEffects = compositionLocalOf { true }
 
 private const val VOLUME = 0.35f

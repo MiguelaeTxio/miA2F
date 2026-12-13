@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.access.AccessRepository
 import com.miguelaetxio.mia2f.data.access.AccessTier
 import com.miguelaetxio.mia2f.data.games.GameKind
+import com.miguelaetxio.mia2f.data.sound.SoundSettings
 import com.miguelaetxio.mia2f.data.study.StudySession
 import com.miguelaetxio.mia2f.ui.access.AccessScreen
 import com.miguelaetxio.mia2f.ui.access.AccessViewModel
@@ -34,6 +36,7 @@ import com.miguelaetxio.mia2f.ui.home.HomeScreen
 import com.miguelaetxio.mia2f.ui.lesson.LessonScreen
 import com.miguelaetxio.mia2f.ui.listening.ListeningScreen
 import com.miguelaetxio.mia2f.ui.music.AppMusic
+import com.miguelaetxio.mia2f.ui.music.LocalSoundEffects
 import com.miguelaetxio.mia2f.ui.music.MusicTrack
 import com.miguelaetxio.mia2f.ui.practice.PracticePickerScreen
 import com.miguelaetxio.mia2f.ui.profile.ProfileSetupScreen
@@ -57,6 +60,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var accessRepository: AccessRepository
+
+    @Inject
+    lateinit var soundSettings: SoundSettings
 
     // Al volver a la app se mira de nuevo la fecha: un acceso que
     // caduca hoy la bloquea (H15).
@@ -87,7 +93,11 @@ class MainActivity : ComponentActivity() {
                         .systemBarsPadding()
                         .imePadding(),
                 ) {
-                    AppRoot()
+                    val music by soundSettings.music.collectAsState()
+                    val effects by soundSettings.effects.collectAsState()
+                    CompositionLocalProvider(LocalSoundEffects provides effects) {
+                        AppRoot(musicOn = music)
+                    }
                 }
             }
         }
@@ -96,6 +106,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppRoot(
+    musicOn: Boolean,
     profileViewModel: ProfileViewModel = hiltViewModel(),
     accessViewModel: AccessViewModel = hiltViewModel(),
 ) {
@@ -187,7 +198,7 @@ private fun AppRoot(
         showReading
     AppMusic(
         when {
-            name == null -> null
+            name == null || !musicOn -> null
             isGames && !showSettings && !showCourse && !showLesson ->
                 MusicTrack.GAMES
             isExercise -> null

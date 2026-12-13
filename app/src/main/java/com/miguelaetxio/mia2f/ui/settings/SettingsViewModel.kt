@@ -9,6 +9,7 @@ import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
 import com.miguelaetxio.mia2f.data.gemini.GeminiResult
 import com.miguelaetxio.mia2f.data.settings.ApiKeyStore
+import com.miguelaetxio.mia2f.data.sound.SoundSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +41,20 @@ class SettingsViewModel @Inject constructor(
     private val geminiRepository: GeminiRepository,
     private val courseRepository: CourseRepository,
     private val accessRepository: AccessRepository,
+    private val soundSettings: SoundSettings,
 ) : ViewModel() {
+
+    /**
+     * Soundtracks and game sounds on or off (S6).
+     * ---
+     * Bandas sonoras y sonidos de los juegos activados o no (S6).
+     */
+    val music: StateFlow<Boolean> = soundSettings.music
+    val effects: StateFlow<Boolean> = soundSettings.effects
+
+    fun setMusic(on: Boolean) = soundSettings.setMusic(on)
+
+    fun setEffects(on: Boolean) = soundSettings.setEffects(on)
 
     /**
      * Whether this is the TOTAL version (technical settings, H15).
