@@ -133,3 +133,26 @@ Miguel Ángel: «Me parece perfecto!!!»
 |---|---|---|
 | S4 | 2026-11-30 | Hito creado con sus decisiones y hoja de ruta. |
 | S4 | 2026-11-30 a 2026-12-03 | Parejas contra el reloj y «Être o avoir» construidos. |
+
+### Reloj común de todos los juegos (S6, 2026-12-13)
+
+Propuesta de Miguel Ángel, sustituye a las tandas y a la banca de 30 s:
+
+- `TimeBank`: se empieza con 5 s y el reloj no se para mientras se
+  piensa. Acertar en t segundos suma 3 - t (contestar en menos de
+  1,5 s hace ganar tiempo neto); fallar resta el doble de lo tardado.
+  La partida acaba cuando el reloj llega a cero.
+- Parejas (Relacionados, Bilingües, Participios): una sola partida con
+  un tablero de 5 filas que se rellena; cada pareja intentada es una
+  respuesta, cronometrada desde la anterior. Récord: parejas por
+  partida.
+- Être o avoir y Concordancias: sin tope por pregunta ni fin por tres
+  fallos seguidos; siguen las 50 preguntas.
+- Récords con claves nuevas (las puntuaciones de antes no son
+  comparables).
+- Igual en todos: tres pitidos idénticos y espaciados en la cuenta
+  atrás, pitido cada segundo y pantalla tiñéndose de rojo con menos de
+  3 s, destello verde o rojo al contestar y aviso al acabar.
+- Commit `a92c643`. Los valores 5 s y 3 s quedan para ajustar al
+  probar.
+
