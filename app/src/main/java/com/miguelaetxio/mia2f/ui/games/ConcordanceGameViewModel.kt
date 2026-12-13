@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.games.ConcordanceGame
 import com.miguelaetxio.mia2f.data.games.ConcordanceQuestion
 import com.miguelaetxio.mia2f.data.games.GameClock
+import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.log.AppLog
@@ -136,7 +137,7 @@ class ConcordanceGameViewModel @Inject constructor(
             misses += playing.question
         }
         time = TimeBank.afterAnswer(
-            time, elapsed, isRight, shrinks = false,
+            time, elapsed, isRight, GamePace.CONCORDANCE,
         )
         if (time.millis <= 0) {
             end(EndReason.OUT_OF_TIME)

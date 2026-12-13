@@ -175,3 +175,11 @@ la partida. Ahora un fallo resta 1 s fijo (además de lo que ha corrido
 el reloj), que se dobla en cada nivel (1 s, 2 s, 4 s…). Elegido 1 s
 frente a 0,5 s para que no compense tocar al azar en las parejas.
 
+### Être o avoir más difícil (S6, 2026-12-13)
+
+Miguel Ángel: «Être o avoir» era demasiado fácil; los demás, bien. Con
+dos botones la respuesta es casi refleja, así que su referencia baja:
+el acierto suma 2 s menos lo tardado en los niveles 1 y 2, 1,5 s en el
+3 y 1 s desde el 4 (`GamePace.AUXILIARY`). Parejas y Concordancias no
+cambian.
+

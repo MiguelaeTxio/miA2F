@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
@@ -455,24 +456,25 @@ private fun plainBackground(
  * juegos; los de parejas dicen además cómo cambian el tablero y la
  * referencia.
  */
-internal fun timeBankRules(isPairs: Boolean): List<Pair<String, String>> =
-    listOf(
+internal fun timeBankRules(pace: GamePace): List<Pair<String, String>> {
+    val first = pace.references.first()
+    val shrinks = pace.references.distinct().size > 1
+    return listOf(
         "⏱" to "Empiezas con ${seconds(TimeBank.START_MILLIS)} s y el " +
             "reloj no se para",
-        "✅" to "Acertar suma ${seconds(TimeBank.REFERENCE_MILLIS)} s " +
-            "menos lo que tardas: si eres rápido, ganas tiempo",
+        "✅" to "Acertar suma ${seconds(first)} s menos lo que tardas: " +
+            "si eres rápido, ganas tiempo",
         "❌" to "Fallar resta " +
             "${seconds(TimeBank.WRONG_PENALTY_MILLIS)} s",
         "⬆️" to "Al llegar a ${seconds(TimeBank.LEVEL_UP_MILLIS)} s " +
             "subes de nivel, vuelves a " +
             "${seconds(TimeBank.START_MILLIS)} s y fallar resta el doble " +
-            "que antes" + if (isPairs) {
-                "; en el nivel 2 el tablero pasa a 10 filas y desde el 3 " +
-                    "acertar suma menos"
-            } else {
-                ""
-            },
+            "que antes" +
+            (if (pace == GamePace.PAIRS) "; en el nivel 2 el tablero " +
+                "pasa a 10 filas" else "") +
+            (if (shrinks) "; desde el nivel 3 acertar suma menos" else ""),
     )
+}
 
 /**
  * A record as shown everywhere: level first, then the count.

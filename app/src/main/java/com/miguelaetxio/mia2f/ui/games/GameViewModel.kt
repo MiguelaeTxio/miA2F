@@ -7,6 +7,7 @@ import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.content.ContentRepository
 import com.miguelaetxio.mia2f.data.games.GamePair
 import com.miguelaetxio.mia2f.data.games.GameClock
+import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
@@ -202,7 +203,7 @@ class GameViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         val level = time.level
         time = TimeBank.afterAnswer(
-            time, now - answeredAt, isRight, shrinks = true,
+            time, now - answeredAt, isRight, GamePace.PAIRS,
         )
         answeredAt = now
         if (time.millis <= 0) {

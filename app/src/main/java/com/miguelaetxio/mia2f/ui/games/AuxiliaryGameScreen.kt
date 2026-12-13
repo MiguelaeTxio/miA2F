@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
 
@@ -60,7 +61,7 @@ fun AuxiliaryGameScreen(
             is AuxiliaryState.Intro -> TimedIntro(
                 summary = "Sale un participio con su infinitivo: pulsa " +
                     "con qué auxiliar va.",
-                rules = timeBankRules(isPairs = false) + (
+                rules = timeBankRules(GamePace.AUXILIARY) + (
                     "🏁" to "${AuxiliaryGame.QUESTIONS} participios o hasta " +
                         "que se acabe el tiempo"
                 ),

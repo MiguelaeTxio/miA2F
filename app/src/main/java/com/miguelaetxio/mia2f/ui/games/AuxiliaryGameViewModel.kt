@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
 import com.miguelaetxio.mia2f.data.games.GameClock
+import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.games.Participle
@@ -159,7 +160,7 @@ class AuxiliaryGameViewModel @Inject constructor(
             misses += playing.participle
         }
         time = TimeBank.afterAnswer(
-            time, elapsed, isRight, shrinks = false,
+            time, elapsed, isRight, GamePace.AUXILIARY,
         )
         if (time.millis <= 0) {
             end(EndReason.OUT_OF_TIME)

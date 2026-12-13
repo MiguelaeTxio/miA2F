@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.AuxiliaryGame
 import com.miguelaetxio.mia2f.data.games.ConcordanceGame
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
@@ -62,7 +63,7 @@ fun ConcordanceGameScreen(
             is ConcordanceState.Intro -> TimedIntro(
                 summary = "Sale un sujeto con être («Elles sont ___») y " +
                     "pulsas la forma del participio que concuerda.",
-                rules = timeBankRules(isPairs = false) + (
+                rules = timeBankRules(GamePace.CONCORDANCE) + (
                     "🏁" to "${ConcordanceGame.QUESTIONS} frases o hasta " +
                         "que se acabe el tiempo"
                 ),

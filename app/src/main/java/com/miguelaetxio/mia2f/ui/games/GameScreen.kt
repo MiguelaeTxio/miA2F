@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
@@ -106,7 +107,7 @@ fun GameScreen(
             }
             is GameState.Intro -> TimedIntro(
                 summary = kind.description,
-                rules = timeBankRules(isPairs = true) + (
+                rules = timeBankRules(GamePace.PAIRS) + (
                     "🔁" to "El tablero se rellena: sigue hasta que se " +
                         "acabe el tiempo"
                 ),

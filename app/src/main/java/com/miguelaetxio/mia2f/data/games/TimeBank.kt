@@ -3,14 +3,14 @@ package com.miguelaetxio.mia2f.data.games
 /**
  * The clock shared by every game (S6, H11, Miguel Ángel): it starts
  * with 10 s and keeps running while you think. A right answer given in
- * t seconds adds (3 - t) s, so answering fast earns time and slow
+ * t seconds adds (reference - t) s (GamePace), so answering fast earns time and slow
  * answers cost it; a wrong one takes away a fixed 1 s (S6: with twice
  * the time taken, one slow mistake ended the game). The game ends when
  * the clock reaches zero.
  * ---
  * El reloj común de todos los juegos (S6, H11, Miguel Ángel): empieza
  * con 10 s y sigue corriendo mientras piensas. Un acierto en t segundos
- * suma (3 - t) s, así que contestar rápido da tiempo y tardar lo
+ * suma (referencia - t) s (GamePace), así que contestar rápido da tiempo y tardar lo
  * quita; un fallo resta 1 s fijo (S6: con el doble de lo tardado, un
  * solo fallo lento sacaba de la partida). La partida acaba cuando el
  * reloj llega a cero.
@@ -21,7 +21,6 @@ object TimeBank {
     // ---
     // 10 s to start (Miguel Ángel, S6: 5 s was far too little).
     const val START_MILLIS = 10_000L
-    const val REFERENCE_MILLIS = 3_000L
     const val WRONG_PENALTY_MILLIS = 1_000L
 
     // Niveles (Miguel Ángel, S6): al llegar a 20 s se sube de nivel y
@@ -55,17 +54,12 @@ object TimeBank {
         WRONG_PENALTY_MILLIS shl (level - 1).coerceIn(0, MAX_DOUBLINGS)
 
     /**
-     * What a right answer is measured against on a level; it only
-     * shrinks in the pair games (shrinks).
+     * What a right answer is measured against on a level, by game.
      * ---
-     * Con qué se mide un acierto en un nivel; solo baja en los juegos
-     * de parejas (shrinks).
+     * Con qué se mide un acierto en un nivel, según el juego.
      */
-    fun referenceMillis(level: Int, shrinks: Boolean): Long = when {
-        !shrinks || level <= 2 -> REFERENCE_MILLIS
-        level == 3 -> 2_500L
-        else -> 2_000L
-    }
+    fun referenceMillis(level: Int, pace: GamePace): Long =
+        pace.references[(level - 1).coerceIn(0, pace.references.lastIndex)]
 
     /**
      * Clock after an answer: bank is what it had when the question
@@ -82,7 +76,7 @@ object TimeBank {
         clock: GameClock,
         elapsed: Long,
         isRight: Boolean,
-        shrinks: Boolean,
+        pace: GamePace,
     ): GameClock {
         val left = clock.millis - elapsed
         if (!isRight) {
@@ -90,7 +84,7 @@ object TimeBank {
                 millis = left - wrongPenalty(clock.level),
             )
         }
-        val millis = left + (referenceMillis(clock.level, shrinks) - elapsed)
+        val millis = left + (referenceMillis(clock.level, pace) - elapsed)
         return if (millis >= LEVEL_UP_MILLIS) {
             GameClock(START_MILLIS, clock.level + 1)
         } else {
@@ -120,3 +114,27 @@ data class GameClock(
     val millis: Long = TimeBank.START_MILLIS,
     val level: Int = 1,
 )
+
+/**
+ * Reference of a right answer for each level (the last one repeats):
+ * a right answer in t seconds adds (reference - t).
+ * ---
+ * Referencia del acierto en cada nivel (la última se repite): un
+ * acierto en t segundos suma (referencia - t).
+ */
+enum class GamePace(val references: List<Long>) {
+    // Desde el nivel 3, 2,5 s y luego 2 s (Miguel Ángel, S6).
+    // ---
+    // From level 3, 2.5 s and then 2 s (Miguel Ángel, S6).
+    PAIRS(listOf(3_000L, 3_000L, 2_500L, 2_000L)),
+
+    CONCORDANCE(listOf(3_000L)),
+
+    // Dos botones y respuesta casi refleja: con 3 s era demasiado fácil
+    // (Miguel Ángel, S6). Empieza en 2 s y baja como en las parejas.
+    // ---
+    // Two buttons and an almost reflex answer: with 3 s it was far too
+    // easy (Miguel Ángel, S6). It starts at 2 s and drops like the pairs.
+    AUXILIARY(listOf(2_000L, 2_000L, 1_500L, 1_000L)),
+}
+
