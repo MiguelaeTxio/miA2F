@@ -413,10 +413,10 @@ class GameViewModel @Inject constructor(
         const val COUNTDOWN_STEP_MILLIS = 800L
         const val PAIRS_LEFT_TO_REFILL = 2
 
-        // Un solo tablero de 5 filas (S6, modelo): con 5 s de salida,
+        // Un solo tablero de 5 filas (S6, modelo): con un reloj tan corto,
         // las 10 filas de la última tanda de antes eran demasiadas.
         // ---
-        // A single 5-row board (S6, model): with 5 s to start, the 10
+        // A single 5-row board (S6, model): with such a short clock, the 10
         // rows of the old last round were too many.
         const val ROWS = 5
 

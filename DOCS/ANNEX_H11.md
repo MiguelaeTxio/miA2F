@@ -138,7 +138,8 @@ Miguel Ángel: «Me parece perfecto!!!»
 
 Propuesta de Miguel Ángel, sustituye a las tandas y a la banca de 30 s:
 
-- `TimeBank`: se empieza con 5 s y el reloj no se para mientras se
+- `TimeBank`: se empieza con 10 s (primero 5 s; Miguel Ángel lo sube
+  a 10 tras probarlo) y el reloj no se para mientras se
   piensa. Acertar en t segundos suma 3 - t (contestar en menos de
   1,5 s hace ganar tiempo neto); fallar resta el doble de lo tardado.
   La partida acaba cuando el reloj llega a cero.

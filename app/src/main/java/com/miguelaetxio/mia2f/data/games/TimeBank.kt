@@ -2,20 +2,23 @@ package com.miguelaetxio.mia2f.data.games
 
 /**
  * The clock shared by every game (S6, H11, Miguel Ángel): it starts
- * with 5 s and keeps running while you think. A right answer given in
+ * with 10 s and keeps running while you think. A right answer given in
  * t seconds adds (3 - t) s, so answering fast earns time and slow
  * answers cost it; a wrong one takes away twice the time taken. The
  * game ends when the clock reaches zero.
  * ---
  * El reloj común de todos los juegos (S6, H11, Miguel Ángel): empieza
- * con 5 s y sigue corriendo mientras piensas. Un acierto en t segundos
+ * con 10 s y sigue corriendo mientras piensas. Un acierto en t segundos
  * suma (3 - t) s, así que contestar rápido da tiempo y tardar lo
  * quita; un fallo resta el doble del tiempo tardado. La partida acaba
  * cuando el reloj llega a cero.
  */
 object TimeBank {
 
-    const val START_MILLIS = 5_000L
+    // 10 s de salida (Miguel Ángel, S6: «5 segundos es demasiado poco»).
+    // ---
+    // 10 s to start (Miguel Ángel, S6: 5 s was far too little).
+    const val START_MILLIS = 10_000L
     const val REFERENCE_MILLIS = 3_000L
     const val WRONG_FACTOR = 2
 
