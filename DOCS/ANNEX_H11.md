@@ -183,3 +183,14 @@ el acierto suma 2 s menos lo tardado en los niveles 1 y 2, 1,5 s en el
 3 y 1 s desde el 4 (`GamePace.AUXILIARY`). Parejas y Concordancias no
 cambian.
 
+### Música de fondo (S6, 2026-12-13)
+
+Miguel Ángel pide música ambiente sin derechos de autor, del estilo de
+«La pantera rosa». Se compone y sintetiza desde cero un bucle original
+de jazz «sigiloso» (16 compases, 116 bpm, 33 s, Mi menor; contrabajo
+caminando, saxo con sordina, piano eléctrico, escobillas), sin muestras
+ni material de terceros: `tools/music/games_music.py` →
+`res/raw/games_music.ogg`. Suena en bucle, baja (volumen 0,35), en las
+pantallas de todos los juegos (`GameMusic` en `TimedGameFrame`); se
+pausa en segundo plano y se para al salir del juego.
+
