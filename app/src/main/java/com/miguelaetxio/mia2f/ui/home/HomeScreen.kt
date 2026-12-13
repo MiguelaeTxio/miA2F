@@ -152,7 +152,12 @@ fun HomeScreen(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (keySuffix == null) {
+        // Solo en la versión TOTAL, que usa su propia clave: la BÁSICA
+        // no usa IA y la MEDIA trae la de la Escuela en el QR (S6).
+        // ---
+        // Only in the TOTAL version, which uses its own key: BASIC has
+        // no AI and MEDIA brings the school's key in the QR (S6).
+        if (keySuffix == null && settingsViewModel.isTotal) {
             // Primer arranque en el segundo móvil: la clave llega por QR
             // desde el móvil que ya la tiene, sin entrar en AI Studio.
             // ---
