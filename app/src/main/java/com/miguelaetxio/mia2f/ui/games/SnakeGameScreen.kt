@@ -75,7 +75,6 @@ fun SnakeGameScreen(
     LaunchedEffect(Unit) { viewModel.open() }
     val state by viewModel.state.collectAsState()
     val sounds = rememberGameSounds()
-    CountdownSounds((state as? SnakeState.Countdown)?.step, sounds)
     val playing = state as? SnakeState.Playing
     LaunchedEffect(playing?.eventCount) {
         when (playing?.event) {
@@ -126,13 +125,14 @@ fun SnakeGameScreen(
                         "subes de nivel y la serpiente va más rápida",
                     "🎮" to "Desliza el dedo sobre la pantalla o usa las " +
                         "teclas 2, 4, 6 y 8; el 5 pausa",
+                    "⏸️" to "Empieza quieta para que leas la pregunta: " +
+                        "toca la pantalla o gira para arrancar",
                     "📚" to "${current.available} preguntas de las " +
                         "unidades que ya has alcanzado",
                 ),
                 record = recordText(current.best, "aciertos"),
                 onStart = viewModel::start,
             )
-            is SnakeState.Countdown -> TimedCountdown(current.step)
             is SnakeState.Playing -> Playing(current, viewModel, levelUp)
             is SnakeState.Over -> TimedCredits(
                 reason = EndReason.OUT_OF_TIME,
@@ -395,14 +395,24 @@ private fun Board(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        if (state.event == SnakeEvent.CRASH) "¡PUM!" else "PAUSA",
+                        when {
+                            state.waiting -> "LISTA"
+                            state.event == SnakeEvent.CRASH -> "¡PUM!"
+                            else -> "PAUSA"
+                        },
                         color = LCD_PIXEL,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
                     )
                     Text(
-                        "Toca la pantalla o el 5",
+                        if (state.waiting) {
+                            "Lee la pregunta y toca la pantalla, el 5 " +
+                                "o una flecha"
+                        } else {
+                            "Toca la pantalla, el 5 o una flecha"
+                        },
+                        textAlign = TextAlign.Center,
                         color = LCD_PIXEL,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 13.sp,

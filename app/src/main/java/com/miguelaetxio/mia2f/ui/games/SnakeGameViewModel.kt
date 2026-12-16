@@ -44,8 +44,6 @@ sealed class SnakeState {
 
     data class Intro(val best: Int, val available: Int) : SnakeState()
 
-    data class Countdown(val step: Int) : SnakeState()
-
     data class Playing(
         val body: List<Cell>,
         val foods: List<Food>,
@@ -55,6 +53,12 @@ sealed class SnakeState {
         val lives: Int,
         val level: Int,
         val paused: Boolean,
+        // Al empezar (Miguel Ángel, S7): quieta hasta que se lea la
+        // pregunta.
+        // ---
+        // At the start (Miguel Ángel, S7): still until the question
+        // has been read.
+        val waiting: Boolean,
         val event: SnakeEvent?,
         // Sube en cada suceso, para que el sonido suene aunque se
         // repita el mismo.
@@ -102,7 +106,6 @@ class SnakeGameViewModel @Inject constructor(
     private var heading = Heading.RIGHT
     private val turns = ArrayDeque<Heading>()
     private var loop: Job? = null
-    private var countdown: Job? = null
     private val misses = mutableListOf<String>()
 
     /**
@@ -153,7 +156,6 @@ class SnakeGameViewModel @Inject constructor(
 
     fun start() {
         loop?.cancel()
-        countdown?.cancel()
         questions = QuickGame.newGame(pool)
         index = 0
         misses.clear()
@@ -161,25 +163,25 @@ class SnakeGameViewModel @Inject constructor(
         turns.clear()
         val body = SnakeGame.startBody()
         val question = questions.first()
-        countdown = viewModelScope.launch {
-            for (step in 1..COUNTDOWN_STEPS) {
-                _state.value = SnakeState.Countdown(step)
-                delay(COUNTDOWN_STEP_MILLIS)
-            }
-            _state.value = SnakeState.Playing(
-                body = body,
-                foods = SnakeGame.placeFoods(body, question.options),
-                question = question,
-                right = 0,
-                wrong = 0,
-                lives = SnakeGame.LIVES,
-                level = 1,
-                paused = false,
-                event = null,
-                eventCount = 0,
-            )
-            runLoop()
-        }
+        // Sin cuenta atrás (Miguel Ángel, S7): la partida empieza en
+        // pausa para leer la pregunta, y arranca con un toque o un giro.
+        // ---
+        // No countdown (Miguel Ángel, S7): the game starts paused to
+        // read the question, and goes with a tap or a turn.
+        _state.value = SnakeState.Playing(
+            body = body,
+            foods = SnakeGame.placeFoods(body, question.options),
+            question = question,
+            right = 0,
+            wrong = 0,
+            lives = SnakeGame.LIVES,
+            level = 1,
+            paused = true,
+            waiting = true,
+            event = null,
+            eventCount = 0,
+        )
+        runLoop()
     }
 
     /**
@@ -191,7 +193,15 @@ class SnakeGameViewModel @Inject constructor(
      */
     fun turn(to: Heading) {
         val playing = _state.value as? SnakeState.Playing ?: return
-        if (playing.paused) return
+        // En pausa, un giro arranca ya en esa dirección.
+        // ---
+        // When paused, a turn starts moving that way at once.
+        if (playing.paused) {
+            if (!to.isOpposite(heading)) heading = to
+            turns.clear()
+            resume()
+            return
+        }
         val last = turns.lastOrNull() ?: heading
         if (to == last || to.isOpposite(last)) return
         if (turns.size < MAX_TURNS) turns.addLast(to)
@@ -199,7 +209,11 @@ class SnakeGameViewModel @Inject constructor(
 
     fun togglePause() {
         val playing = _state.value as? SnakeState.Playing ?: return
-        _state.value = playing.copy(paused = !playing.paused, event = null)
+        _state.value = playing.copy(
+            paused = !playing.paused,
+            waiting = false,
+            event = null,
+        )
     }
 
     /**
@@ -210,7 +224,11 @@ class SnakeGameViewModel @Inject constructor(
     fun resume() {
         val playing = _state.value as? SnakeState.Playing ?: return
         if (playing.paused) {
-            _state.value = playing.copy(paused = false, event = null)
+            _state.value = playing.copy(
+                paused = false,
+                waiting = false,
+                event = null,
+            )
         }
     }
 
@@ -226,7 +244,6 @@ class SnakeGameViewModel @Inject constructor(
 
     fun backToIntro() {
         loop?.cancel()
-        countdown?.cancel()
         showIntro()
     }
 
@@ -357,7 +374,5 @@ class SnakeGameViewModel @Inject constructor(
 
     private companion object {
         const val MAX_TURNS = 2
-        const val COUNTDOWN_STEPS = 3
-        const val COUNTDOWN_STEP_MILLIS = 800L
     }
 }
