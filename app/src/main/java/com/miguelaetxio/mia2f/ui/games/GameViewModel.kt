@@ -340,6 +340,8 @@ class GameViewModel @Inject constructor(
         GameKind.RELATED -> "related"
         GameKind.BILINGUAL -> "bilingual"
         GameKind.PARTICIPLES -> "participles"
+        GameKind.FEMININE -> "feminine"
+        GameKind.OPPOSITES -> "opposites"
     }
 
     // Una muestra al azar distinta en cada partida, sin dos parejas que

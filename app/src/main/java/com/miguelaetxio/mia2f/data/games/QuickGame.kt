@@ -48,7 +48,18 @@ data class QuickQuestion(
      */
     fun solved(): String =
         if (GAP in prompt) {
-            prompt.replace(GAP, answer)
+            // «de l' eau» → «de l'eau»: la respuesta con apóstrofo va
+            // pegada a la palabra siguiente.
+            // ---
+            // "de l' eau" → "de l'eau": an answer ending in an
+            // apostrophe is joined to the next word.
+            prompt.replace(GAP, answer).let { filled ->
+                if (answer.endsWith("'")) {
+                    filled.replace("$answer ", answer)
+                } else {
+                    filled
+                }
+            }
         } else {
             "$prompt → $answer"
         }

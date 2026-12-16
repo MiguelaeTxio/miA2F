@@ -241,13 +241,17 @@ private fun RowScope.GameTile(tile: GameTileData) {
 private fun iconFor(kind: GameKind): String = when (kind) {
     GameKind.RELATED -> "🔗"
     GameKind.BILINGUAL -> "🇪🇸"
-    else -> "✍️"
+    GameKind.PARTICIPLES -> "✍️"
+    GameKind.FEMININE -> "⚥"
+    GameKind.OPPOSITES -> "↔️"
 }
 
 private fun accentFor(kind: GameKind): Color = when (kind) {
     GameKind.RELATED -> Mia2fColors.Violet
     GameKind.BILINGUAL -> Mia2fColors.Rose
-    else -> Mia2fColors.Mint
+    GameKind.PARTICIPLES -> Mia2fColors.Mint
+    GameKind.FEMININE -> Mia2fColors.Amber
+    GameKind.OPPOSITES -> Mia2fColors.Cyan
 }
 
 // Récord corto para las fichas: nivel y número (TimeBank.score).

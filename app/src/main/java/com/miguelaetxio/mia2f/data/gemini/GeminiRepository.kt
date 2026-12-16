@@ -194,6 +194,17 @@ class GeminiRepository @Inject constructor(
                     exampleFor("fr", "«prendre» y «pris»") + ". Usa " +
                     "verbos irregulares frecuentes en ${language.level}; " +
                     "ningún participio se repite."
+            GameKind.FEMININE ->
+                "«left» es un sustantivo o adjetivo en ${language.name} " +
+                    "en masculino (profesión, nacionalidad o familia) y " +
+                    "«right» su femenino" +
+                    exampleFor("fr", "«acteur» y «actrice»") + ". Solo " +
+                    "palabras cuyo femenino se escribe distinto."
+            GameKind.OPPOSITES ->
+                "«left» y «right» son dos palabras en ${language.name} " +
+                    "de significado contrario" +
+                    exampleFor("fr", "«grand» y «petit»") + ". Cada " +
+                    "palabra tiene un solo contrario en la lista."
         }
         val prompt = "Vocabulario del alumno (nivel ${language.level}), " +
             "de las " +

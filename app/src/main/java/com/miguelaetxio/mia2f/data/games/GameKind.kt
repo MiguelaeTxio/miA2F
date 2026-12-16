@@ -18,6 +18,18 @@ enum class GameKind(val title: String, val description: String) {
         "Participios",
         "Un verbo irregular con su participio pasado.",
     ),
+
+    // S7 (H11): diccionarios nuevos de miCursos.
+    // ---
+    // S7 (H11): new miCursos dictionaries.
+    FEMININE(
+        "Masculino y femenino",
+        "Una palabra en masculino con su femenino.",
+    ),
+    OPPOSITES(
+        "Contrarios",
+        "Una palabra con su contrario.",
+    ),
 }
 
 /**
