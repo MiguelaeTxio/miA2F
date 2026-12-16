@@ -39,6 +39,29 @@ data class Course(
     // ---
     // Fixed content per unit, optional (H15; see ContentRepository).
     val content: List<ContentEntry>? = null,
+    // Juegos «Elige rápido» del curso, opcional (S7, H11; ver
+    // QuickGame).
+    // ---
+    // "Elige rápido" games of the course, optional (S7, H11; see
+    // QuickGame).
+    val games: List<CourseGame>? = null,
+)
+
+/**
+ * A quick-choice game of the course (S7, H11): its questions live in
+ * the "games" list of each unit content file, tagged with this id.
+ * pace is "quick" (default), "read" or "listen".
+ * ---
+ * Un juego de elección rápida del curso (S7, H11): sus preguntas viven
+ * en la lista «games» de cada archivo de contenido de unidad, con este
+ * id. pace es «quick» (por defecto), «read» o «listen».
+ */
+data class CourseGame(
+    val id: String,
+    val title: String,
+    val icon: String,
+    val description: String,
+    val pace: String? = null,
 )
 
 /**

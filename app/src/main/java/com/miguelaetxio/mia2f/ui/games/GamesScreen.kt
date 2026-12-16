@@ -1,6 +1,7 @@
 package com.miguelaetxio.mia2f.ui.games
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,8 +25,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
-import com.miguelaetxio.mia2f.data.games.ConcordanceGame
 import com.miguelaetxio.mia2f.data.games.GameKind
+import com.miguelaetxio.mia2f.data.games.QuickGame
+import com.miguelaetxio.mia2f.data.games.QuickGameInfo
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
@@ -54,17 +57,40 @@ class GamesViewModel @Inject constructor(
     val hasFrenchGames: Boolean =
         CourseLanguage.of(courseRepository.course.value).code == FRENCH
 
+    /**
+     * "Elige rápido" games (S7): "Contrarreloj" and those of the course.
+     * ---
+     * Juegos «Elige rápido» (S7): «Contrarreloj» y los del curso.
+     */
+    val quickGames: List<QuickGameInfo> = listOf(QuickGame.BANK) +
+        courseRepository.course.value?.games.orEmpty().map(QuickGame::info)
+
     private companion object {
         const val FRENCH = "fr"
     }
 }
 
 /**
- * Games section (S4, H11; redesigned S5, H13): the five games as glass
- * plaques in two groups, one tap each, no scrolling.
+ * One tile of the Games screen.
  * ---
- * Sección Juegos (S4, H11; rediseñada S5, H13): los cinco juegos como
- * placas de cristal en dos grupos, un toque cada uno, sin desplazar.
+ * Una ficha de la pantalla de Juegos.
+ */
+private data class GameTileData(
+    val icon: String,
+    val title: String,
+    val record: String,
+    val accent: Color,
+    val onClick: () -> Unit,
+)
+
+/**
+ * Games section (S4, H11; redesigned S5, H13; S7: grid of compact
+ * tiles for the "Elige rápido" games): every game one tap away, no
+ * scrolling. Each game explains itself on its own intro.
+ * ---
+ * Sección Juegos (S4, H11; rediseñada S5, H13; S7: rejilla de fichas
+ * compactas para los juegos «Elige rápido»): cada juego a un toque, sin
+ * desplazar. Cada juego se explica en su propia presentación.
  */
 @Composable
 fun GamesScreen(
@@ -72,65 +98,77 @@ fun GamesScreen(
     onPlay: (GameKind) -> Unit,
     onPlayAuxiliary: () -> Unit,
     onPlayConcordance: () -> Unit,
+    onPlayQuick: (String) -> Unit,
     viewModel: GamesViewModel = hiltViewModel(),
 ) {
     val records = viewModel.recordStore
+    val pairTiles = GameKind.entries.map { kind ->
+        GameTileData(
+            icon = iconFor(kind),
+            title = kind.title,
+            record = shortRecord(records.bestGame(kind)),
+            accent = accentFor(kind),
+            onClick = { onPlay(kind) },
+        )
+    }
+    val frenchTiles = if (viewModel.hasFrenchGames) {
+        listOf(
+            GameTileData(
+                icon = "⚖️",
+                title = "Être o avoir",
+                record = shortRecord(records.bestAuxiliary()),
+                accent = Mia2fColors.Amber,
+                onClick = onPlayAuxiliary,
+            ),
+            GameTileData(
+                icon = "🧩",
+                title = "Concordancias",
+                record = shortRecord(records.bestConcordance()),
+                accent = Mia2fColors.Cyan,
+                onClick = onPlayConcordance,
+            ),
+        )
+    } else {
+        emptyList()
+    }
+    val quickTiles = viewModel.quickGames.mapIndexed { index, game ->
+        GameTileData(
+            icon = game.icon,
+            title = game.title,
+            record = shortRecord(records.bestQuick(game.id)),
+            accent = QUICK_ACCENTS[index % QUICK_ACCENTS.size],
+            onClick = { onPlayQuick(game.id) },
+        )
+    }
+    val pairRows = pairTiles.chunked(COLUMNS)
+    val quickRows = (frenchTiles + quickTiles).chunked(COLUMNS)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         GlassHeader(title = "Juegos", onBack = onBack)
         Section(
             "Parejas",
             "Empareja las dos columnas hasta que se acabe el tiempo.",
         )
-        GameRow(weight = 1.2f) {
-            GameKind.entries.forEach { kind ->
-                val best = records.bestGame(kind)
-                GameTile(
-                    icon = iconFor(kind),
-                    title = kind.title,
-                    description = null,
-                    record = shortRecord(best, "parejas"),
-                    accent = accentFor(kind),
-                    onClick = { onPlay(kind) },
-                )
-            }
-        }
-        if (viewModel.hasFrenchGames) {
-            Section(
-                "Contra la banca",
-                "${ConcordanceGame.QUESTIONS} preguntas contra el reloj",
-            )
-            GameRow(weight = 1f) {
-                val bestAux = records.bestAuxiliary()
-                GameTile(
-                    icon = "⚖️",
-                    title = "Être o avoir",
-                    description = "¿Con qué auxiliar va el participio?",
-                    record = shortRecord(bestAux, "aciertos"),
-                    accent = Mia2fColors.Amber,
-                    onClick = onPlayAuxiliary,
-                )
-                val bestConcord = records.bestConcordance()
-                GameTile(
-                    icon = "🧩",
-                    title = "Concordancias",
-                    description = "«Elles sont allées»: la forma que concuerda",
-                    record = shortRecord(bestConcord, "aciertos"),
-                    accent = Mia2fColors.Cyan,
-                    onClick = onPlayConcordance,
-                )
-            }
-        }
+        pairRows.forEach { GameRow(it) }
+        Section(
+            "Elige rápido",
+            "${QuickGame.QUESTIONS} preguntas contra el reloj",
+        )
+        quickRows.forEach { GameRow(it) }
     }
 }
 
 @Composable
 private fun Section(title: String, detail: String) {
-    Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+    Row(
+        modifier = Modifier.padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
@@ -140,72 +178,59 @@ private fun Section(title: String, detail: String) {
             detail,
             style = MaterialTheme.typography.bodySmall,
             color = Mia2fColors.TextSoft,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
+// Filas de COLUMNS fichas del mismo ancho; la última se completa con
+// huecos para que no se ensanchen.
+// ---
+// Rows of COLUMNS tiles of the same width; the last one is padded with
+// gaps so they do not widen.
 @Composable
-private fun ColumnScope.GameRow(
-    weight: Float,
-    content: @Composable RowScope.() -> Unit,
-) {
+private fun ColumnScope.GameRow(tiles: List<GameTileData>) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .weight(weight),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        content = content,
-    )
+            .weight(1f),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        tiles.forEach { GameTile(it) }
+        repeat(COLUMNS - tiles.size) {
+            Box(modifier = Modifier.weight(1f))
+        }
+    }
 }
 
 @Composable
-private fun RowScope.GameTile(
-    icon: String,
-    title: String,
-    description: String?,
-    record: String,
-    accent: Color,
-    onClick: () -> Unit,
-) {
+private fun RowScope.GameTile(tile: GameTileData) {
     GlassButtonBox(
-        onClick = onClick,
+        onClick = tile.onClick,
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight(),
-        accent = accent,
-        contentAlignment = Alignment.CenterStart,
+        accent = tile.accent,
+        corner = 18.dp,
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(icon, fontSize = 32.sp)
-            // Tres placas por fila son estrechas: título más pequeño.
-            // ---
-            // Three plaques per row are narrow: smaller title.
+            Text(tile.icon, fontSize = 24.sp, lineHeight = 28.sp)
             Text(
-                title,
-                style = if (description == null) {
-                    MaterialTheme.typography.titleSmall
-                } else {
-                    MaterialTheme.typography.titleMedium
-                },
+                tile.title,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            description?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Mia2fColors.TextSoft,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             Text(
-                record,
-                style = MaterialTheme.typography.labelLarge,
+                tile.record,
+                style = MaterialTheme.typography.labelSmall,
                 color = Mia2fColors.Amber,
                 maxLines = 1,
             )
@@ -228,10 +253,16 @@ private fun accentFor(kind: GameKind): Color = when (kind) {
 // Récord corto para las fichas: nivel y número (TimeBank.score).
 // ---
 // Short record for the tiles: level and count (TimeBank.score).
-private fun shortRecord(score: Int, unit: String): String =
+private fun shortRecord(score: Int): String =
     if (score <= 0) {
-        "Sin récord"
+        "—"
     } else {
-        "🏆 Niv. ${TimeBank.levelOf(score)} · " +
-            "${TimeBank.countOf(score)} $unit"
+        "🏆 ${TimeBank.levelOf(score)} · ${TimeBank.countOf(score)}"
     }
+
+private const val COLUMNS = 4
+
+private val QUICK_ACCENTS = listOf(
+    Mia2fColors.Blue, Mia2fColors.Violet, Mia2fColors.Rose,
+    Mia2fColors.Mint, Mia2fColors.Amber, Mia2fColors.Cyan,
+)

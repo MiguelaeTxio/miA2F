@@ -23,6 +23,32 @@ data class UnitContent(
     val pairs: Map<String, List<List<String>>>? = null,
     val pronunciation: List<BankSentence>? = null,
     val writing: List<WritingTask>? = null,
+    val games: List<QuickItem>? = null,
+)
+
+/**
+ * One question of a quick-choice game (S7, H11): game is the id of
+ * the game in the course; prompt may carry a ___ gap; hint is a short
+ * line above it; say, if present, is read by the phone's voice
+ * instead of showing the prompt until the answer; answer is one of the
+ * 2 to 4 options; why explains it.
+ * ---
+ * Una pregunta de un juego de elección rápida (S7, H11): game es el id
+ * del juego en el curso; prompt puede llevar un hueco ___; hint es una
+ * línea corta encima; say, si está, lo lee la voz del móvil en vez de
+ * mostrar el enunciado hasta contestar; answer es una de las 2 a 4
+ * opciones; why lo explica.
+ */
+data class QuickItem(
+    val id: String,
+    val game: String,
+    val conceptId: String,
+    val prompt: String,
+    val hint: String? = null,
+    val say: String? = null,
+    val options: List<String>,
+    val answer: String,
+    val why: String? = null,
 )
 
 /**

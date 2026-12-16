@@ -29,6 +29,7 @@ import com.miguelaetxio.mia2f.ui.access.AccessViewModel
 import com.miguelaetxio.mia2f.ui.course.CourseScreen
 import com.miguelaetxio.mia2f.ui.games.AuxiliaryGameScreen
 import com.miguelaetxio.mia2f.ui.games.ConcordanceGameScreen
+import com.miguelaetxio.mia2f.ui.games.QuickGameScreen
 import com.miguelaetxio.mia2f.ui.games.GameScreen
 import com.miguelaetxio.mia2f.ui.games.GamesScreen
 import com.miguelaetxio.mia2f.ui.history.HistoryScreen
@@ -138,6 +139,7 @@ private fun AppRoot(
     var gameRun by rememberSaveable { mutableStateOf(0) }
     var showAuxiliaryGame by rememberSaveable { mutableStateOf(false) }
     var showConcordanceGame by rememberSaveable { mutableStateOf(false) }
+    var quickGameId by rememberSaveable { mutableStateOf<String?>(null) }
     var practiceIds by rememberSaveable { mutableStateOf(listOf<String>()) }
     // Clave nueva en cada apertura para recalcular el progreso.
     // ---
@@ -192,7 +194,7 @@ private fun AppRoot(
     // the syllabus, the settings and any lesson or exercise, which have
     // their own audio.
     val isGames = gameKind != null || showAuxiliaryGame ||
-        showConcordanceGame || showGames
+        showConcordanceGame || quickGameId != null || showGames
     val isExercise = showSettings || showCourse || showLesson ||
         showPracticePicker || showPronunciation || showListening ||
         showReading
@@ -233,6 +235,11 @@ private fun AppRoot(
             onBack = { showConcordanceGame = false },
             viewModel = hiltViewModel(key = "concordance-$gameRun"),
         )
+        quickGameId != null -> QuickGameScreen(
+            gameId = quickGameId.orEmpty(),
+            onBack = { quickGameId = null },
+            viewModel = hiltViewModel(key = "quick-$gameRun"),
+        )
         showGames -> GamesScreen(
             onBack = { showGames = false },
             onPlay = { kind ->
@@ -246,6 +253,10 @@ private fun AppRoot(
             onPlayConcordance = {
                 gameRun += 1
                 showConcordanceGame = true
+            },
+            onPlayQuick = { id ->
+                gameRun += 1
+                quickGameId = id
             },
         )
         showPracticePicker -> PracticePickerScreen(

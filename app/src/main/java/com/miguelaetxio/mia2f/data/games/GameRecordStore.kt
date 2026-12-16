@@ -72,6 +72,24 @@ class GameRecordStore @Inject constructor(
     fun saveConcordance(score: Int): Boolean =
         saveIfBetter(KEY_CONCORD, score)
 
+    /**
+     * "Elige rápido" game (S7, H11): best score, per course and game.
+     * ---
+     * Juego «Elige rápido» (S7, H11): récord, por curso y juego.
+     */
+    fun bestQuick(gameId: String): Int = prefs.getInt(quickKey(gameId), 0)
+
+    /**
+     * Saves an "Elige rápido" score; true if it beats the record.
+     * ---
+     * Guarda una puntuación de «Elige rápido»; true si bate el récord.
+     */
+    fun saveQuick(gameId: String, score: Int): Boolean =
+        saveIfBetter(quickKey(gameId), score)
+
+    private fun quickKey(gameId: String) =
+        "quick_${courseRepository.activeCourseId.value}_${gameId}_level"
+
     private fun saveIfBetter(key: String, points: Int): Boolean {
         if (points <= prefs.getInt(key, 0)) return false
         prefs.edit().putInt(key, points).apply()

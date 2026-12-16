@@ -136,5 +136,17 @@ enum class GamePace(val references: List<Long>) {
     // Two buttons and an almost reflex answer: with 3 s it was far too
     // easy (Miguel Ángel, S6). It starts at 2 s and drops like the pairs.
     AUXILIARY(listOf(2_000L, 2_000L, 1_500L, 1_000L)),
+
+    // Juegos «Elige rápido» (S7, decisión del modelo, a ajustar al
+    // probar): respuesta corta como en las parejas; frase que hay que
+    // leer entera, algo más; ejercicio completo del banco, con cuatro
+    // opciones largas, más aún.
+    // ---
+    // "Elige rápido" games (S7, the model's decision, to tune when
+    // tried): short answer, like the pairs; a whole sentence to read, a
+    // bit more; a full bank exercise with four long options, more still.
+    QUICK(listOf(3_000L, 3_000L, 2_500L, 2_000L)),
+    READ(listOf(4_000L, 4_000L, 3_500L, 3_000L)),
+    BANK(listOf(6_000L, 6_000L, 5_000L, 4_000L)),
 }
 
