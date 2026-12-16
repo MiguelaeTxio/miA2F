@@ -84,11 +84,25 @@ diálogo». Falta la verificación en el móvil.
 
 ---
 
+## COMPLETADAS EN S6 (2026-12-04 a 2026-12-16)
+
+- Miguel Ángel elige la opción 2: preguntas y respuestas de Escucha y
+  Lectura en francés, como el DELF A2 (`606b619`). Solo la comprensión
+  decide el acierto; las faltas de francés se muestran como leves y no
+  cuentan. Afecta también a las partes de examen.
+- Desde H15 (S6) Escuchar y Leer usan los textos fijos de `miCursos`
+  (4 audiciones y 4 lecturas por unidad, 4 preguntas de 4 opciones);
+  Gemini ya no genera los diálogos.
+
+---
+
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
 
-1. **Verificación en el móvil de Miguel Ángel.** Dos voces (o tonos)
-   distinguibles; velocidad lenta; una respuesta bien y otra mal a
-   propósito; transcripción al final; historial y «Mi progreso».
+1. **Verificación en el móvil de Miguel Ángel.** Escuchar y Leer con
+   el contenido de `miCursos`: dos voces distinguibles, velocidad
+   lenta, 4 preguntas en francés por texto, una bien y otra mal a
+   propósito, transcripción al final, historial y «Mi progreso».
+   Cualquier fallo, corregirlo con evidencia.
 
 ---
 

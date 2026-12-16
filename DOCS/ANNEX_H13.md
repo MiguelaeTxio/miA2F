@@ -65,4 +65,20 @@ una interfaz que sea atrayente.»
   perfil del primer arranque, avisos de copia en Drive, diálogos y la
   comprobación de voz.
 
+## COMPLETADAS EN S6 (2026-12-04 a 2026-12-16)
+
+- Miguel Ángel, en el móvil: «Se ve muy bien, y la interfaz nueva es
+  muy bonita».
+- Fallo real del móvil: los textos grandes se solapaban al ocupar dos
+  líneas (nota de Pronunciación). Interlineado ≈ 1,15 × tamaño en todos
+  los textos de 24 sp o más (`ba8654a`).
+- Ajustes con 8 pestañas en la TOTAL (Sonido y Copia nuevas): los
+  nombres se cortan, los iconos se distinguen.
+
+## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
+
+1. **Seguir con el punto 6** (verificación en el móvil) a medida que
+   Miguel Ángel use la app: cada fallo o retoque que señale, corregirlo
+   con evidencia y build verde.
+
 ## REGISTRO DE SESIONES

@@ -82,31 +82,51 @@ alumno se supere a sí mismo.»
 
 ---
 
+## COMPLETADAS EN S6 (2026-12-09 a 2026-12-16)
+
+- Más presión en los juegos (`45e8c5c`): cuenta atrás con pitidos,
+  destellos y sonido por acierto o fallo, fondo que enrojece, tic en los
+  últimos segundos, primera tanda de Relacionados más corta.
+- Desde H15: los juegos de parejas usan los diccionarios de cada unidad
+  en `miCursos` (sin Gemini).
+- Reloj común `TimeBank` en todos los juegos (`a92c643`): salida a
+  10 s (primero 5 s, «demasiado poco»), acierto en t s suma
+  referencia − t, el reloj no se para; parejas en una sola partida con
+  tablero que se rellena; fuera topes por pregunta y fin por tres
+  fallos seguidos.
+- Niveles al llegar a 20 s (`26314b2`): el reloj vuelve a 10 s y el
+  fallo cuesta el doble en cada nivel; en parejas, 10 filas desde el
+  nivel 2 y referencia 2,5 s y 2 s desde el 3. Récord: nivel y luego
+  número.
+- Fallo con castigo fijo de 1 s doblado por nivel (antes el doble de lo
+  tardado, que sacaba de la partida con un solo fallo lento).
+- «Être o avoir» más difícil: referencia 2 s, 1,5 s y 1 s
+  (`GamePace`); los demás, bien según Miguel Ángel.
+- Música original sin derechos: jazz sigiloso en los juegos y vals
+  musette en el menú (`tools/music/`), reproductor único `AppMusic`
+  (silencio en clases y ejercicios); pestaña Sonido en Ajustes para
+  quitar música y pitidos.
+- Detalle de cada punto en las secciones de S6 del registro.
+
+---
+
 ## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
 
-1. **Juego nuevo «Concordancias»** (petición de Miguel Ángel al cerrar
-   S4), del mismo estilo que «Être o avoir» y con sus mismas reglas
-   (banca de 30 s con fallo al doble, tope de 1,75 s que baja 0,25 s
-   por fallo hasta 0,5 s, tres fallos seguidos acaban, fondo al rojo,
-   destellos, sonidos, cuenta atrás, créditos con «Para repasar» y
-   récord por aciertos, con su propia clave):
-   - En pantalla, sujeto + auxiliar être conjugado + hueco, y tres
-     botones con tres concordancias del mismo participio al azar
-     (p. ej. «Elles sont ___»: allé / allée / allées). Una es la
-     correcta; las otras dos, dos de las demás formas (-é, -ée, -és,
-     -ées, o la forma propia si el participio es irregular: né, venu,
-     mort…).
-   - Participios de los verbos de être del juego anterior, incluidos
-     los pronominales con su pronombre («Elle s'est ___»: levé / levée
-     / levés).
-   - Solo sujetos con género y número inequívocos: il, elle, ils,
-     elles y sujetos nominales (Marie, Paul et Luc, mes sœurs, les
-     garçons…). Nada de je, tu, nous ni vous.
-   - Partida de 50 preguntas, como el juego anterior.
-   - Tarjeta propia en la sección Juegos con su récord.
-2. **Verificación en el móvil** de los juegos: parejas (tandas,
-   relleno, récords), «Être o avoir» (todas las reglas de arriba) y
-   «Concordancias» cuando exista.
+1. **Más juegos a partir del contenido de fr-a2** (tarea fijada por
+   Miguel Ángel al cerrar S6). Recorrer los temarios y el contenido de
+   las 12 unidades en `miCursos` (`fr/A2/course.json` y
+   `fr/A2/content/uNN.json`) y presentar a Miguel Ángel una propuesta
+   de juegos nuevos, cada uno ligado a conceptos concretos del curso,
+   con la mecánica común ya construida (`TimeBank`, `GamePace`,
+   niveles, pitidos, destellos, música, récord por nivel). Construir
+   los que apruebe, uno por commit con build verde. Todo el contenido
+   que necesiten (listas de verbos, frases, pares) va en `miCursos`
+   dentro del formato de unidad (§4.9: nada fijo al francés en la app)
+   y pasa el validador.
+2. **Verificación en el móvil** de los juegos: reloj, niveles, castigo
+   fijo, «Être o avoir» con la referencia nueva, música de menú y de
+   juegos, pestaña Sonido. Ajustar los valores con lo que diga Miguel
+   Ángel.
 
 ---
 

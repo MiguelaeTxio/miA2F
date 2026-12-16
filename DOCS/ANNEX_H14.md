@@ -76,4 +76,14 @@ app, y que cada curso lleve su propio progreso.
   comprensión van en el idioma del curso salvo que su ficha diga
   `instruction`.
 
+## COMPLETADAS EN S6 (2026-12-09)
+
+Puntos 1-5 (ver «Estado»). Directriz §4.9 del documento maestro: idioma
+y nivel salen del archivo de curso.
+
+## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
+
+1. **Punto 6, verificación en el móvil**, con los criterios de
+   «Estado». Cualquier fallo, corregirlo con evidencia.
+
 ## REGISTRO DE SESIONES

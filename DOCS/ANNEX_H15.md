@@ -213,6 +213,36 @@ Miguel Ángel (11:36), sobre el diseño anterior:
     (24 de examen) y diccionarios de los juegos en todas las unidades
     (participios en u01 y u03). Validador sin errores.
 
+## COMPLETADAS EN S6 (2026-12-12 a 2026-12-16)
+
+- Puntos 1-6 hechos (ver «Estado»): contenido fijo en `miCursos` (fr-a2
+  versión 15, 12 unidades, 2200 ejercicios), motor sin IA, Escuchar,
+  Leer y juegos con contenido fijo, redacción y pronunciación con
+  Gemini, versiones TOTAL/MEDIA/BÁSICA por QR firmado.
+- Punto 7 empezado en el móvil: «va realmente bien» y los ejercicios ya
+  no esperan a cargar. Fallos reales corregidos: textos solapados
+  (H13) y la BÁSICA pedía «Escanear clave» de Gemini (`e0636d0`, el
+  aviso solo sale en la TOTAL).
+- Añadidos tras las pruebas (ver el registro): QR de instalación,
+  progreso solo en el móvil y copia en archivo, QR de acceso sin
+  compartir ni capturas, versión de profesorado.
+- Proceso para la Escuela con clave propia explicado a Miguel Ángel:
+  clave en AI Studio con límite de gasto mensual, QR de la media (o de
+  profesorado) con esa clave, clave nueva cada curso.
+
+## HOJA DE RUTA PARA LA SIGUIENTE SESIÓN
+
+1. **Punto 7 con el móvil de Sofía** (Miguel Ángel lo prueba el
+   2026-12-16): instalar con el QR de instalación, activar con el QR de
+   profesorado (si cuesta leerlo, agrandar el QR en pantalla), enseñar
+   el QR de alumnos desde su pestaña QR y completar el alta de un
+   alumno en otro móvil. Comprobar que las capturas salen en negro.
+   Cualquier fallo, corregirlo con evidencia («Subir logs a Drive» si
+   es de funcionamiento).
+2. **Resto del punto 7**: redacción y pronunciación con Gemini en la
+   TOTAL, BÁSICA sin redacción ni corrección con IA, copia en archivo
+   y recuperación en el mismo móvil.
+
 ## REGISTRO DE SESIONES
 
 ### QR de instalación (S6, 2026-12-13)
