@@ -28,6 +28,7 @@ import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.games.QuickGame
 import com.miguelaetxio.mia2f.data.games.QuickGameInfo
+import com.miguelaetxio.mia2f.data.games.SnakeGame
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
@@ -85,12 +86,12 @@ private data class GameTileData(
 
 /**
  * Games section (S4, H11; redesigned S5, H13; S7: grid of compact
- * tiles for the "Elige rápido" games): every game one tap away, no
- * scrolling. Each game explains itself on its own intro.
+ * tiles for the "Elige rápido" games and the "Arcade" row with the
+ * snake): every game one tap away, no scrolling. Each game explains itself on its own intro.
  * ---
  * Sección Juegos (S4, H11; rediseñada S5, H13; S7: rejilla de fichas
- * compactas para los juegos «Elige rápido»): cada juego a un toque, sin
- * desplazar. Cada juego se explica en su propia presentación.
+ * compactas para los juegos «Elige rápido» y la fila «Arcade» con la
+ * serpiente): cada juego a un toque, sin desplazar. Cada juego se explica en su propia presentación.
  */
 @Composable
 fun GamesScreen(
@@ -99,6 +100,7 @@ fun GamesScreen(
     onPlayAuxiliary: () -> Unit,
     onPlayConcordance: () -> Unit,
     onPlayQuick: (String) -> Unit,
+    onPlaySnake: () -> Unit,
     viewModel: GamesViewModel = hiltViewModel(),
 ) {
     val records = viewModel.recordStore
@@ -140,6 +142,18 @@ fun GamesScreen(
             onClick = { onPlayQuick(game.id) },
         )
     }
+    // Serpiente (S7): de la app, común a todos los cursos.
+    // ---
+    // Snake (S7): the app's own, common to every course.
+    val arcadeTiles = listOf(
+        GameTileData(
+            icon = "🐍",
+            title = "Serpiente",
+            record = shortRecord(records.bestQuick(SnakeGame.ID)),
+            accent = Mia2fColors.Mint,
+            onClick = onPlaySnake,
+        ),
+    )
     val pairRows = pairTiles.chunked(COLUMNS)
     val quickRows = (frenchTiles + quickTiles).chunked(COLUMNS)
     Column(
@@ -159,6 +173,8 @@ fun GamesScreen(
             "${QuickGame.QUESTIONS} preguntas contra el reloj",
         )
         quickRows.forEach { GameRow(it) }
+        Section("Arcade", "Los clásicos, con preguntas del curso")
+        GameRow(arcadeTiles)
     }
 }
 

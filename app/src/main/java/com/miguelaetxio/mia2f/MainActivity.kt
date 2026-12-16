@@ -30,6 +30,7 @@ import com.miguelaetxio.mia2f.ui.course.CourseScreen
 import com.miguelaetxio.mia2f.ui.games.AuxiliaryGameScreen
 import com.miguelaetxio.mia2f.ui.games.ConcordanceGameScreen
 import com.miguelaetxio.mia2f.ui.games.QuickGameScreen
+import com.miguelaetxio.mia2f.ui.games.SnakeGameScreen
 import com.miguelaetxio.mia2f.ui.games.GameScreen
 import com.miguelaetxio.mia2f.ui.games.GamesScreen
 import com.miguelaetxio.mia2f.ui.history.HistoryScreen
@@ -140,6 +141,7 @@ private fun AppRoot(
     var showAuxiliaryGame by rememberSaveable { mutableStateOf(false) }
     var showConcordanceGame by rememberSaveable { mutableStateOf(false) }
     var quickGameId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showSnakeGame by rememberSaveable { mutableStateOf(false) }
     var practiceIds by rememberSaveable { mutableStateOf(listOf<String>()) }
     // Clave nueva en cada apertura para recalcular el progreso.
     // ---
@@ -194,7 +196,8 @@ private fun AppRoot(
     // the syllabus, the settings and any lesson or exercise, which have
     // their own audio.
     val isGames = gameKind != null || showAuxiliaryGame ||
-        showConcordanceGame || quickGameId != null || showGames
+        showConcordanceGame || quickGameId != null || showSnakeGame ||
+        showGames
     val isExercise = showSettings || showCourse || showLesson ||
         showPracticePicker || showPronunciation || showListening ||
         showReading
@@ -240,6 +243,10 @@ private fun AppRoot(
             onBack = { quickGameId = null },
             viewModel = hiltViewModel(key = "quick-$gameRun"),
         )
+        showSnakeGame -> SnakeGameScreen(
+            onBack = { showSnakeGame = false },
+            viewModel = hiltViewModel(key = "snake-$gameRun"),
+        )
         showGames -> GamesScreen(
             onBack = { showGames = false },
             onPlay = { kind ->
@@ -257,6 +264,10 @@ private fun AppRoot(
             onPlayQuick = { id ->
                 gameRun += 1
                 quickGameId = id
+            },
+            onPlaySnake = {
+                gameRun += 1
+                showSnakeGame = true
             },
         )
         showPracticePicker -> PracticePickerScreen(
