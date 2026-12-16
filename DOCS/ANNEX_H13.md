@@ -56,7 +56,7 @@ una interfaz que sea atrayente.»
 
 ---
 
-## ESTADO (S5, 2026-12-03)
+## COMPLETADAS EN S5 (2026-12-03, cerrada el 2026-12-16)
 
 - Puntos 1-5 hechos (commits `81cb4a1`, `5b86afd`, `3bbbd08`,
   `0c845c8`; los cuatro builds verdes). Queda el 6: verificación en el

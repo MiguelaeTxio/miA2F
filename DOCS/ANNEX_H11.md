@@ -82,6 +82,24 @@ alumno se supere a sí mismo.»
 
 ---
 
+## COMPLETADAS EN S5 (2026-12-03, cerrada el 2026-12-16)
+
+- **Concordancias** (`7809578`): sujeto + être conjugado + hueco y tres
+  concordancias del mismo participio, una correcta. Datos en
+  `data/games/ConcordanceGame.kt` (reutiliza las listas de être de
+  `AuxiliaryGame`). 50 frases: los 33 verbos de être una vez y 17
+  repetidos al azar, sin repetir verbo con el mismo sujeto; 16 sujetos
+  de género y número inequívocos (il, elle, ils, elles y nominales);
+  infinitivo encima de la frase; «assis» solo tiene tres formas.
+  Récord `concordance_right_50cap`, tarjeta en Juegos.
+- Miguel Ángel: «Hiper difícil. Hay que aumentar un poco el tiempo
+  inicial.» Tope inicial de 1,75 s a 2,5 s solo en Concordancias
+  (`8f524ba`). En S6 los topes por pregunta se sustituyeron por el
+  reloj común `TimeBank`.
+- Builds 47155369016 y 47157316889 verdes.
+
+---
+
 ## COMPLETADAS EN S6 (2026-12-09 a 2026-12-16)
 
 - Más presión en los juegos (`45e8c5c`): cuenta atrás con pitidos,

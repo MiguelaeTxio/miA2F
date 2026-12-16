@@ -2,7 +2,8 @@
 
 **Última sesión cerrada:** S6 (2026-12-04 a 2026-12-16).
 **Sesiones abiertas:** las bitácoras de `DOCS/SESSION/BITACORAS/`
-(queda abierta la de S5).
+(queda abierta la de S7; S5 se cerró el 2026-12-16 a petición de
+Miguel Ángel).
 
 > Desde 2026-11-29 (sesiones por tarea) este archivo **no es el punto de
 > continuidad mientras una sesión está abierta**: lo es su bitácora.
