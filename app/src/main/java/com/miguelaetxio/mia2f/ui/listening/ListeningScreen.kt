@@ -34,8 +34,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.speech.VoiceStatus
 import com.miguelaetxio.mia2f.data.study.Grade
 import com.miguelaetxio.mia2f.ui.common.MarkdownText
+import com.miguelaetxio.mia2f.ui.common.OptionPlaques
+import com.miguelaetxio.mia2f.ui.common.TextPlaque
 import com.miguelaetxio.mia2f.ui.common.VoiceNotice
-import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
@@ -105,13 +106,17 @@ fun ListeningScreen(
             }
             is ListeningState.Working -> {
                 if (isReading) {
-                    // El texto ocupa lo que sobra y se desplaza solo él.
+                    // El texto ocupa lo que necesita de lo que sobra tras las
+                    // respuestas, y solo él se desplaza (S8: sin chapa
+                    // vacía ni respuestas cortadas).
                     // ---
-                    // The text takes the room left and only it scrolls.
+                    // The text takes what it needs of the room left after
+                    // the answers, and only it scrolls (S8: no empty plaque
+                    // nor cut answers).
                     GlassPanel(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
+                            .weight(1f, fill = false),
                     ) {
                         Text(
                             current.readingText.joinToString(" "),
@@ -150,25 +155,7 @@ private fun ActionPlaque(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-) {
-    GlassButtonBox(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(60.dp),
-        accent = accent,
-        enabled = enabled,
-    ) {
-        Text(
-            text,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
-    }
-}
+) = TextPlaque(text, accent, onClick, modifier, enabled)
 
 @Composable
 private fun Player(
@@ -226,7 +213,7 @@ private fun ColumnScope.QuestionContent(
         } else {
             Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(1f, fill = false)
         },
         accent = when {
             correction == null -> Color.White
@@ -302,25 +289,10 @@ private fun ColumnScope.QuestionContent(
                 Text("Corrigiendo…")
             }
         }
-        // Elegir entre 4 (H15): un toque responde, de dos en dos.
+        // Elegir entre 4 (H15): un toque responde.
         // ---
-        // Choose among 4 (H15): one tap answers, two per row.
-        options != null -> Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            options.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { option ->
-                        ActionPlaque(
-                            text = option,
-                            accent = Mia2fColors.Blue,
-                            onClick = { viewModel.submit(option) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
+        // Choose among 4 (H15): one tap answers.
+        options != null -> OptionPlaques(options, viewModel::submit)
         else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionPlaque(
                 text = "Corregir",

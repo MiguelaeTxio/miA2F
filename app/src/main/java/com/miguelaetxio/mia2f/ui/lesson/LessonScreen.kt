@@ -36,7 +36,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.study.Grade
 import com.miguelaetxio.mia2f.data.study.StudySession
 import com.miguelaetxio.mia2f.ui.common.MarkdownText
-import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
+import com.miguelaetxio.mia2f.ui.common.OptionPlaques
+import com.miguelaetxio.mia2f.ui.common.TextPlaque
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
@@ -141,25 +142,7 @@ private fun ActionPlaque(
     accent: Color,
     onClick: () -> Unit,
     enabled: Boolean = true,
-) {
-    GlassButtonBox(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp),
-        accent = accent,
-        enabled = enabled,
-    ) {
-        Text(
-            text,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
-    }
-}
+) = TextPlaque(text, accent, onClick, enabled = enabled)
 
 /**
  * One segment per exercise: done, current and still to do.
@@ -211,10 +194,14 @@ private fun ColumnScope.WorkingContent(
         color = Mia2fColors.TextSoft,
     )
     val correction = state.correction
+    // El enunciado ocupa lo que necesita; las respuestas, siempre
+    // enteras (S8).
+    // ---
+    // The prompt takes what it needs; the answers, always whole (S8).
     GlassPanel(
         modifier = Modifier
             .fillMaxWidth()
-            .weight(1f),
+            .weight(1f, fill = false),
         accent = when {
             correction == null -> Color.White
             correction.isCorrect -> Mia2fColors.Mint
@@ -292,26 +279,10 @@ private fun ColumnScope.WorkingContent(
                 Text("Corrigiendo…")
             }
         }
-        // Elegir entre 4 (H15): un toque responde, de dos en dos.
+        // Elegir entre 4 (H15): un toque responde.
         // ---
-        // Choose among 4 (H15): one tap answers, two per row.
-        options != null -> Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            options.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { option ->
-                        Box(modifier = Modifier.weight(1f)) {
-                            ActionPlaque(
-                                text = option,
-                                accent = Mia2fColors.Blue,
-                                onClick = { onSubmit(option) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        // Choose among 4 (H15): one tap answers.
+        options != null -> OptionPlaques(options, onSubmit)
         else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(modifier = Modifier.weight(1f)) {
                 ActionPlaque(

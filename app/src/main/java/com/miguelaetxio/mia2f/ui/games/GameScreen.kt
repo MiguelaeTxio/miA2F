@@ -28,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.GameKind
 import com.miguelaetxio.mia2f.data.games.TimeBank
+import com.miguelaetxio.mia2f.ui.theme.FitText
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
@@ -282,14 +283,14 @@ private fun Tile(
         // The chosen or wrong tile, much more intense than the rest.
         strength = if (isWrong || isSelected) 2.6f else 0.7f,
     ) {
-        Text(
+        FitText(
             text,
-            fontSize = 14.sp,
+            modifier = Modifier.padding(horizontal = 6.dp),
+            maxFontSize = 14.sp,
+            minFontSize = 9.sp,
+            maxLines = 2,
             fontWeight = if (isSelected) FontWeight.Bold else
                 FontWeight.Normal,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            modifier = Modifier.padding(horizontal = 6.dp),
         )
     }
 }

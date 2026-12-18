@@ -11,9 +11,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.miguelaetxio.mia2f.ui.theme.FitText
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
 
@@ -55,12 +57,14 @@ fun UnitPlaque(
                 lineHeight = 30.sp,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
+            FitText(
                 title,
-                style = MaterialTheme.typography.labelMedium,
+                maxFontSize = 12.sp,
+                minFontSize = 9.sp,
+                maxLines = 3,
                 color = Mia2fColors.Text,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Start,
             )
             footer()
         }

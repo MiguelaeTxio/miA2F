@@ -1,6 +1,8 @@
 package com.miguelaetxio.mia2f.ui.theme
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -33,11 +36,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /**
@@ -102,6 +110,52 @@ fun Modifier.glass(
             style = Stroke(width = outer),
         )
     }
+}
+
+/**
+ * Text that never spills out of its plaque (S8, H13): it wraps up to
+ * maxLines and, if it still does not fit the room it is given, shrinks
+ * step by step down to minFontSize. The line height follows the size.
+ * ---
+ * Texto que nunca se sale de su placa (S8, H13): se parte hasta
+ * maxLines y, si aun así no cabe en el sitio que recibe, se encoge
+ * poco a poco hasta minFontSize. El interlineado sigue al tamaño.
+ */
+@Composable
+fun FitText(
+    text: String,
+    modifier: Modifier = Modifier,
+    maxFontSize: TextUnit = 19.sp,
+    minFontSize: TextUnit = 11.sp,
+    maxLines: Int = 3,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    textAlign: TextAlign = TextAlign.Center,
+) {
+    val resolved = color.takeOrElse {
+        style.color.takeOrElse { LocalContentColor.current }
+    }
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = style.merge(
+            TextStyle(
+                color = resolved,
+                fontSize = maxFontSize,
+                fontWeight = fontWeight ?: style.fontWeight,
+                textAlign = textAlign,
+                lineHeight = 1.15.em,
+            ),
+        ),
+        overflow = TextOverflow.Ellipsis,
+        maxLines = maxLines,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = minFontSize,
+            maxFontSize = maxFontSize,
+            stepSize = 1.sp,
+        ),
+    )
 }
 
 /**
@@ -194,20 +248,22 @@ fun GlassTile(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(icon, fontSize = 26.sp)
-            Text(
+            FitText(
                 title,
-                style = MaterialTheme.typography.titleMedium,
+                maxFontSize = 16.sp,
+                minFontSize = 11.sp,
+                maxLines = 2,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
             )
             subtitle?.let {
-                Text(
+                FitText(
                     it,
-                    style = MaterialTheme.typography.bodySmall,
+                    maxFontSize = 12.sp,
+                    minFontSize = 9.sp,
+                    maxLines = 2,
                     color = Mia2fColors.TextSoft,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Start,
                 )
             }
         }
@@ -242,13 +298,14 @@ fun GlassHeader(
             Text("←", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(modifier = Modifier.size(14.dp))
-        Text(
+        FitText(
             title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            maxFontSize = 24.sp,
+            minFontSize = 14.sp,
+            maxLines = 2,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Start,
         )
         trailing()
     }
@@ -324,13 +381,14 @@ fun GlassTabs(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(icon, fontSize = 20.sp)
-                    Text(
+                    FitText(
                         label,
-                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                        maxFontSize = 11.sp,
+                        minFontSize = 8.sp,
+                        maxLines = 1,
                         fontWeight = if (isSelected) FontWeight.Bold else
                             FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

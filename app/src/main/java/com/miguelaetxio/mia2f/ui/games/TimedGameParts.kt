@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.miguelaetxio.mia2f.data.games.GamePace
 import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.ui.music.LocalSoundEffects
+import com.miguelaetxio.mia2f.ui.theme.FitText
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
@@ -246,12 +247,13 @@ internal fun AnswerPlaque(
         accent = accent,
         enabled = enabled,
     ) {
-        Text(
+        FitText(
             text,
-            fontSize = fontSize,
-            lineHeight = fontSize * 1.15f,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            maxFontSize = fontSize,
+            minFontSize = 11.sp,
+            maxLines = 3,
             fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
         )
     }
 }
