@@ -22,6 +22,7 @@ data class QuickGameInfo(
     val description: String,
     val pace: GamePace,
     val isListening: Boolean,
+    val group: String? = null,
 )
 
 /**
@@ -124,6 +125,7 @@ object QuickGame {
             else -> GamePace.QUICK
         },
         isListening = game.pace == PACE_LISTEN,
+        group = game.group,
     )
 
     /**

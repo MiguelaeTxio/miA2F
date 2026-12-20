@@ -12,7 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import com.miguelaetxio.mia2f.data.course.CourseGameGroup
 import com.miguelaetxio.mia2f.data.course.CourseLanguage
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.games.GameKind
@@ -65,6 +71,16 @@ class GamesViewModel @Inject constructor(
      */
     val quickGames: List<QuickGameInfo> = listOf(QuickGame.BANK) +
         courseRepository.course.value?.games.orEmpty().map(QuickGame::info)
+
+    /**
+     * Folders of games of the course (S8): only those with games.
+     * ---
+     * Carpetas de juegos del curso (S8): solo las que tienen juegos.
+     */
+    val gameGroups: List<CourseGameGroup> =
+        courseRepository.course.value?.gameGroups.orEmpty().filter { group ->
+            quickGames.any { it.group == group.id }
+        }
 
     private companion object {
         const val FRENCH = "fr"
@@ -133,13 +149,41 @@ fun GamesScreen(
     } else {
         emptyList()
     }
+    // Carpeta abierta (S8): sus juegos en una rejilla propia.
+    // ---
+    // Open folder (S8): its games in a grid of their own.
+    var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    val groupIds = viewModel.gameGroups.map { it.id }.toSet()
     val quickTiles = viewModel.quickGames.mapIndexed { index, game ->
-        GameTileData(
+        game to GameTileData(
             icon = game.icon,
             title = game.title,
             record = shortRecord(records.bestQuick(game.id)),
             accent = QUICK_ACCENTS[index % QUICK_ACCENTS.size],
             onClick = { onPlayQuick(game.id) },
+        )
+    }
+    val folder = viewModel.gameGroups.firstOrNull { it.id == openGroup }
+    if (folder != null) {
+        BackHandler { openGroup = null }
+        GroupScreen(
+            group = folder,
+            tiles = quickTiles.filter { it.first.group == folder.id }
+                .map { it.second },
+            onBack = { openGroup = null },
+        )
+        return
+    }
+    val looseTiles = quickTiles.filter { it.first.group !in groupIds }
+        .map { it.second }
+    val folderTiles = viewModel.gameGroups.mapIndexed { index, group ->
+        val count = quickTiles.count { it.first.group == group.id }
+        GameTileData(
+            icon = group.icon,
+            title = group.title,
+            record = "📂 $count juegos",
+            accent = QUICK_ACCENTS[(index + 2) % QUICK_ACCENTS.size],
+            onClick = { openGroup = group.id },
         )
     }
     // Serpiente (S7): de la app, común a todos los cursos.
@@ -155,7 +199,8 @@ fun GamesScreen(
         ),
     )
     val pairRows = pairTiles.chunked(COLUMNS)
-    val quickRows = (frenchTiles + quickTiles).chunked(COLUMNS)
+    val quickRows = (frenchTiles + looseTiles + folderTiles)
+        .chunked(COLUMNS)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -175,6 +220,35 @@ fun GamesScreen(
         quickRows.forEach { GameRow(it) }
         Section("Arcade", "Los clásicos, con preguntas del curso")
         GameRow(arcadeTiles)
+    }
+}
+
+/**
+ * A folder of games opened (S8): its games in rows of COLUMNS, with at
+ * least FOLDER_ROWS rows so the tiles keep the size of the main grid.
+ * ---
+ * Una carpeta de juegos abierta (S8): sus juegos en filas de COLUMNS,
+ * con FOLDER_ROWS filas como mínimo para que las fichas conserven el
+ * tamaño de la rejilla principal.
+ */
+@Composable
+private fun GroupScreen(
+    group: CourseGameGroup,
+    tiles: List<GameTileData>,
+    onBack: () -> Unit,
+) {
+    val rows = tiles.chunked(COLUMNS)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GlassHeader(title = "${group.icon} ${group.title}", onBack = onBack)
+        Section("Elige rápido", "${QuickGame.QUESTIONS} preguntas contra " +
+            "el reloj")
+        rows.forEach { GameRow(it) }
+        repeat(FOLDER_ROWS - rows.size) { GameRow(emptyList()) }
     }
 }
 
@@ -281,6 +355,8 @@ private fun shortRecord(score: Int): String =
     }
 
 private const val COLUMNS = 4
+
+private const val FOLDER_ROWS = 6
 
 private val QUICK_ACCENTS = listOf(
     Mia2fColors.Blue, Mia2fColors.Violet, Mia2fColors.Rose,

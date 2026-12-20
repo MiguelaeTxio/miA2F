@@ -45,6 +45,12 @@ data class Course(
     // "Elige rápido" games of the course, optional (S7, H11; see
     // QuickGame).
     val games: List<CourseGame>? = null,
+    // Carpetas de juegos, opcional (S8, H11): los juegos con el mismo
+    // group van en una sola ficha de la pantalla de Juegos.
+    // ---
+    // Game folders, optional (S8, H11): the games with the same group
+    // go in a single tile of the Games screen.
+    val gameGroups: List<CourseGameGroup>? = null,
 )
 
 /**
@@ -62,6 +68,23 @@ data class CourseGame(
     val icon: String,
     val description: String,
     val pace: String? = null,
+    // Id de su carpeta en gameGroups, opcional (S8, H11).
+    // ---
+    // Id of its folder in gameGroups, optional (S8, H11).
+    val group: String? = null,
+)
+
+/**
+ * A folder of quick-choice games (S8, H11): one tile on the Games
+ * screen that opens a grid with its games.
+ * ---
+ * Una carpeta de juegos de elección rápida (S8, H11): una ficha en la
+ * pantalla de Juegos que abre una rejilla con sus juegos.
+ */
+data class CourseGameGroup(
+    val id: String,
+    val title: String,
+    val icon: String,
 )
 
 /**
