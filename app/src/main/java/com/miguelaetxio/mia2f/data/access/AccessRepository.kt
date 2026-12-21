@@ -88,6 +88,8 @@ class AccessRepository @Inject constructor(
     fun activateTotal(privateKey: ByteArray) {
         val (iv, cipherText) = encrypt(privateKey)
         prefs.edit()
+            .remove(KEY_OWN_QR_IV)
+            .remove(KEY_OWN_QR)
             .putString(KEY_TIER, AccessTier.TOTAL.name)
             .remove(KEY_EXPIRES)
             .putString(KEY_SIGNING_IV, iv)
@@ -134,8 +136,11 @@ class AccessRepository @Inject constructor(
      * Activa un QR de alumno con el curso elegido, hasta su fecha de
      * caducidad.
      */
-    fun activateStudent(pass: StudentPass, courseId: String) {
+    fun activateStudent(pass: StudentPass, courseId: String, raw: String) {
+        val (qrIv, qrText) = encrypt(raw.toByteArray(Charsets.UTF_8))
         prefs.edit()
+            .putString(KEY_OWN_QR_IV, qrIv)
+            .putString(KEY_OWN_QR, qrText)
             .putString(KEY_TIER, pass.tier)
             .putString(KEY_EXPIRES, pass.expires)
             .putString(KEY_COURSE, courseId)
@@ -159,8 +164,11 @@ class AccessRepository @Inject constructor(
      * Activa la versión de profesorado (S6): sin curso fijo, y guarda
      * los QR de alumnos que lleva, para enseñarlos.
      */
-    fun activateTeacher(pass: StudentPass) {
+    fun activateTeacher(pass: StudentPass, raw: String) {
+        val (qrIv, qrText) = encrypt(raw.toByteArray(Charsets.UTF_8))
         prefs.edit()
+            .putString(KEY_OWN_QR_IV, qrIv)
+            .putString(KEY_OWN_QR, qrText)
             .putString(KEY_TIER, pass.tier)
             .putString(KEY_EXPIRES, pass.expires)
             .remove(KEY_COURSE)
@@ -203,6 +211,35 @@ class AccessRepository @Inject constructor(
         val iv = prefs.getString(KEY_SIGNING_IV, null) ?: return null
         val text = prefs.getString(KEY_SIGNING_KEY, null) ?: return null
         return runCatching { decrypt(iv, text) }.getOrNull()
+    }
+
+    /**
+     * Proof for the leaderboards (S8, H16): the TOTAL signs; students
+     * and teachers send the QR they activated with (kept encrypted).
+     * A teacher activated before S8 uses one of the student QRs it
+     * carries (same school year). Null if there is none.
+     * ---
+     * Prueba para las clasificaciones (S8, H16): la TOTAL firma;
+     * alumnado y profesorado mandan el QR con el que activaron
+     * (guardado cifrado). Un profesor activado antes de S8 usa uno de
+     * los QR de alumno que lleva (mismo año lectivo). Null si no hay.
+     */
+    fun rankingProof(playerId: String): RankingProof? {
+        signingKey()?.let {
+            return RankingProof(signature = AccessQr.signRanking(playerId, it))
+        }
+        val iv = prefs.getString(KEY_OWN_QR_IV, null)
+        val text = prefs.getString(KEY_OWN_QR, null)
+        val own = if (iv != null && text != null) {
+            runCatching { String(decrypt(iv, text), Charsets.UTF_8) }
+                .getOrNull()
+        } else {
+            null
+        }
+        val qr = own ?: teacherStudentQrs().let {
+            it[AccessTier.BASIC] ?: it[AccessTier.MEDIA]
+        }
+        return qr?.let { RankingProof(qr = it) }
     }
 
     private fun read(): AccessState {
@@ -279,6 +316,8 @@ class AccessRepository @Inject constructor(
         private const val KEY_STUDENT_MEDIA = "student_qr_media"
         private const val KEY_SIGNING_IV = "signing_iv"
         private const val KEY_SIGNING_KEY = "signing_key"
+        private const val KEY_OWN_QR_IV = "own_qr_iv"
+        private const val KEY_OWN_QR = "own_qr"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val KEYSTORE_ALIAS = "mia2f_access"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
@@ -286,3 +325,14 @@ class AccessRepository @Inject constructor(
         private const val AES_KEY_BITS = 256
     }
 }
+
+/**
+ * What the leaderboard server checks (S8, H16): one of the two.
+ * ---
+ * Lo que comprueba el servidor de clasificaciones (S8, H16): uno de
+ * los dos.
+ */
+data class RankingProof(
+    val signature: String? = null,
+    val qr: String? = null,
+)

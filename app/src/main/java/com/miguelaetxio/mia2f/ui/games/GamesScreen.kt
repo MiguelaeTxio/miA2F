@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.activity.compose.BackHandler
@@ -36,6 +37,7 @@ import com.miguelaetxio.mia2f.data.games.QuickGame
 import com.miguelaetxio.mia2f.data.games.QuickGameInfo
 import com.miguelaetxio.mia2f.data.games.SnakeGame
 import com.miguelaetxio.mia2f.data.games.TimeBank
+import com.miguelaetxio.mia2f.data.ranking.RankingRepository
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
@@ -52,6 +54,12 @@ import javax.inject.Inject
 class GamesViewModel @Inject constructor(
     val recordStore: GameRecordStore,
     courseRepository: CourseRepository,
+    // Inyectado aquí para que suba los récords tras cada partida desde
+    // la primera visita a Juegos (S8, H16).
+    // ---
+    // Injected here so it uploads the records after every game from
+    // the first visit to Games (S8, H16).
+    @Suppress("unused") private val rankingRepository: RankingRepository,
 ) : ViewModel() {
 
     /**
@@ -198,6 +206,24 @@ fun GamesScreen(
             onClick = onPlaySnake,
         ),
     )
+    // Clasificaciones (S8, H16): todos los juegos con récord.
+    // ---
+    // Leaderboards (S8, H16): every game with records.
+    var showRanking by rememberSaveable { mutableStateOf(false) }
+    if (showRanking) {
+        BackHandler { showRanking = false }
+        val ranked = GameKind.entries.map {
+            RankedGame(records.gameRecordKey(it), iconFor(it), it.title)
+        } + (if (viewModel.hasFrenchGames) listOf(
+            RankedGame(records.auxiliaryRecordKey, "⚖️", "Être o avoir"),
+            RankedGame(records.concordanceRecordKey, "🧩", "Concordancias"),
+        ) else emptyList()) + viewModel.quickGames.map {
+            RankedGame(records.quickRecordKey(it.id), it.icon, it.title)
+        } + RankedGame(records.quickRecordKey(SnakeGame.ID), "🐍",
+            "Serpiente")
+        RankingScreen(games = ranked, onBack = { showRanking = false })
+        return
+    }
     val pairRows = pairTiles.chunked(COLUMNS)
     val quickRows = (frenchTiles + looseTiles + folderTiles)
         .chunked(COLUMNS)
@@ -207,7 +233,20 @@ fun GamesScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GlassHeader(title = "Juegos", onBack = onBack)
+        GlassHeader(
+            title = "Juegos",
+            onBack = onBack,
+            trailing = {
+                GlassButtonBox(
+                    onClick = { showRanking = true },
+                    modifier = Modifier.size(48.dp),
+                    accent = Mia2fColors.Amber,
+                    corner = 24.dp,
+                ) {
+                    Text("🏆", fontSize = 22.sp)
+                }
+            },
+        )
         Section(
             "Parejas",
             "Empareja las dos columnas hasta que se acabe el tiempo.",

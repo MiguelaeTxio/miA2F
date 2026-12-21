@@ -89,6 +89,26 @@ class GameRecordStore @Inject constructor(
     fun saveQuick(gameId: String, score: Int): Boolean =
         saveIfBetter(quickKey(gameId), score)
 
+    /**
+     * Every best score of this phone, by record key: what goes to the
+     * leaderboards (S8, H16). The key already carries the course.
+     * ---
+     * Todos los récords de este móvil, por clave: lo que va a las
+     * clasificaciones (S8, H16). La clave ya lleva el curso.
+     */
+    fun allBests(): Map<String, Int> = prefs.all
+        .mapNotNull { (key, value) -> (value as? Int)?.let { key to it } }
+        .filter { it.second > 0 && it.first.endsWith(LEVEL_SUFFIX) }
+        .toMap()
+
+    fun gameRecordKey(kind: GameKind) = gameKey(kind)
+
+    fun quickRecordKey(gameId: String) = quickKey(gameId)
+
+    val auxiliaryRecordKey: String get() = KEY_AUX
+
+    val concordanceRecordKey: String get() = KEY_CONCORD
+
     private fun quickKey(gameId: String) =
         "quick_${courseRepository.activeCourseId.value}_${gameId}_level"
 
@@ -127,5 +147,12 @@ class GameRecordStore @Inject constructor(
         const val PREFS_NAME = "game_records"
         const val KEY_AUX = "auxiliary_level"
         const val KEY_CONCORD = "concordance_level"
+
+        // Solo las claves con niveles (desde S6): las anteriores no son
+        // comparables.
+        // ---
+        // Only the keys with levels (since S6): older ones are not
+        // comparable.
+        const val LEVEL_SUFFIX = "_level"
     }
 }

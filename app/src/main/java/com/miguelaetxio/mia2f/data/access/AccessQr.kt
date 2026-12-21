@@ -76,8 +76,14 @@ data class StudentPass(
  */
 sealed class ScannedQr {
     data class Total(val privateKey: ByteArray) : ScannedQr()
-    data class Student(val pass: StudentPass) : ScannedQr()
-    data class Teacher(val pass: StudentPass) : ScannedQr()
+    data class Student(
+        val pass: StudentPass,
+        val raw: String = "",
+    ) : ScannedQr()
+    data class Teacher(
+        val pass: StudentPass,
+        val raw: String = "",
+    ) : ScannedQr()
     data class Invalid(val message: String) : ScannedQr()
 }
 
@@ -167,6 +173,24 @@ object AccessQr {
         return body + "." + Base64.encodeToString(signature, FLAGS)
     }
 
+    /**
+     * TOTAL proof for the leaderboards (S8, H16): signs
+     * "miA2F-ranking:<playerId>" with the private key; the server checks
+     * it with the public key.
+     * ---
+     * Prueba de la TOTAL para las clasificaciones (S8, H16): firma
+     * "miA2F-ranking:<playerId>" con la clave privada; el servidor la
+     * comprueba con la pública.
+     */
+    fun signRanking(playerId: String, privateKey: ByteArray): String {
+        val signature = Signature.getInstance(ALGORITHM).run {
+            initSign(privateKey(privateKey))
+            update("miA2F-ranking:$playerId".toByteArray(Charsets.UTF_8))
+            sign()
+        }
+        return Base64.encodeToString(signature, FLAGS)
+    }
+
     private fun readTotal(encoded: String): ScannedQr = try {
         val bytes = Base64.decode(encoded, FLAGS)
         val signature = Signature.getInstance(ALGORITHM).run {
@@ -189,16 +213,22 @@ object AccessQr {
         val pass = verified(encoded)
         val isStudent = pass?.tier == AccessTier.BASIC.name ||
             pass?.tier == AccessTier.MEDIA.name
-        return if (pass != null && isStudent) ScannedQr.Student(pass) else
+        return if (pass != null && isStudent) {
+            ScannedQr.Student(pass, STUDENT_PREFIX + encoded)
+        } else {
             ScannedQr.Invalid("Ese QR no es válido.")
+        }
     }
 
     private fun readTeacher(encoded: String): ScannedQr {
         val pass = verified(encoded)
         val isTeacher = pass?.tier == AccessTier.TEACHER.name ||
             pass?.tier == AccessTier.TEACHER_BASIC.name
-        return if (pass != null && isTeacher) ScannedQr.Teacher(pass) else
+        return if (pass != null && isTeacher) {
+            ScannedQr.Teacher(pass, TEACHER_PREFIX + encoded)
+        } else {
             ScannedQr.Invalid("Ese QR no es válido.")
+        }
     }
 
     // Contenido si la firma es buena; null si no.

@@ -4,6 +4,7 @@ import com.miguelaetxio.mia2f.data.backup.DriveApiService
 import com.miguelaetxio.mia2f.data.backup.DriveUploadApiService
 import com.miguelaetxio.mia2f.data.course.CourseApiService
 import com.miguelaetxio.mia2f.data.gemini.GeminiApiService
+import com.miguelaetxio.mia2f.data.ranking.RankingApiService
 import com.miguelaetxio.mia2f.data.remote.AppUpdateApiService
 import dagger.Module
 import dagger.Provides
@@ -41,6 +42,11 @@ object NetworkModule {
     // Drive REST v3 (H05): metadatos y subida van en rutas distintas,
     // comprobado en línea el 2026-11-26 (files.update, manage-uploads).
     private const val DRIVE_BASE_URL = "https://www.googleapis.com/drive/v3/"
+    // Clasificaciones (S8, H16): API de miA2F dentro de CampuStudiOnline.
+    // ---
+    // Leaderboards (S8, H16): miA2F API inside CampuStudiOnline.
+    private const val RANKING_BASE_URL = "https://www.campustudionline.com/"
+
     private const val DRIVE_UPLOAD_BASE_URL =
         "https://www.googleapis.com/upload/drive/v3/"
 
@@ -111,4 +117,16 @@ object NetworkModule {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(DriveUploadApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideRankingApiService(
+        okHttpClient: OkHttpClient,
+    ): RankingApiService =
+        Retrofit.Builder()
+            .baseUrl(RANKING_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(RankingApiService::class.java)
 }

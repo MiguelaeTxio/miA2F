@@ -35,8 +35,10 @@ Decisiones (2026-12-21):
 ## ESTADO
 
 1. Racha, comodines, aviso, calendario — hecho en S8 (ver registro).
-2. Clasificaciones en PythonAnywhere — pendiente de dónde alojarlo
-   (ver hoja de ruta).
+2. Clasificaciones — hecho en S8: servidor dentro de CampuStudiOnline
+   (Miguel Ángel: no hay sitio para otra web app en PythonAnywhere;
+   repositorio `campustudionline_repo`, hito H40, app `mia2f_ranking`,
+   API en `https://www.campustudionline.com/mia2f/api/`).
 
 ---
 
@@ -59,3 +61,20 @@ Decisiones (2026-12-21):
   del día o al ganar un comodín.
 - Aviso a las 20 h con WorkManager; permiso de notificaciones pedido
   una vez desde el Inicio.
+
+### S8 — clasificaciones (2026-12-21)
+
+- Servidor: app `mia2f_ranking` de CampuStudiOnline (su S035, H40).
+  Prueba de origen con la clave pública de los QR: la TOTAL firma
+  `miA2F-ranking:<player_id>` (`AccessQr.signRanking`); alumnado y
+  profesorado mandan su QR, que el servidor solo comprueba. Grupos:
+  `familia` (TOTAL) y `escuela-<caducidad>` (año lectivo).
+- La app guarda cifrado el QR con el que se activa (alumno o
+  profesorado) para poder presentarlo; un profesor activado antes usa
+  uno de los QR de alumno que lleva. Un alumno activado antes de S8
+  tendría que volver a activar (aún no hay alumnos reales).
+- `RankingRepository`: alta con alias (solo se publica el alias), id
+  de instalación aleatorio, token del servidor; sube todos los récords
+  con niveles 2 s después de cada partida y al abrir una clasificación.
+- Juegos → 🏆: alias, «Mi grupo» / «General», un juego cada vez (◀ ▶),
+  los 10 primeros y el puesto propio.

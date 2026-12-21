@@ -90,6 +90,13 @@ class AccessViewModel @Inject constructor(
      * ---
      * Lee un QR escaneado y pasa al paso siguiente.
      */
+    // QR de alumno recién leído, para guardarlo al elegir curso (S8,
+    // H16: prueba para las clasificaciones).
+    // ---
+    // Student QR just read, kept when the course is chosen (S8, H16:
+    // proof for the leaderboards).
+    private var scannedRaw = ""
+
     fun onScanned(raw: String?) {
         when (val qr = AccessQr.read(raw)) {
             is ScannedQr.Total -> {
@@ -107,7 +114,7 @@ class AccessViewModel @Inject constructor(
                     qr.pass.geminiKey?.takeIf { it.isNotBlank() }?.let {
                         apiKeyStore.saveKey(it)
                     }
-                    accessRepository.activateTeacher(qr.pass)
+                    accessRepository.activateTeacher(qr.pass, qr.raw)
                     _step.value = AccessStep.Scan()
                 }
             }
@@ -117,6 +124,7 @@ class AccessViewModel @Inject constructor(
                     _step.value = AccessStep.Scan(problem)
                     return
                 }
+                scannedRaw = qr.raw
                 val catalog = courseRepository.catalog.value
                 _step.value = AccessStep.ChooseCourse(
                     qr.pass, catalog, isLoading = catalog.isEmpty(),
@@ -148,7 +156,7 @@ class AccessViewModel @Inject constructor(
             pass.geminiKey?.takeIf { it.isNotBlank() }?.let {
                 apiKeyStore.saveKey(it)
             }
-            accessRepository.activateStudent(pass, courseId)
+            accessRepository.activateStudent(pass, courseId, scannedRaw)
             courseRepository.selectCourse(courseId)
             _step.value = AccessStep.Scan()
         }
