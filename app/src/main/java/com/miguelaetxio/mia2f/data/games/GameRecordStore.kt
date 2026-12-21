@@ -2,6 +2,7 @@ package com.miguelaetxio.mia2f.data.games
 
 import android.content.Context
 import com.miguelaetxio.mia2f.data.course.CourseRepository
+import com.miguelaetxio.mia2f.data.streak.StreakStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,6 +18,7 @@ import javax.inject.Singleton
 class GameRecordStore @Inject constructor(
     @ApplicationContext context: Context,
     private val courseRepository: CourseRepository,
+    private val streakStore: StreakStore,
 ) {
 
     private val prefs =
@@ -91,7 +93,14 @@ class GameRecordStore @Inject constructor(
         "quick_${courseRepository.activeCourseId.value}_${gameId}_level"
 
     private fun saveIfBetter(key: String, points: Int): Boolean {
-        if (points <= prefs.getInt(key, 0)) return false
+        val old = prefs.getInt(key, 0)
+        // Toda partida terminada pasa por aquí: cuenta para la racha y
+        // puede dar un comodín (S8, H16).
+        // ---
+        // Every finished game goes through here: it counts for the
+        // streak and may give a shield (S8, H16).
+        streakStore.onGameFinished(key, old, points)
+        if (points <= old) return false
         prefs.edit().putInt(key, points).apply()
         return true
     }

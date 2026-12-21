@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +43,7 @@ import com.miguelaetxio.mia2f.ui.backup.RestoreOffer
 import com.miguelaetxio.mia2f.ui.course.CourseViewModel
 import com.miguelaetxio.mia2f.ui.keytransfer.scanKeyQr
 import com.miguelaetxio.mia2f.ui.settings.SettingsViewModel
+import com.miguelaetxio.mia2f.ui.streak.StreakChip
 import com.miguelaetxio.mia2f.ui.theme.GlassButtonBox
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.GlassTile
@@ -123,6 +126,12 @@ fun HomeScreen(
                     color = Mia2fColors.TextSoft,
                 )
             }
+            // Racha (S8, H16): toca para ver el calendario en «Mi
+            // progreso».
+            // ---
+            // Streak (S8, H16): tap to see the calendar in "Mi progreso".
+            StreakChip(onClick = { if (course != null) onOpenProgress() })
+            Spacer(modifier = Modifier.width(10.dp))
             GlassButtonBox(
                 onClick = onOpenSettings,
                 modifier = Modifier.size(52.dp),

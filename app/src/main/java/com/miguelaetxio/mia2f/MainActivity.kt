@@ -39,6 +39,7 @@ import com.miguelaetxio.mia2f.ui.lesson.LessonScreen
 import com.miguelaetxio.mia2f.ui.listening.ListeningScreen
 import com.miguelaetxio.mia2f.ui.music.AppMusic
 import com.miguelaetxio.mia2f.ui.music.LocalSoundEffects
+import com.miguelaetxio.mia2f.ui.streak.StreakBanner
 import com.miguelaetxio.mia2f.ui.music.MusicTrack
 import com.miguelaetxio.mia2f.ui.practice.PracticePickerScreen
 import com.miguelaetxio.mia2f.ui.profile.ProfileSetupScreen
@@ -99,6 +100,10 @@ class MainActivity : ComponentActivity() {
                     val effects by soundSettings.effects.collectAsState()
                     CompositionLocalProvider(LocalSoundEffects provides effects) {
                         AppRoot(musicOn = music)
+                        // Racha (S8, H16): avisos sobre cualquier pantalla.
+                        // ---
+                        // Streak (S8, H16): banners over any screen.
+                        StreakBanner()
                     }
                 }
             }

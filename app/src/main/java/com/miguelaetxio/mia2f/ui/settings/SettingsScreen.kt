@@ -43,6 +43,7 @@ import com.miguelaetxio.mia2f.ui.course.CourseChoiceSection
 import com.miguelaetxio.mia2f.ui.keytransfer.KeyQrDialog
 import com.miguelaetxio.mia2f.ui.logs.DebugLogsSection
 import com.miguelaetxio.mia2f.ui.keytransfer.scanKeyQr
+import com.miguelaetxio.mia2f.ui.streak.rememberNotificationRequest
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.GlassTabs
@@ -144,6 +145,19 @@ fun SettingsScreen(
                                 "aciertos, fallos y últimos segundos",
                             checked = effects,
                             onChange = viewModel::setEffects,
+                        )
+                        val reminder by viewModel.streakReminder
+                            .collectAsState()
+                        val askNotifications = rememberNotificationRequest()
+                        SoundSwitch(
+                            title = "Aviso de racha",
+                            detail = "A las 20 h, si ese día aún no has " +
+                                "practicado",
+                            checked = reminder,
+                            onChange = { on ->
+                                viewModel.setStreakReminder(on)
+                                if (on) askNotifications()
+                            },
                         )
                     }
                     Tab.COURSE -> {

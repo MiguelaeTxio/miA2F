@@ -21,6 +21,14 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!--
+        Aviso de la racha a las 20 h (S8, H16). Android 13+ lo pide en
+        tiempo de ejecución desde el Inicio.
+        Streak reminder at 8 pm (S8, H16). Android 13+ asks for it at
+        run time from Home.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
         Voz francesa del móvil (H06): Android 11+ exige declarar el
         servicio de síntesis para poder usarlo (referencia de
         TextToSpeech).

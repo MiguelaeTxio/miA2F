@@ -1,5 +1,6 @@
 package com.miguelaetxio.mia2f.data.backup
 
+import com.miguelaetxio.mia2f.data.streak.StreakBackup
 import com.miguelaetxio.mia2f.data.study.ConceptError
 import com.miguelaetxio.mia2f.data.study.Exercise
 import com.miguelaetxio.mia2f.data.study.StudySession
@@ -90,6 +91,7 @@ object ProgressMerger {
             exercises = exercises,
             errors = errors,
             writingSlips = slips,
+            streak = StreakBackup.union(local.streak, remote?.streak),
         )
     }
 

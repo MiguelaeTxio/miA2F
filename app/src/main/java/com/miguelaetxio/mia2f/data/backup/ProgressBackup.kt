@@ -3,6 +3,8 @@ package com.miguelaetxio.mia2f.data.backup
 import androidx.room.withTransaction
 import com.google.gson.Gson
 import com.miguelaetxio.mia2f.data.profile.ProfileRepository
+import com.miguelaetxio.mia2f.data.streak.StreakBackup
+import com.miguelaetxio.mia2f.data.streak.StreakStore
 import com.miguelaetxio.mia2f.data.study.ConceptError
 import com.miguelaetxio.mia2f.data.study.ConceptErrorDao
 import com.miguelaetxio.mia2f.data.study.Exercise
@@ -35,6 +37,12 @@ data class ProgressBackup(
     // ---
     // Since format 2 (DB v3); null in older copies.
     val writingSlips: List<WritingSlip>?,
+    // Racha (S8, H16): partidas y comodines; null en copias anteriores.
+    // No sube el formato: las apps anteriores lo ignoran sin más.
+    // ---
+    // Streak (S8, H16): games and shields; null in older copies. The
+    // format does not go up: older apps simply ignore it.
+    val streak: StreakBackup? = null,
 )
 
 /**
@@ -64,6 +72,7 @@ class ProgressBackupSerializer @Inject constructor(
     private val conceptErrorDao: ConceptErrorDao,
     private val writingSlipDao: WritingSlipDao,
     private val profileRepository: ProfileRepository,
+    private val streakStore: StreakStore,
 ) {
 
     private val gson = Gson()
@@ -83,6 +92,7 @@ class ProgressBackupSerializer @Inject constructor(
             exercises = exerciseDao.all(),
             errors = conceptErrorDao.all(),
             writingSlips = writingSlipDao.all(),
+            streak = streakStore.backup(),
         )
     }
 
@@ -168,6 +178,7 @@ class ProgressBackupSerializer @Inject constructor(
             writingSlipDao.insertAll(backup.writingSlips.orEmpty())
         }
         backup.studentName?.let { profileRepository.saveStudentName(it) }
+        streakStore.mergeIn(backup.streak)
     }
 
     private companion object {

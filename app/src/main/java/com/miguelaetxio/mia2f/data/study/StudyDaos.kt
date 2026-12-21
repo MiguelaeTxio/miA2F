@@ -29,6 +29,16 @@ interface StudySessionDao {
     @Query("UPDATE study_session SET ended_at = :endedAt WHERE id = :id")
     suspend fun finish(id: Long, endedAt: Long)
 
+    // Horas de fin de todas las actividades terminadas: los días de la
+    // racha (S8, H16).
+    // ---
+    // End times of every finished activity: the streak days (S8, H16).
+    @Query("SELECT ended_at FROM study_session WHERE ended_at IS NOT NULL")
+    fun observeEndTimes(): Flow<List<Long>>
+
+    @Query("SELECT ended_at FROM study_session WHERE ended_at IS NOT NULL")
+    suspend fun endTimes(): List<Long>
+
     @Query("SELECT * FROM study_session WHERE id = :id")
     suspend fun getById(id: Long): StudySession?
 

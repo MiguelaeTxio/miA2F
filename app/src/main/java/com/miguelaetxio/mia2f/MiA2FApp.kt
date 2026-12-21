@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import com.miguelaetxio.mia2f.data.log.AppLog
 import com.miguelaetxio.mia2f.data.log.LogArea
+import com.miguelaetxio.mia2f.data.streak.StreakReminder
 import dagger.hilt.android.HiltAndroidApp
 
 /**
@@ -23,5 +24,9 @@ class MiA2FApp : Application() {
                 "(${BuildConfig.VERSION_CODE}), ${Build.MANUFACTURER} " +
                 "${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
         )
+        // Aviso de la racha a las 20 h (S8, H16).
+        // ---
+        // Streak reminder at 8 pm (S8, H16).
+        StreakReminder.schedule(this)
     }
 }

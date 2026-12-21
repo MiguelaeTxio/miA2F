@@ -36,7 +36,7 @@ object TimeBank {
     // answer adds less (2.5 s and then 2 s of reference).
     const val LEVEL_UP_MILLIS = 20_000L
     private const val MAX_DOUBLINGS = 20
-    private const val SCORE_PER_LEVEL = 10_000
+    const val SCORE_PER_LEVEL = 10_000
 
     // Por debajo de esto: pitidos y pantalla tiñéndose de rojo.
     // ---

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.study.ConceptStatus
 import com.miguelaetxio.mia2f.ui.common.UnitPlaque
+import com.miguelaetxio.mia2f.ui.streak.StreakCalendar
 import com.miguelaetxio.mia2f.ui.theme.GlassHeader
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
@@ -68,6 +69,10 @@ fun ProgressScreen(
     ) {
         if (open == null) {
             GlassHeader(title = "Mi progreso", onBack = onBack)
+            // Racha del mes (S8, H16).
+            // ---
+            // Streak of the month (S8, H16).
+            StreakCalendar()
             Legend()
             val list = units
             if (list == null) {

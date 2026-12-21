@@ -44,6 +44,7 @@ Este archivo es ahora:
 | H13 | Interfaz: cristal biselado, sin scroll y con menos toques | `DOCS/ANNEX_H13.md` |
 | H14 | Varios cursos, idiomas y niveles | `DOCS/ANNEX_H14.md` |
 | H15 | Contenido sin IA (bancos y diccionarios) y llaves de acceso | `DOCS/ANNEX_H15.md` |
+| H16 | Rachas, comodines y clasificaciones | `DOCS/ANNEX_H16.md` |
 
 ---
 

@@ -10,6 +10,7 @@ import com.miguelaetxio.mia2f.data.gemini.GeminiRepository
 import com.miguelaetxio.mia2f.data.gemini.GeminiResult
 import com.miguelaetxio.mia2f.data.settings.ApiKeyStore
 import com.miguelaetxio.mia2f.data.sound.SoundSettings
+import com.miguelaetxio.mia2f.data.streak.StreakStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +43,7 @@ class SettingsViewModel @Inject constructor(
     private val courseRepository: CourseRepository,
     private val accessRepository: AccessRepository,
     private val soundSettings: SoundSettings,
+    private val streakStore: StreakStore,
 ) : ViewModel() {
 
     /**
@@ -55,6 +57,13 @@ class SettingsViewModel @Inject constructor(
     fun setMusic(on: Boolean) = soundSettings.setMusic(on)
 
     fun setEffects(on: Boolean) = soundSettings.setEffects(on)
+
+    // Aviso de la racha a las 20 h (S8, H16).
+    // ---
+    // Streak reminder at 8 pm (S8, H16).
+    val streakReminder: StateFlow<Boolean> = streakStore.reminderOn
+
+    fun setStreakReminder(on: Boolean) = streakStore.setReminder(on)
 
     /**
      * Whether this is the TOTAL version (technical settings, H15).

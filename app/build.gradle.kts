@@ -65,6 +65,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.activity.compose)
+    // Aviso de la racha a las 20 h (S8, H16): sobrevive a reinicios.
+    // ---
+    // Streak reminder at 8 pm (S8, H16): survives reboots.
+    implementation(libs.androidx.work.runtime)
 
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
