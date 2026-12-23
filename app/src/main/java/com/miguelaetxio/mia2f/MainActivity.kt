@@ -40,6 +40,7 @@ import com.miguelaetxio.mia2f.ui.listening.ListeningScreen
 import com.miguelaetxio.mia2f.ui.music.AppMusic
 import com.miguelaetxio.mia2f.ui.music.LocalSoundEffects
 import com.miguelaetxio.mia2f.ui.streak.StreakBanner
+import com.miguelaetxio.mia2f.ui.update.StartupUpdatePrompt
 import com.miguelaetxio.mia2f.ui.music.MusicTrack
 import com.miguelaetxio.mia2f.ui.practice.PracticePickerScreen
 import com.miguelaetxio.mia2f.ui.profile.ProfileSetupScreen
@@ -104,6 +105,10 @@ class MainActivity : ComponentActivity() {
                         // ---
                         // Streak (S8, H16): banners over any screen.
                         StreakBanner()
+                        // Versión nueva al arrancar (S8).
+                        // ---
+                        // New version on start (S8).
+                        StartupUpdatePrompt()
                     }
                 }
             }

@@ -59,7 +59,14 @@ data class RankedGame(
     val key: String,
     val icon: String,
     val title: String,
-)
+) {
+    companion object {
+        // Entrada de la conjunta, la primera de la lista (S8).
+        // ---
+        // Entry of the overall board, the first of the list (S8).
+        const val OVERALL = "overall"
+    }
+}
 
 /**
  * State of the leaderboard being shown.
@@ -102,12 +109,16 @@ class RankingViewModel @Inject constructor(
         }
     }
 
-    fun load(key: String, everybody: Boolean) {
+    fun load(key: String, everybody: Boolean, allKeys: List<String>) {
         viewModelScope.launch {
             _board.value = BoardState.Loading
             repository.uploadBests()
-            _board.value = when (val result =
-                repository.ranking(key, everybody)) {
+            val result = if (key == RankedGame.OVERALL) {
+                repository.overall(allKeys, everybody)
+            } else {
+                repository.ranking(key, everybody)
+            }
+            _board.value = when (result) {
                 is RankingResult.Ok -> BoardState.Ready(result.value)
                 is RankingResult.Failed -> BoardState.Failed(result.message)
             }
@@ -221,11 +232,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.Board(
 ) {
     var index by rememberSaveable { mutableStateOf(0) }
     var everybody by rememberSaveable { mutableStateOf(false) }
-    val game = games.getOrNull(index.coerceIn(0, (games.size - 1)
-        .coerceAtLeast(0)))
+    val entries = listOf(
+        RankedGame(RankedGame.OVERALL, "👑", "Recordman de todos los juegos"),
+    ) + games
+    val game = entries[index.coerceIn(0, entries.size - 1)]
     val board by viewModel.board.collectAsState()
-    LaunchedEffect(game?.key, everybody) {
-        game?.let { viewModel.load(it.key, everybody) }
+    LaunchedEffect(game.key, everybody) {
+        viewModel.load(game.key, everybody, games.map { it.key })
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -241,13 +254,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.Board(
         selected = if (everybody) 1 else 0,
         onSelect = { everybody = it == 1 },
     )
-    if (game == null) return
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ArrowButton("◀") { index = (index - 1 + games.size) % games.size }
+        ArrowButton("◀") { index = (index - 1 + entries.size) % entries.size }
         GlassPanel(modifier = Modifier.weight(1f), accent = Mia2fColors.Blue) {
             FitText(
                 "${game.icon} ${game.title}",
@@ -258,7 +270,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Board(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        ArrowButton("▶") { index = (index + 1) % games.size }
+        ArrowButton("▶") { index = (index + 1) % entries.size }
     }
     GlassPanel(
         modifier = Modifier
@@ -274,14 +286,27 @@ private fun androidx.compose.foundation.layout.ColumnScope.Board(
                 CircularProgressIndicator(color = Mia2fColors.Text)
             }
             is BoardState.Failed -> Text(state.message)
-            is BoardState.Ready -> BoardRows(state.reply)
+            is BoardState.Ready -> BoardRows(
+                reply = state.reply,
+                overall = game.key == RankedGame.OVERALL,
+                games = games,
+            )
         }
     }
 }
 
 @Composable
-private fun BoardRows(reply: RankingReply) {
+private fun BoardRows(
+    reply: RankingReply,
+    overall: Boolean,
+    games: List<RankedGame>,
+) {
     val top = reply.top.orEmpty()
+    val text: (Int) -> String = if (overall) {
+        { points -> "$points pts" }
+    } else {
+        ::scoreText
+    }
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -292,13 +317,42 @@ private fun BoardRows(reply: RankingReply) {
                 color = Mia2fColors.TextSoft,
             )
         }
+        if (overall) {
+            Text(
+                "Cada juego da 10, 8, 6, 5, 4, 3, 2 o 1 puntos por puesto, " +
+                    "más el nivel alcanzado.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Mia2fColors.TextSoft,
+            )
+        }
         top.forEach { row ->
-            RowLine(row.position, row.alias.orEmpty(), row.score, row.me)
+            RowLine(row.position, row.alias.orEmpty(), text(row.score), row.me)
         }
         val me = reply.me
         if (me != null && top.none { it.me }) {
             Text("…", color = Mia2fColors.TextSoft)
-            RowLine(me.position, "Tú", me.score, true)
+            RowLine(me.position, "Tú", text(me.score), true)
+        }
+        // Desglose propio en la conjunta: de qué juegos salen los puntos.
+        // ---
+        // Own breakdown in the overall board: where the points come from.
+        val mine = me?.games.orEmpty()
+        if (overall && mine.isNotEmpty()) {
+            Text(
+                "Tus puntos",
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            games.filter { it.key in mine }.sortedByDescending {
+                mine.getValue(it.key).let { p -> p.position + p.level }
+            }.forEach { entry ->
+                val p = mine.getValue(entry.key)
+                Text(
+                    "${entry.icon} ${entry.title}: ${p.position} por puesto" +
+                        " + ${p.level} de nivel",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         if (me == null) {
             Text(
@@ -311,7 +365,7 @@ private fun BoardRows(reply: RankingReply) {
 }
 
 @Composable
-private fun RowLine(position: Int, alias: String, score: Int, me: Boolean) {
+private fun RowLine(position: Int, alias: String, score: String, me: Boolean) {
     val medal = when (position) {
         1 -> "🥇"
         2 -> "🥈"
@@ -334,7 +388,7 @@ private fun RowLine(position: Int, alias: String, score: Int, me: Boolean) {
             color = if (me) Mia2fColors.Amber else Mia2fColors.Text,
         )
         Text(
-            scoreText(score),
+            score,
             fontWeight = FontWeight.SemiBold,
             color = if (me) Mia2fColors.Amber else Mia2fColors.Text,
         )

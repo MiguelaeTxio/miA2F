@@ -78,3 +78,17 @@ Decisiones (2026-12-21):
   con niveles 2 s después de cada partida y al abrir una clasificación.
 - Juegos → 🏆: alias, «Mi grupo» / «General», un juego cada vez (◀ ▶),
   los 10 primeros y el puesto propio.
+
+### S8 — recordman de todos los juegos y aviso de versión (2026-12-23)
+
+- Miguel Ángel: récords por juego (por curso/grupo y general) y además
+  un recordman de todos los juegos; fórmula: «puntos por puesto y suma
+  de niveles, conjuntándolo». Servidor: `overall/` (CampuStudiOnline
+  H40): en cada juego 10, 8, 6, 5, 4, 3, 2 o 1 por puesto más el nivel
+  alcanzado. La app manda los juegos de su curso activo.
+- 🏆: primera entrada «👑 Recordman de todos los juegos», con «Mi
+  grupo» / «General» y el desglose de los puntos propios por juego.
+- Miguel Ángel: al iniciar, comprobar si hay versión nueva y avisar.
+  `StartupUpdatePrompt`: comprobación silenciosa al arrancar; si hay
+  versión, ventana con el mismo flujo de Ajustes → Actualizar
+  (descargar e instalar). Sin novedad o sin conexión, no sale nada.

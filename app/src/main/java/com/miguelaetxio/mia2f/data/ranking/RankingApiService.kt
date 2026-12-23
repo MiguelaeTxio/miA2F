@@ -27,6 +27,16 @@ interface RankingApiService {
         @Query("scope") scope: String,
         @Query("player_id") playerId: String,
     ): Response<RankingReply>
+
+    // Recordman de todos los juegos: puntos por puesto más niveles.
+    // ---
+    // Recordman of every game: points by position plus levels.
+    @GET("mia2f/api/overall/")
+    suspend fun overall(
+        @Query("games") games: String,
+        @Query("scope") scope: String,
+        @Query("player_id") playerId: String,
+    ): Response<RankingReply>
 }
 
 data class RegisterRequest(
@@ -57,7 +67,16 @@ data class RankingRow(
     val me: Boolean,
 )
 
-data class RankingMe(val position: Int, val score: Int)
+data class RankingMe(
+    val position: Int,
+    val score: Int,
+    // Solo en la conjunta: puntos por puesto y nivel de cada juego.
+    // ---
+    // Overall only: points by position and level of each game.
+    val games: Map<String, GamePoints>? = null,
+)
+
+data class GamePoints(val position: Int, val level: Int)
 
 data class RankingReply(
     val game: String?,

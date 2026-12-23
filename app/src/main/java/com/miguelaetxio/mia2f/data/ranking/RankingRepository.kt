@@ -149,6 +149,14 @@ class RankingRepository @Inject constructor(
         api.ranking(recordKey, if (everybody) "all" else "group", playerId)
     }
 
+    suspend fun overall(
+        recordKeys: List<String>,
+        everybody: Boolean,
+    ): RankingResult<RankingReply> = call {
+        api.overall(recordKeys.joinToString(","),
+            if (everybody) "all" else "group", playerId)
+    }
+
     private suspend fun <T> call(
         request: suspend () -> Response<T>,
     ): RankingResult<T> = try {
