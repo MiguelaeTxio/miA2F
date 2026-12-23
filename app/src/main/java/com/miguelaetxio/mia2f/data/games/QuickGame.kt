@@ -1,5 +1,7 @@
 package com.miguelaetxio.mia2f.data.games
 
+import kotlin.random.Random
+
 import com.miguelaetxio.mia2f.data.content.BankExercise
 import com.miguelaetxio.mia2f.data.content.QuickItem
 import com.miguelaetxio.mia2f.data.course.CourseGame
@@ -178,11 +180,14 @@ object QuickGame {
      * todas distintas mientras haya, y luego repetidas barajadas sin la
      * misma dos veces seguidas.
      */
-    fun newGame(pool: List<QuickQuestion>): List<QuickQuestion> {
+    fun newGame(
+        pool: List<QuickQuestion>,
+        random: Random = Random.Default,
+    ): List<QuickQuestion> {
         if (pool.isEmpty()) return emptyList()
         val picks = mutableListOf<QuickQuestion>()
         while (picks.size < QUESTIONS) {
-            val round = pool.shuffled().toMutableList()
+            val round = pool.shuffled(random).toMutableList()
             if (picks.isNotEmpty() && round.size > 1 &&
                 round.first().prompt == picks.last().prompt
             ) {
@@ -190,7 +195,14 @@ object QuickGame {
             }
             picks += round.take(QUESTIONS - picks.size)
         }
-        return picks.map { it.copy(options = it.options.shuffled()) }
+        // En los duelos (S8) el azar lleva semilla: los dos rivales
+        // reciben las mismas preguntas con las opciones en el mismo orden.
+        // ---
+        // In duels (S8) chance has a seed: both rivals get the same
+        // questions with the options in the same order.
+        return picks.map {
+            it.copy(options = it.options.sorted().shuffled(random))
+        }
     }
 
     private const val PACE_READ = "read"

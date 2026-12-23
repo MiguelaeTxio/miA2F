@@ -4,6 +4,7 @@ import com.miguelaetxio.mia2f.data.backup.DriveApiService
 import com.miguelaetxio.mia2f.data.backup.DriveUploadApiService
 import com.miguelaetxio.mia2f.data.course.CourseApiService
 import com.miguelaetxio.mia2f.data.gemini.GeminiApiService
+import com.miguelaetxio.mia2f.data.ranking.DuelApiService
 import com.miguelaetxio.mia2f.data.ranking.RankingApiService
 import com.miguelaetxio.mia2f.data.remote.AppUpdateApiService
 import dagger.Module
@@ -129,4 +130,16 @@ object NetworkModule {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(RankingApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideDuelApiService(
+        okHttpClient: OkHttpClient,
+    ): DuelApiService =
+        Retrofit.Builder()
+            .baseUrl(RANKING_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(DuelApiService::class.java)
 }

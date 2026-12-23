@@ -92,3 +92,24 @@ Decisiones (2026-12-21):
   `StartupUpdatePrompt`: comprobación silenciosa al arrancar; si hay
   versión, ventana con el mismo flujo de Ajustes → Actualizar
   (descargar e instalar). Sin novedad o sin conexión, no sale nada.
+
+### S8 — duelos (2026-12-23)
+
+- Miguel Ángel: buscar partida; cuando coinciden dos, un juego al azar
+  al que ambos tengan acceso y 3 rondas. Decisiones: solo el grupo; 60 s
+  buscando y caduca; reto directo a un alias; clasificación de duelos
+  (más adelante, liguilla); ronda sin terminar perdida y 2 min sin
+  aparecer, duelo perdido.
+- Servidor: CampuStudiOnline H40 (`duels.py`, modelo `Duel`). Sin
+  websockets en PythonAnywhere: la app consulta el estado cada 2 s, y
+  esa consulta marca que el jugador sigue ahí.
+- Juegos de duelo: los de «Elige rápido» del curso (incluido
+  Contrarreloj). Mismas preguntas para los dos: unidades del menos
+  avanzado y azar con semilla (`QuickGame.newGame(pool, random)`); solo
+  se emparejan móviles con la misma versión del contenido
+  (`curso@versión`).
+- App: Juegos → ⚔️ (sala: buscar rival, retar a alguien del grupo,
+  tabla ganados/empatados/perdidos), espera con cuenta atrás, rondas
+  con marcador y resultado. Aviso «⚔️ X te reta» sobre cualquier
+  pantalla (consulta cada 10 s con la app delante). Salir de una ronda
+  a medias manda 0 puntos (ronda perdida).

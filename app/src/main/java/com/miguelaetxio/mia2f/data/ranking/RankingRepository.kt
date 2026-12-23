@@ -149,6 +149,14 @@ class RankingRepository @Inject constructor(
         api.ranking(recordKey, if (everybody) "all" else "group", playerId)
     }
 
+    /**
+     * Id and token of this phone for the duels; null without sign-up.
+     * ---
+     * Id y token de este móvil para los duelos; null sin alta.
+     */
+    fun credentials(): Pair<String, String>? =
+        prefs.getString(KEY_TOKEN, null)?.let { playerId to it }
+
     suspend fun overall(
         recordKeys: List<String>,
         everybody: Boolean,
@@ -157,7 +165,7 @@ class RankingRepository @Inject constructor(
             if (everybody) "all" else "group", playerId)
     }
 
-    private suspend fun <T> call(
+    internal suspend fun <T> call(
         request: suspend () -> Response<T>,
     ): RankingResult<T> = try {
         val response = request()

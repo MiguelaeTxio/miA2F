@@ -275,6 +275,10 @@ internal fun ColumnScope.TimedCredits(
     misses: List<String>,
     onAgain: () -> Unit,
     onRecords: () -> Unit,
+    // Duelo (S8): un solo botón para volver al duelo.
+    // ---
+    // Duel (S8): a single button back to the duel.
+    onContinue: (() -> Unit)? = null,
 ) {
     val lines = summary + listOfNotNull("¡Récord nuevo!".takeIf { isRecord })
     var shown by remember(summary, misses) { mutableIntStateOf(0) }
@@ -331,6 +335,17 @@ internal fun ColumnScope.TimedCredits(
                 }
             }
         }
+    }
+    if (onContinue != null) {
+        AnswerPlaque(
+            text = "Volver al duelo ⚔️",
+            accent = Mia2fColors.Amber,
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth(),
+            height = 64.dp,
+            fontSize = 18.sp,
+        )
+        return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AnswerPlaque(

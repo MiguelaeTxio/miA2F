@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 import javax.inject.Inject
 
 /**
@@ -131,7 +132,30 @@ class QuickGameViewModel @Inject constructor(
         viewModelScope.launch { load(gameId) }
     }
 
-    private suspend fun load(gameId: String) {
+    // Duelo (S8, H16): unidades del rival menos avanzado y semilla común.
+    // ---
+    // Duel (S8, H16): units of the less advanced rival and shared seed.
+    private var duelSeed: Long? = null
+    private var duelRound = 0
+
+    /**
+     * Opens the game for a duel round: questions of the units up to
+     * [unit] and chance fixed by [seed] and [round], the same for both
+     * rivals.
+     * ---
+     * Abre el juego para una ronda de duelo: preguntas de las unidades
+     * hasta [unit] y azar fijado por [seed] y [round], el mismo para los
+     * dos rivales.
+     */
+    fun openDuel(gameId: String, unit: Int, seed: Long, round: Int) {
+        if (started) return
+        started = true
+        duelSeed = seed
+        duelRound = round
+        viewModelScope.launch { load(gameId, unit) }
+    }
+
+    private suspend fun load(gameId: String, unitLimit: Int? = null) {
         val course = courseRepository.course.value
         if (course == null) {
             _state.value = QuickState.Locked(
@@ -152,7 +176,8 @@ class QuickGameViewModel @Inject constructor(
         _info.value = info
         if (info.isListening) voice.start()
         val units = course.units.sortedBy { it.number }
-        val reached = studyPlanner.plan(course)?.unit?.number ?: 1
+        val reached = unitLimit
+            ?: studyPlanner.plan(course)?.unit?.number ?: 1
         val contents = contentRepository.units(course, units.map { it.id })
             .associateBy { it.unitId }
         val perUnit = units.map { unit ->
@@ -191,7 +216,9 @@ class QuickGameViewModel @Inject constructor(
         }
 
     fun start() {
-        questions = QuickGame.newGame(pool)
+        val random = duelSeed?.let { Random(it * DUEL_SEED_MIX + duelRound) }
+            ?: Random.Default
+        questions = QuickGame.newGame(pool, random)
         index = 0
         time = GameClock()
         right = 0
@@ -343,6 +370,7 @@ class QuickGameViewModel @Inject constructor(
     }
 
     private companion object {
+        const val DUEL_SEED_MIX = 31L
         const val TICK = 50L
         const val PAUSE = 600L
         const val COUNTDOWN_STEPS = 3

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.miguelaetxio.mia2f.data.games.QuickGame
+import com.miguelaetxio.mia2f.data.games.TimeBank
 import com.miguelaetxio.mia2f.data.games.QuickGameInfo
 import com.miguelaetxio.mia2f.ui.common.VoiceNotice
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
@@ -43,9 +44,31 @@ fun QuickGameScreen(
     gameId: String,
     onBack: () -> Unit,
     viewModel: QuickGameViewModel = hiltViewModel(),
+    duel: DuelRoundSpec? = null,
+    onDuelRoundOver: (score: Int) -> Unit = {},
 ) {
-    LaunchedEffect(gameId) { viewModel.open(gameId) }
+    LaunchedEffect(gameId) {
+        if (duel != null) {
+            viewModel.openDuel(gameId, duel.unit, duel.seed, duel.round)
+        } else {
+            viewModel.open(gameId)
+        }
+    }
     val state by viewModel.state.collectAsState()
+    // En duelo no hay portada: la ronda arranca sola y su puntuación se
+    // manda al terminar.
+    // ---
+    // In a duel there is no intro: the round starts by itself and its
+    // score is sent when it ends.
+    LaunchedEffect(state is QuickState.Intro) {
+        if (duel != null && state is QuickState.Intro) viewModel.start()
+    }
+    LaunchedEffect(state is QuickState.Over) {
+        val over = state as? QuickState.Over
+        if (duel != null && over != null) {
+            onDuelRoundOver(TimeBank.score(over.level, over.right))
+        }
+    }
     val info by viewModel.info.collectAsState()
     val voiceStatus by viewModel.voiceStatus.collectAsState()
     val sounds = rememberGameSounds()
@@ -131,10 +154,19 @@ fun QuickGameScreen(
                 misses = current.misses,
                 onAgain = viewModel::start,
                 onRecords = viewModel::backToIntro,
+                onContinue = if (duel != null) onBack else null,
             )
         }
     }
 }
+
+/**
+ * What a duel round needs: units, shared seed and round number.
+ * ---
+ * Lo que necesita una ronda de duelo: unidades, semilla común y número
+ * de ronda.
+ */
+data class DuelRoundSpec(val unit: Int, val seed: Long, val round: Int)
 
 @Composable
 private fun ColumnScope.Playing(

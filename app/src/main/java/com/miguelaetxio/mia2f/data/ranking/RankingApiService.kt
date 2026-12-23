@@ -39,6 +39,98 @@ interface RankingApiService {
     ): Response<RankingReply>
 }
 
+/**
+ * Duels (S8, H16): same server, «/mia2f/api/duel/…».
+ * ---
+ * Duelos (S8, H16): mismo servidor, «/mia2f/api/duel/…».
+ */
+interface DuelApiService {
+
+    @POST("mia2f/api/duel/search/")
+    suspend fun search(@Body body: DuelRequest): Response<DuelView>
+
+    @POST("mia2f/api/duel/challenge/")
+    suspend fun challenge(@Body body: DuelRequest): Response<DuelView>
+
+    @POST("mia2f/api/duel/incoming/")
+    suspend fun incoming(@Body body: DuelRequest): Response<IncomingReply>
+
+    @POST("mia2f/api/duel/accept/")
+    suspend fun accept(@Body body: DuelRequest): Response<DuelView>
+
+    @POST("mia2f/api/duel/state/")
+    suspend fun state(@Body body: DuelRequest): Response<DuelView>
+
+    @POST("mia2f/api/duel/round/")
+    suspend fun round(@Body body: DuelRequest): Response<DuelView>
+
+    @POST("mia2f/api/duel/cancel/")
+    suspend fun cancel(@Body body: DuelRequest): Response<DuelView>
+
+    @GET("mia2f/api/duel/ranking/")
+    suspend fun ranking(
+        @Query("player_id") playerId: String,
+    ): Response<DuelRankingReply>
+}
+
+data class DuelOffer(
+    val course: String,
+    val reached: Int,
+    val games: Map<String, Int>,
+)
+
+data class DuelRequest(
+    val player_id: String,
+    val token: String,
+    val offer: DuelOffer? = null,
+    val alias: String? = null,
+    val duel_id: String? = null,
+    val round: Int? = null,
+    val score: Int? = null,
+)
+
+data class DuelRoundView(val you: Int?, val rival: Int?)
+
+data class DuelWins(val you: Int, val rival: Int)
+
+data class DuelView(
+    val duel_id: String,
+    val status: String,
+    val rival: String?,
+    val game: String?,
+    val unit: Int,
+    val seed: Long,
+    val round: Int?,
+    val rounds: List<DuelRoundView>?,
+    val wins: DuelWins?,
+    val result: String?,
+    val abandon: Boolean?,
+    val seconds_left: Int,
+)
+
+data class IncomingChallenge(
+    val duel_id: String,
+    val from: String,
+    val course: String?,
+    val seconds_left: Int,
+)
+
+data class IncomingReply(val challenges: List<IncomingChallenge>?)
+
+data class DuelRankingRow(
+    val position: Int,
+    val alias: String,
+    val won: Int,
+    val drawn: Int,
+    val lost: Int,
+    val me: Boolean,
+)
+
+data class DuelRankingReply(
+    val table: List<DuelRankingRow>?,
+    val players: List<String>?,
+)
+
 data class RegisterRequest(
     val player_id: String,
     val alias: String,

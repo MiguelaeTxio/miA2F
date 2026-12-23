@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +40,9 @@ import com.miguelaetxio.mia2f.ui.lesson.LessonScreen
 import com.miguelaetxio.mia2f.ui.listening.ListeningScreen
 import com.miguelaetxio.mia2f.ui.music.AppMusic
 import com.miguelaetxio.mia2f.ui.music.LocalSoundEffects
+import com.miguelaetxio.mia2f.ui.duel.DuelInviteBanner
+import com.miguelaetxio.mia2f.ui.duel.DuelScreen
+import com.miguelaetxio.mia2f.ui.duel.DuelViewModel
 import com.miguelaetxio.mia2f.ui.streak.StreakBanner
 import com.miguelaetxio.mia2f.ui.update.StartupUpdatePrompt
 import com.miguelaetxio.mia2f.ui.music.MusicTrack
@@ -109,6 +113,10 @@ class MainActivity : ComponentActivity() {
                         // ---
                         // New version on start (S8).
                         StartupUpdatePrompt()
+                        // Retos de duelo (S8, H16).
+                        // ---
+                        // Duel challenges (S8, H16).
+                        DuelInviteBanner()
                     }
                 }
             }
@@ -152,6 +160,18 @@ private fun AppRoot(
     var showConcordanceGame by rememberSaveable { mutableStateOf(false) }
     var quickGameId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSnakeGame by rememberSaveable { mutableStateOf(false) }
+    // Duelos (S8, H16): desde Juegos o al aceptar un reto.
+    // ---
+    // Duels (S8, H16): from Games or when accepting a challenge.
+    var showDuel by rememberSaveable { mutableStateOf(false) }
+    val duelViewModel: DuelViewModel = hiltViewModel()
+    val openDuel by duelViewModel.openRequested.collectAsState()
+    LaunchedEffect(openDuel) {
+        if (openDuel) {
+            showDuel = true
+            duelViewModel.consumeOpen()
+        }
+    }
     var practiceIds by rememberSaveable { mutableStateOf(listOf<String>()) }
     // Clave nueva en cada apertura para recalcular el progreso.
     // ---
@@ -207,7 +227,7 @@ private fun AppRoot(
     // their own audio.
     val isGames = gameKind != null || showAuxiliaryGame ||
         showConcordanceGame || quickGameId != null || showSnakeGame ||
-        showGames
+        showGames || showDuel
     val isExercise = showSettings || showCourse || showLesson ||
         showPracticePicker || showPronunciation || showListening ||
         showReading
@@ -235,6 +255,7 @@ private fun AppRoot(
             },
             viewModel = hiltViewModel(key = "lesson-$lessonRun"),
         )
+        showDuel -> DuelScreen(onBack = { showDuel = false })
         gameKind != null -> GameScreen(
             kind = gameKind ?: GameKind.BILINGUAL,
             onBack = { gameKind = null },
@@ -279,6 +300,7 @@ private fun AppRoot(
                 gameRun += 1
                 showSnakeGame = true
             },
+            onDuel = { showDuel = true },
         )
         showPracticePicker -> PracticePickerScreen(
             onBack = { showPracticePicker = false },

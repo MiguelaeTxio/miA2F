@@ -125,6 +125,7 @@ fun GamesScreen(
     onPlayConcordance: () -> Unit,
     onPlayQuick: (String) -> Unit,
     onPlaySnake: () -> Unit,
+    onDuel: () -> Unit = {},
     viewModel: GamesViewModel = hiltViewModel(),
 ) {
     val records = viewModel.recordStore
@@ -237,13 +238,26 @@ fun GamesScreen(
             title = "Juegos",
             onBack = onBack,
             trailing = {
-                GlassButtonBox(
-                    onClick = { showRanking = true },
-                    modifier = Modifier.size(48.dp),
-                    accent = Mia2fColors.Amber,
-                    corner = 24.dp,
-                ) {
-                    Text("🏆", fontSize = 22.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Duelos (S8, H16).
+                    // ---
+                    // Duels (S8, H16).
+                    GlassButtonBox(
+                        onClick = onDuel,
+                        modifier = Modifier.size(48.dp),
+                        accent = Mia2fColors.Rose,
+                        corner = 24.dp,
+                    ) {
+                        Text("⚔️", fontSize = 22.sp)
+                    }
+                    GlassButtonBox(
+                        onClick = { showRanking = true },
+                        modifier = Modifier.size(48.dp),
+                        accent = Mia2fColors.Amber,
+                        corner = 24.dp,
+                    ) {
+                        Text("🏆", fontSize = 22.sp)
+                    }
                 }
             },
         )
