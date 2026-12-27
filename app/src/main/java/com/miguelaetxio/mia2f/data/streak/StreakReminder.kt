@@ -98,7 +98,15 @@ object StreakReminder {
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
 
-    private fun ensureChannels(context: Context) {
+    /**
+     * Creates the «Racha» and «Duelos» channels; at app start too, so
+     * push notices shown by the system already find «Duelos».
+     * ---
+     * Crea los canales «Racha» y «Duelos»; también al arrancar la app,
+     * para que los avisos push que muestra el sistema ya encuentren
+     * «Duelos».
+     */
+    fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(

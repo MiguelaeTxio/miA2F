@@ -18,6 +18,7 @@ class MiA2FApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLog.init(this)
+        StreakReminder.ensureChannels(this)
         AppLog.log(
             LogArea.APP,
             "Arranque: miA2F ${BuildConfig.VERSION_NAME} " +

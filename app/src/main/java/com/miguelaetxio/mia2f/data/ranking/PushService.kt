@@ -2,6 +2,8 @@ package com.miguelaetxio.mia2f.data.ranking
 
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.miguelaetxio.mia2f.data.log.AppLog
+import com.miguelaetxio.mia2f.data.log.LogArea
 import com.miguelaetxio.mia2f.data.streak.StreakReminder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -32,13 +34,22 @@ class PushService : FirebaseMessagingService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onNewToken(token: String) {
+        AppLog.log(LogArea.APP, "Avisos push: identificador nuevo")
         scope.launch { rankingRepository.sendPushToken(token) }
     }
 
+    /**
+     * With the app in front (or for data-only messages). With the app
+     * closed, the system shows the notice by itself on «Duelos».
+     * ---
+     * Con la app delante (o mensajes solo de datos). Con la app
+     * cerrada, el sistema muestra el aviso solo, en «Duelos».
+     */
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
-        val title = data["title"] ?: return
-        val text = data["text"].orEmpty()
+        AppLog.log(LogArea.APP, "Avisos push: recibido ${data["kind"]}")
+        val title = data["title"] ?: message.notification?.title ?: return
+        val text = data["text"] ?: message.notification?.body.orEmpty()
         val id = if (data["kind"] == KIND_CHALLENGE) ID_CHALLENGE else ID_DUEL
         StreakReminder.post(
             applicationContext, StreakReminder.CHANNEL_DUELS, id, title, text,

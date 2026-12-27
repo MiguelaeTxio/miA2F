@@ -72,6 +72,12 @@
             Avisos push de los duelos (S8, H16).
             Push notifications of the duels (S8, H16).
         -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="duels" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_streak" />
         <service
             android:name=".data.ranking.PushService"
             android:exported="false">

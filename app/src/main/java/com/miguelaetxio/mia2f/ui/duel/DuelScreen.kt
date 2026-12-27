@@ -37,6 +37,7 @@ import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.course.CourseRepository
 import com.miguelaetxio.mia2f.data.games.QuickGame
 import com.miguelaetxio.mia2f.data.games.TimeBank
+import com.miguelaetxio.mia2f.ui.streak.rememberNotificationRequest
 import com.miguelaetxio.mia2f.data.ranking.DuelRankingReply
 import com.miguelaetxio.mia2f.data.ranking.DuelRepository
 import com.miguelaetxio.mia2f.data.ranking.DuelView
@@ -188,7 +189,14 @@ fun DuelScreen(
     val duel by viewModel.duel.collectAsState()
     var playingRound by remember { mutableStateOf<Int?>(null) }
     var sentRounds by remember { mutableStateOf(setOf<Int>()) }
-    LaunchedEffect(Unit) { viewModel.loadTable() }
+    // Sin permiso de notificaciones no llega ningún aviso de duelo.
+    // ---
+    // Without the notification permission no duel notice arrives.
+    val askNotifications = rememberNotificationRequest()
+    LaunchedEffect(Unit) {
+        viewModel.loadTable()
+        askNotifications()
+    }
     // Avisos con la app en segundo plano (S8): rival encontrado, tu
     // turno y resultado.
     // ---
