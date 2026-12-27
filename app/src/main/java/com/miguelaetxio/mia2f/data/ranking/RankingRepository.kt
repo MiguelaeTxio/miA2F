@@ -1,6 +1,7 @@
 package com.miguelaetxio.mia2f.data.ranking
 
 import android.content.Context
+import com.google.firebase.messaging.FirebaseMessaging
 import com.google.gson.Gson
 import com.miguelaetxio.mia2f.data.access.AccessRepository
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
@@ -84,6 +85,7 @@ class RankingRepository @Inject constructor(
             .also { prefs.edit().putString(KEY_PLAYER_ID, it).apply() }
 
     init {
+        refreshPushToken()
         // Cada partida terminada (StreakStore avanza) sube los récords.
         // ---
         // Every finished game (StreakStore ticks) uploads the records.
@@ -121,7 +123,38 @@ class RankingRepository @Inject constructor(
         _profile.value = RankingProfile(body.alias ?: alias.trim(), body.group)
         AppLog.log(LogArea.APP, "Clasificaciones: alta (${body.group})")
         uploadBests()
+        refreshPushToken()
         return RankingResult.Ok(Unit)
+    }
+
+    /**
+     * Asks Firebase for this phone's id and gives it to the server, so
+     * duel notices arrive with the app closed (S8). Without sign-up or
+     * without Firebase, nothing happens.
+     * ---
+     * Pide a Firebase el identificador de este móvil y se lo da al
+     * servidor, para que los avisos de duelo lleguen con la app cerrada
+     * (S8). Sin alta o sin Firebase, no pasa nada.
+     */
+    fun refreshPushToken() {
+        if (prefs.getString(KEY_TOKEN, null) == null) return
+        runCatching {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { id ->
+                scope.launch { sendPushToken(id) }
+            }
+        }
+    }
+
+    suspend fun sendPushToken(pushToken: String) {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return
+        if (pushToken == prefs.getString(KEY_PUSH_SENT, null)) return
+        val result = call {
+            api.pushToken(PushTokenRequest(playerId, token, pushToken))
+        }
+        if (result is RankingResult.Ok) {
+            prefs.edit().putString(KEY_PUSH_SENT, pushToken).apply()
+            AppLog.log(LogArea.APP, "Clasificaciones: aviso push activado")
+        }
     }
 
     /**
@@ -190,6 +223,7 @@ class RankingRepository @Inject constructor(
         const val KEY_TOKEN = "token"
         const val KEY_ALIAS = "alias"
         const val KEY_GROUP = "group"
+        const val KEY_PUSH_SENT = "push_sent"
         const val UPLOAD_DELAY_MILLIS = 2_000L
     }
 }

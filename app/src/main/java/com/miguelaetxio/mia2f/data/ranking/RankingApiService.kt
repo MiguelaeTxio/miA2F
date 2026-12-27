@@ -28,6 +28,12 @@ interface RankingApiService {
         @Query("player_id") playerId: String,
     ): Response<RankingReply>
 
+    // Avisos push (S8): identificador de Firebase de este móvil.
+    // ---
+    // Push notifications (S8): Firebase id of this phone.
+    @POST("mia2f/api/push-token/")
+    suspend fun pushToken(@Body body: PushTokenRequest): Response<ScoresReply>
+
     // Recordman de todos los juegos: puntos por puesto más niveles.
     // ---
     // Recordman of every game: points by position plus levels.
@@ -151,6 +157,12 @@ data class ScoresRequest(
 )
 
 data class ScoresReply(val saved: Int?)
+
+data class PushTokenRequest(
+    val player_id: String,
+    val token: String,
+    val push_token: String,
+)
 
 data class RankingRow(
     val position: Int,

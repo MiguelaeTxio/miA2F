@@ -39,6 +39,19 @@ jobs:
       - name: Cachear Gradle (dependencias + wrapper + build cache)
         uses: gradle/actions/setup-gradle@v4
 
+      # Avisos push (S8, H16): el repositorio es público, así que la
+      # configuración de Firebase vive en un secreto, no en el código.
+      - name: Escribir google-services.json desde el secreto
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "❌ Falta el secreto GOOGLE_SERVICES_JSON."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          python3 -c "import json; d=json.load(open('app/google-services.json')); assert any(c['client_info']['android_client_info']['package_name']=='com.miguelaetxio.mia2f' for c in d['client']); print('✅ google-services.json válido para com.miguelaetxio.mia2f')"
+
       - name: Restaurar keystore de debug fija
         run: |
           mkdir -p ~/.android

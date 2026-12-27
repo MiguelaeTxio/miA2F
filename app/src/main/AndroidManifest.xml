@@ -68,6 +68,17 @@
             </intent-filter>
         </activity>
 
+            <!--
+            Avisos push de los duelos (S8, H16).
+            Push notifications of the duels (S8, H16).
+        -->
+        <service
+            android:name=".data.ranking.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

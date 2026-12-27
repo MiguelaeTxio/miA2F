@@ -3,6 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    // Avisos push (S8, H16): lee app/google-services.json, que el
+    // workflow escribe desde el secreto GOOGLE_SERVICES_JSON.
+    // ---
+    // Push notifications (S8, H16): reads app/google-services.json,
+    // written by the workflow from the GOOGLE_SERVICES_JSON secret.
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -69,6 +75,8 @@ dependencies {
     // ---
     // Streak reminder at 8 pm (S8, H16): survives reboots.
     implementation(libs.androidx.work.runtime)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
