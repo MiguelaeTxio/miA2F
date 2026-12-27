@@ -16,6 +16,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,7 +31,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import com.miguelaetxio.mia2f.data.streak.StreakReminder
-import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
 import kotlinx.coroutines.delay
 
@@ -81,26 +86,42 @@ fun DuelInviteBanner(viewModel: DuelViewModel = hiltViewModel()) {
             exit = fadeOut(),
         ) {
             val challenge = incoming
-            GlassPanel(
-                modifier = Modifier.fillMaxWidth(),
-                accent = Mia2fColors.Amber,
+            // Placa opaca (S8): el cristal transparente no se leía sobre
+            // el resto de la pantalla.
+            // ---
+            // Opaque plaque (S8): the transparent glass could not be
+            // read over the rest of the screen.
+            val shape = RoundedCornerShape(20.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(16.dp, shape)
+                    .background(Mia2fColors.Night, shape)
+                    .border(2.dp, Mia2fColors.Amber, shape)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     "⚔️ ${challenge?.from.orEmpty()} te reta a un duelo",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
+                    color = Color.White,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(onClick = viewModel::decline) {
-                        Text("Ahora no")
+                        Text("Ahora no", color = Color.White)
                     }
                     TextButton(onClick = {
                         challenge?.let { viewModel.accept(it.duel_id) }
                     }) {
-                        Text("¡Acepto!", fontWeight = FontWeight.Bold)
+                        Text(
+                            "¡Acepto!",
+                            fontWeight = FontWeight.Bold,
+                            color = Mia2fColors.Amber,
+                        )
                     }
                 }
             }
