@@ -126,6 +126,12 @@ Decisiones (2026-12-21):
 - Duelos (canal «Duelos»): con la app en segundo plano mientras Android
   la mantenga viva, reto recibido (consulta cada 30 s detrás, 10 s
   delante), rival encontrado, tu turno, duelo sin rival y resultado.
-- Pendiente de decisión: avisos de reto con la app cerrada del todo
-  necesitan notificaciones push (Firebase Cloud Messaging), con un
-  proyecto de Firebase de Miguel Ángel y su clave en el servidor.
+- Con la app cerrada del todo: avisos push con Firebase Cloud
+  Messaging (proyecto Firebase «miA2F» de Miguel Ángel). El workflow
+  escribe `app/google-services.json` desde el secreto
+  `GOOGLE_SERVICES_JSON` (no se versiona: el repositorio es público).
+  `PushService` muestra los avisos en el canal «Duelos» con los mismos
+  ids que los locales (2009 reto, 2010 duelo), y `RankingRepository`
+  manda el identificador de Firebase al servidor al darse de alta y al
+  renovarse. El servidor (CampuStudiOnline H40) avisa de reto, duelo en
+  marcha, turno, resultado y abandono.
