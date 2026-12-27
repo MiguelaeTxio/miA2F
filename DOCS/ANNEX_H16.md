@@ -113,3 +113,19 @@ Decisiones (2026-12-21):
   con marcador y resultado. Aviso «⚔️ X te reta» sobre cualquier
   pantalla (consulta cada 10 s con la app delante). Salir de una ronda
   a medias manda 0 puntos (ronda perdida).
+
+### S8 — avisos (2026-12-27)
+
+- Miguel Ángel: avisos cuando hay retos, cuando se gana o se pierde,
+  cuando empiezan las rondas y, sobre todo, recordatorios y pérdidas de
+  racha.
+- Racha: tres momentos con WorkManager (`StreakReminder.Moment`): 20 h
+  y 22:30 si hoy no hay actividad y hay racha; 9 h, comodín gastado
+  anoche o racha perdida (`StreakStore.lastStreak` guarda la racha de
+  la noche). Interruptor «Avisos de racha» en Ajustes → Sonido.
+- Duelos (canal «Duelos»): con la app en segundo plano mientras Android
+  la mantenga viva, reto recibido (consulta cada 30 s detrás, 10 s
+  delante), rival encontrado, tu turno, duelo sin rival y resultado.
+- Pendiente de decisión: avisos de reto con la app cerrada del todo
+  necesitan notificaciones push (Firebase Cloud Messaging), con un
+  proyecto de Firebase de Miguel Ángel y su clave en el servidor.

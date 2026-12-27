@@ -89,6 +89,17 @@ class StreakStore @Inject constructor(
         _reminderOn.value = on
     }
 
+    /**
+     * Streak as it was at the last evening reminder: tells the morning
+     * one whether it was lost.
+     * ---
+     * Racha tal como estaba en el último aviso de la tarde: le dice al
+     * de la mañana si se perdió.
+     */
+    var lastStreak: Int
+        get() = prefs.getInt(KEY_LAST_STREAK, 0)
+        set(value) = prefs.edit().putInt(KEY_LAST_STREAK, value).apply()
+
     var notificationAsked: Boolean
         get() = prefs.getBoolean(KEY_ASKED, false)
         set(value) = prefs.edit().putBoolean(KEY_ASKED, value).apply()
@@ -177,6 +188,7 @@ class StreakStore @Inject constructor(
         const val KEY_EARNED = "earned"
         const val KEY_REMINDER = "reminder"
         const val KEY_ASKED = "notification_asked"
+        const val KEY_LAST_STREAK = "last_streak"
         const val SEPARATOR = "|"
         val LEVEL_MILESTONES = listOf(3, 5)
     }

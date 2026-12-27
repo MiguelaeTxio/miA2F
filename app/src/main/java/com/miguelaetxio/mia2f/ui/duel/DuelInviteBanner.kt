@@ -22,8 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
+import com.miguelaetxio.mia2f.data.streak.StreakReminder
 import com.miguelaetxio.mia2f.ui.theme.GlassPanel
 import com.miguelaetxio.mia2f.ui.theme.Mia2fColors
 import kotlinx.coroutines.delay
@@ -39,12 +40,33 @@ import kotlinx.coroutines.delay
 fun DuelInviteBanner(viewModel: DuelViewModel = hiltViewModel()) {
     val incoming by viewModel.incoming.collectAsState()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val context = LocalContext.current
+    // Cada 10 s con la app delante y cada 30 s detrás, mientras Android
+    // la mantenga viva; detrás, el reto llega como notificación (S8).
+    // ---
+    // Every 10 s with the app in front and every 30 s behind, while
+    // Android keeps it alive; behind, the challenge comes as a
+    // notification (S8).
     LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                viewModel.checkIncoming()
-                delay(CHECK_MILLIS)
+        var notified: String? = null
+        while (true) {
+            viewModel.checkIncoming()
+            val front = lifecycle.currentState
+                .isAtLeast(Lifecycle.State.RESUMED)
+            val challenge = viewModel.incoming.value
+            if (!front && challenge != null &&
+                challenge.duel_id != notified
+            ) {
+                notified = challenge.duel_id
+                StreakReminder.post(
+                    context, StreakReminder.CHANNEL_DUELS,
+                    INVITE_NOTIFICATION,
+                    "⚔️ ${challenge.from} te reta",
+                    "Tienes ${challenge.seconds_left} s para aceptar. " +
+                        "Abre miA2F.",
+                )
             }
+            delay(if (front) CHECK_MILLIS else BACKGROUND_CHECK_MILLIS)
         }
     }
     Box(
@@ -87,3 +109,5 @@ fun DuelInviteBanner(viewModel: DuelViewModel = hiltViewModel()) {
 }
 
 private const val CHECK_MILLIS = 10_000L
+private const val BACKGROUND_CHECK_MILLIS = 30_000L
+private const val INVITE_NOTIFICATION = 2009

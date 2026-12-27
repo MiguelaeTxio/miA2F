@@ -150,9 +150,10 @@ fun SettingsScreen(
                             .collectAsState()
                         val askNotifications = rememberNotificationRequest()
                         SoundSwitch(
-                            title = "Aviso de racha",
-                            detail = "A las 20 h, si ese día aún no has " +
-                                "practicado",
+                            title = "Avisos de racha",
+                            detail = "A las 20 h y a las 22:30 si aún no " +
+                                "has practicado, y por la mañana si se " +
+                                "gastó un comodín o se perdió la racha",
                             checked = reminder,
                             onChange = { on ->
                                 viewModel.setStreakReminder(on)

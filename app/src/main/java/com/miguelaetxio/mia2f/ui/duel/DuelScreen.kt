@@ -24,11 +24,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.miguelaetxio.mia2f.data.course.CourseRepository
@@ -38,6 +41,7 @@ import com.miguelaetxio.mia2f.data.ranking.DuelRankingReply
 import com.miguelaetxio.mia2f.data.ranking.DuelRepository
 import com.miguelaetxio.mia2f.data.ranking.DuelView
 import com.miguelaetxio.mia2f.data.ranking.RankingResult
+import com.miguelaetxio.mia2f.data.streak.StreakReminder
 import com.miguelaetxio.mia2f.ui.games.DuelRoundSpec
 import com.miguelaetxio.mia2f.ui.games.QuickGameScreen
 import com.miguelaetxio.mia2f.ui.theme.FitText
@@ -185,6 +189,31 @@ fun DuelScreen(
     var playingRound by remember { mutableStateOf<Int?>(null) }
     var sentRounds by remember { mutableStateOf(setOf<Int>()) }
     LaunchedEffect(Unit) { viewModel.loadTable() }
+    // Avisos con la app en segundo plano (S8): rival encontrado, tu
+    // turno y resultado.
+    // ---
+    // Notifications with the app in the background (S8): rival found,
+    // your turn and result.
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var previous by remember { mutableStateOf<DuelView?>(null) }
+    LaunchedEffect(duel) {
+        val now = duel
+        val before = previous
+        previous = now
+        if (now == null || before == null ||
+            before.duel_id != now.duel_id ||
+            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        ) {
+            return@LaunchedEffect
+        }
+        duelEvent(before, now, sentRounds)?.let { (title, text) ->
+            StreakReminder.post(
+                context, StreakReminder.CHANNEL_DUELS, DUEL_NOTIFICATION,
+                title, text,
+            )
+        }
+    }
     LaunchedEffect(duel?.duel_id) {
         while (duel != null) {
             viewModel.refresh()
@@ -483,6 +512,69 @@ private fun BigButton(
     }
 }
 
+/**
+ * What changed in a duel that deserves a notification, if anything.
+ * ---
+ * Qué cambió en un duelo que merezca un aviso, si algo.
+ */
+private fun duelEvent(
+    before: DuelView,
+    now: DuelView,
+    sentRounds: Set<Int>,
+): Pair<String, String>? {
+    val rival = now.rival ?: "Tu rival"
+    val waiting = setOf(
+        DuelViewModel.STATUS_SEARCHING, DuelViewModel.STATUS_CHALLENGED,
+    )
+    return when {
+        before.status in waiting &&
+            now.status == DuelViewModel.STATUS_PLAYING ->
+            "⚔️ ¡Duelo contra $rival!" to "Empieza la ronda 1. Entra a jugar."
+        before.status in waiting &&
+            now.status == DuelViewModel.STATUS_EXPIRED ->
+            "⚔️ Duelo sin rival" to if (before.status ==
+                DuelViewModel.STATUS_CHALLENGED
+            ) {
+                "$rival no ha aceptado el reto."
+            } else {
+                "No había nadie de tu grupo buscando duelo."
+            }
+        before.status != DuelViewModel.STATUS_FINISHED &&
+            now.status == DuelViewModel.STATUS_FINISHED -> {
+            val score = "${now.wins?.you ?: 0}-${now.wins?.rival ?: 0}"
+            when (now.result) {
+                "win" -> "🏆 ¡Has ganado el duelo!" to
+                    "Ganas $score a $rival."
+                "lose" -> "⚔️ Duelo perdido" to "Gana $rival, $score."
+                else -> "🤝 Empate" to "Empatas $score con $rival."
+            }
+        }
+        now.status == DuelViewModel.STATUS_PLAYING -> {
+            val next = myTurn(now, sentRounds)
+            if (next != null && next != myTurn(before, sentRounds)) {
+                "⚔️ Te toca la ronda $next" to
+                    "$rival ya ha terminado. Entra a jugar."
+            } else {
+                null
+            }
+        }
+        else -> null
+    }
+}
+
+/**
+ * The round this player can play now, or null.
+ * ---
+ * La ronda que este jugador puede jugar ahora, o null.
+ */
+private fun myTurn(duel: DuelView, sentRounds: Set<Int>): Int? {
+    val rounds = duel.rounds.orEmpty()
+    val index = rounds.indexOfFirst { it.you == null }
+    if (index < 0 || index + 1 in sentRounds) return null
+    val rivalDone = index == 0 || rounds[index - 1].rival != null
+    return if (rivalDone) index + 1 else null
+}
+
 private fun points(score: Int?): String = when {
     score == null -> "—"
     score >= TimeBank.SCORE_PER_LEVEL ->
@@ -491,3 +583,4 @@ private fun points(score: Int?): String = when {
 }
 
 private const val POLL_MILLIS = 2_000L
+private const val DUEL_NOTIFICATION = 2010

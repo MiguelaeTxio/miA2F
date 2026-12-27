@@ -16,6 +16,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.miguelaetxio.mia2f.MainActivity
 import com.miguelaetxio.mia2f.R
 import com.miguelaetxio.mia2f.data.log.AppLog
@@ -26,42 +27,65 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 /**
- * Evening reminder of the streak (S8, H16): at 8 pm, if today has no
- * activity yet and there is a streak to keep, a notification says so.
- * One single job, always set for the next 8 pm.
+ * The three moments of the day for the streak (S8, H16), each one job
+ * always set for its next time:
+ * - EVENING (8 pm): today has no activity yet and there is a streak.
+ * - LAST_CALL (10:30 pm): the same, last chance.
+ * - MORNING (9 am): what happened last night: a shield spent or the
+ *   streak lost.
  * ---
- * Aviso de la racha por la tarde (S8, H16): a las 20 h, si hoy aún no
- * hay actividad y hay una racha que mantener, una notificación lo
- * dice. Un único trabajo, siempre puesto para las próximas 20 h.
+ * Los tres momentos del día de la racha (S8, H16), cada uno un trabajo
+ * siempre puesto para su próxima hora:
+ * - EVENING (20 h): hoy aún no hay actividad y hay racha.
+ * - LAST_CALL (22:30): lo mismo, última oportunidad.
+ * - MORNING (9 h): lo que pasó anoche: un comodín gastado o la racha
+ *   perdida.
  */
 object StreakReminder {
 
-    private const val WORK_NAME = "streak_reminder"
-    private const val CHANNEL_ID = "streak"
-    private const val NOTIFICATION_ID = 2008
-    private val REMINDER_TIME: LocalTime = LocalTime.of(20, 0)
+    enum class Moment(val time: LocalTime) {
+        EVENING(LocalTime.of(20, 0)),
+        LAST_CALL(LocalTime.of(22, 30)),
+        MORNING(LocalTime.of(9, 0)),
+    }
+
+    internal const val KEY_MOMENT = "moment"
+    private const val OLD_WORK_NAME = "streak_reminder"
+    const val CHANNEL_STREAK = "streak"
+    const val CHANNEL_DUELS = "duels"
+    private const val NOTIFICATION_STREAK = 2008
 
     /**
-     * Sets the job for the next 8 pm (app start and after each run).
+     * Sets the three jobs (app start); each sets itself again after
+     * running.
      * ---
-     * Pone el trabajo para las próximas 20 h (al arrancar la app y tras
-     * cada aviso).
+     * Pone los tres trabajos (al arrancar la app); cada uno se vuelve a
+     * poner tras ejecutarse.
      */
     fun schedule(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(OLD_WORK_NAME)
+        Moment.entries.forEach { schedule(context, it) }
+    }
+
+    internal fun schedule(context: Context, moment: Moment) {
         val now = LocalDateTime.now()
-        var next = now.toLocalDate().atTime(REMINDER_TIME)
+        var next = now.toLocalDate().atTime(moment.time)
         if (!next.isAfter(now)) next = next.plusDays(1)
-        val delay = Duration.between(now, next).toMillis()
         val request = OneTimeWorkRequestBuilder<StreakReminderWorker>()
-            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .setInitialDelay(
+                Duration.between(now, next).toMillis(),
+                TimeUnit.MILLISECONDS,
+            )
+            .setInputData(workDataOf(KEY_MOMENT to moment.name))
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
-            WORK_NAME,
+            "streak_${moment.name.lowercase()}",
             ExistingWorkPolicy.REPLACE,
             request,
         )
@@ -74,44 +98,116 @@ object StreakReminder {
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
 
-    internal fun notify(context: Context, status: StreakStatus) {
+    private fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
-                CHANNEL_ID,
+                CHANNEL_STREAK,
                 "Racha",
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = "Aviso de las 20 h si no has practicado" }
+            ).apply {
+                description = "Recordatorios de la tarde, comodines " +
+                    "gastados y racha perdida"
+            }
         )
-        val days = if (status.current == 1) "1 día" else
-            "${status.current} días"
-        val text = if (status.shields > 0) {
-            "Hoy aún no has practicado. Si no lo haces, se gastará un " +
-                "comodín 🛡️."
-        } else {
-            "Hoy aún no has practicado: tu racha de $days se pierde a " +
-                "medianoche."
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_DUELS,
+                "Duelos",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Rival encontrado, tu turno y resultado"
+            }
+        )
+    }
+
+    /**
+     * Posts a notification that opens the app.
+     * ---
+     * Publica una notificación que abre la app.
+     */
+    fun post(
+        context: Context,
+        channel: String,
+        id: Int,
+        title: String,
+        text: String,
+    ) {
+        if (!canNotify(context)) return
+        ensureChannels(context)
         val open = PendingIntent.getActivity(
             context,
-            0,
+            id,
             Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                ),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_streak)
-            .setContentTitle("🔥 Racha de $days")
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
         runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(NOTIFICATION_ID, notification)
+            NotificationManagerCompat.from(context).notify(id, notification)
         }
     }
+
+    private fun days(count: Int) = if (count == 1) "1 día" else "$count días"
+
+    /**
+     * What a moment says, or null if it has nothing to say.
+     * ---
+     * Lo que dice un momento, o null si no tiene nada que decir.
+     */
+    internal fun message(
+        moment: Moment,
+        status: StreakStatus,
+        lastStreak: Int,
+    ): Pair<String, String>? {
+        val yesterday = LocalDate.now().minusDays(1)
+        return when (moment) {
+            Moment.EVENING -> if (!status.activeToday && status.current > 0) {
+                "🔥 Racha de ${days(status.current)}" to
+                    if (status.shields > 0) {
+                        "Hoy aún no has practicado. Si no lo haces, se " +
+                            "gastará un comodín 🛡️."
+                    } else {
+                        "Hoy aún no has practicado: tu racha se pierde a " +
+                            "medianoche."
+                    }
+            } else {
+                null
+            }
+            Moment.LAST_CALL ->
+                if (!status.activeToday && status.current > 0) {
+                    "⏰ Última oportunidad" to
+                        "Quedan menos de dos horas para salvar tu racha " +
+                        "de ${days(status.current)}. Una partida basta."
+                } else {
+                    null
+                }
+            Moment.MORNING -> when {
+                yesterday in status.shieldDays ->
+                    "🛡️ Comodín gastado" to
+                        "Ayer no practicaste y un comodín salvó tu racha " +
+                        "de ${days(status.current)}. Te quedan " +
+                        "${status.shields}."
+                lastStreak > 0 && status.current == 0 ->
+                    "💔 Racha perdida" to
+                        "Ayer no practicaste y se perdió tu racha de " +
+                        "${days(lastStreak)}. Hoy puedes empezar otra."
+                else -> null
+            }
+        }
+    }
+
+    internal fun streakId() = NOTIFICATION_STREAK
 }
 
 @EntryPoint
@@ -123,11 +219,11 @@ interface StreakReminderEntryPoint {
 }
 
 /**
- * The 8 pm run: checks the streak, notifies if needed and sets the
- * next one.
+ * One moment of the day: checks the streak, notifies if needed and
+ * sets the next one.
  * ---
- * La ejecución de las 20 h: mira la racha, avisa si hace falta y pone
- * la siguiente.
+ * Un momento del día: mira la racha, avisa si hace falta y pone el
+ * siguiente.
  */
 class StreakReminderWorker(
     context: Context,
@@ -135,25 +231,49 @@ class StreakReminderWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        val moment = runCatching {
+            StreakReminder.Moment.valueOf(
+                inputData.getString(StreakReminder.KEY_MOMENT).orEmpty()
+            )
+        }.getOrDefault(StreakReminder.Moment.EVENING)
         val entry = EntryPointAccessors.fromApplication(
             applicationContext,
             StreakReminderEntryPoint::class.java,
         )
         runCatching {
+            val store = entry.streakStore()
             val status = entry.streakRepository()
                 .currentStatus(entry.studySessionDao().endTimes())
-            val send = entry.streakStore().reminderOn.value &&
-                StreakReminder.canNotify(applicationContext) &&
-                !status.activeToday && status.current > 0
+            val message = StreakReminder.message(
+                moment, status, store.lastStreak,
+            )
+            val send = store.reminderOn.value && message != null
             AppLog.log(
                 LogArea.APP,
-                "Aviso de racha: racha ${status.current}, hoy " +
-                    "${if (status.activeToday) "hecho" else "sin hacer"}, " +
+                "Aviso de racha ($moment): racha ${status.current}, " +
                     if (send) "se avisa" else "no se avisa",
             )
-            if (send) StreakReminder.notify(applicationContext, status)
+            if (send && message != null) {
+                StreakReminder.post(
+                    applicationContext,
+                    StreakReminder.CHANNEL_STREAK,
+                    StreakReminder.streakId(),
+                    message.first,
+                    message.second,
+                )
+            }
+            // Lo que había de racha anoche, para saber mañana si se
+            // perdió.
+            // ---
+            // The streak there was tonight, to know tomorrow if it was
+            // lost.
+            if (moment != StreakReminder.Moment.MORNING) {
+                store.lastStreak = status.current
+            } else if (status.current == 0) {
+                store.lastStreak = 0
+            }
         }
-        StreakReminder.schedule(applicationContext)
+        StreakReminder.schedule(applicationContext, moment)
         return Result.success()
     }
 }
