@@ -34,6 +34,12 @@ interface RankingApiService {
     @POST("mia2f/api/push-token/")
     suspend fun pushToken(@Body body: PushTokenRequest): Response<ScoresReply>
 
+    // Racha para los recordatorios por push (S8).
+    // ---
+    // Streak for the push reminders (S8).
+    @POST("mia2f/api/streak/")
+    suspend fun streak(@Body body: StreakRequest): Response<StreakReply>
+
     // Recordman de todos los juegos: puntos por puesto más niveles.
     // ---
     // Recordman of every game: points by position plus levels.
@@ -157,6 +163,17 @@ data class ScoresRequest(
 )
 
 data class ScoresReply(val saved: Int?)
+
+data class StreakRequest(
+    val player_id: String,
+    val token: String,
+    val active_days: List<String>,
+    val earned_days: List<String>,
+    val reminders: Boolean,
+    val zone: String,
+)
+
+data class StreakReply(val push: Boolean?)
 
 data class PushTokenRequest(
     val player_id: String,

@@ -2,6 +2,11 @@ package com.miguelaetxio.mia2f.data.ranking
 
 import android.content.Context
 import com.google.firebase.messaging.FirebaseMessaging
+import java.time.ZoneId
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.combine
+import com.miguelaetxio.mia2f.data.streak.StreakRepository
 import com.google.gson.Gson
 import com.miguelaetxio.mia2f.data.access.AccessRepository
 import com.miguelaetxio.mia2f.data.games.GameRecordStore
@@ -60,7 +65,8 @@ class RankingRepository @Inject constructor(
     private val api: RankingApiService,
     private val accessRepository: AccessRepository,
     private val recordStore: GameRecordStore,
-    streakStore: StreakStore,
+    private val streakStore: StreakStore,
+    private val streakRepository: StreakRepository,
 ) {
 
     private val prefs =
@@ -92,6 +98,58 @@ class RankingRepository @Inject constructor(
         scope.launch {
             streakStore.changes.drop(1).debounce(UPLOAD_DELAY_MILLIS)
                 .collect { uploadBests() }
+        }
+        // La racha al servidor para los recordatorios por push (S8):
+        // al arrancar, con cada día nuevo de actividad y al tocar el
+        // interruptor «Avisos de racha».
+        // ---
+        // The streak to the server for the push reminders (S8): at
+        // start, with every new active day and when the «Avisos de
+        // racha» switch changes.
+        scope.launch {
+            combine(
+                streakRepository.status.filter { it.loaded },
+                streakStore.reminderOn,
+            ) { status, on -> Triple(status.activeDays, status.shields, on) }
+                .distinctUntilChanged()
+                .debounce(UPLOAD_DELAY_MILLIS)
+                .collect { uploadStreak() }
+        }
+    }
+
+    /**
+     * Uploads the streak days. The server answers whether it sends the
+     * reminders; if so, the phone stops its own so they never arrive
+     * twice.
+     * ---
+     * Sube los días de racha. El servidor responde si manda él los
+     * recordatorios; si es así, el móvil deja los suyos para que nunca
+     * lleguen dos veces.
+     */
+    suspend fun uploadStreak() {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return
+        val status = streakRepository.status.value
+        if (!status.loaded) return
+        val result = call {
+            api.streak(
+                StreakRequest(
+                    player_id = playerId,
+                    token = token,
+                    active_days = status.activeDays.map { it.toString() },
+                    earned_days = streakStore.earnedDays()
+                        .map { it.toString() },
+                    reminders = streakStore.reminderOn.value,
+                    zone = ZoneId.systemDefault().id,
+                )
+            )
+        }
+        if (result is RankingResult.Ok) {
+            val byServer = result.value.push == true
+            if (byServer != streakStore.serverReminders) {
+                AppLog.log(LogArea.APP, "Avisos de racha: " +
+                    if (byServer) "por push" else "en el móvil")
+            }
+            streakStore.serverReminders = byServer
         }
     }
 
@@ -154,6 +212,7 @@ class RankingRepository @Inject constructor(
         if (result is RankingResult.Ok) {
             prefs.edit().putString(KEY_PUSH_SENT, pushToken).apply()
             AppLog.log(LogArea.APP, "Clasificaciones: aviso push activado")
+            uploadStreak()
         }
     }
 

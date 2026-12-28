@@ -255,11 +255,16 @@ class StreakReminderWorker(
             val message = StreakReminder.message(
                 moment, status, store.lastStreak,
             )
-            val send = store.reminderOn.value && message != null
+            val send = store.reminderOn.value && message != null &&
+                !store.serverReminders
             AppLog.log(
                 LogArea.APP,
                 "Aviso de racha ($moment): racha ${status.current}, " +
-                    if (send) "se avisa" else "no se avisa",
+                    when {
+                        send -> "se avisa"
+                        store.serverReminders -> "lo avisa el servidor"
+                        else -> "no se avisa"
+                    },
             )
             if (send && message != null) {
                 StreakReminder.post(

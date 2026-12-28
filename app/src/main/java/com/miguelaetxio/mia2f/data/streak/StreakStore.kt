@@ -100,6 +100,18 @@ class StreakStore @Inject constructor(
         get() = prefs.getInt(KEY_LAST_STREAK, 0)
         set(value) = prefs.edit().putInt(KEY_LAST_STREAK, value).apply()
 
+    /**
+     * The server sends the reminders by push (S8): the phone's own
+     * jobs keep running but do not notify.
+     * ---
+     * El servidor manda los recordatorios por push (S8): los trabajos
+     * del móvil siguen corriendo pero no avisan.
+     */
+    var serverReminders: Boolean
+        get() = prefs.getBoolean(KEY_SERVER_REMINDERS, false)
+        set(value) = prefs.edit()
+            .putBoolean(KEY_SERVER_REMINDERS, value).apply()
+
     var notificationAsked: Boolean
         get() = prefs.getBoolean(KEY_ASKED, false)
         set(value) = prefs.edit().putBoolean(KEY_ASKED, value).apply()
@@ -188,6 +200,7 @@ class StreakStore @Inject constructor(
         const val KEY_EARNED = "earned"
         const val KEY_REMINDER = "reminder"
         const val KEY_ASKED = "notification_asked"
+        const val KEY_SERVER_REMINDERS = "server_reminders"
         const val KEY_LAST_STREAK = "last_streak"
         const val SEPARATOR = "|"
         val LEVEL_MILESTONES = listOf(3, 5)

@@ -50,14 +50,22 @@ class PushService : FirebaseMessagingService() {
         AppLog.log(LogArea.APP, "Avisos push: recibido ${data["kind"]}")
         val title = data["title"] ?: message.notification?.title ?: return
         val text = data["text"] ?: message.notification?.body.orEmpty()
-        val id = if (data["kind"] == KIND_CHALLENGE) ID_CHALLENGE else ID_DUEL
-        StreakReminder.post(
-            applicationContext, StreakReminder.CHANNEL_DUELS, id, title, text,
-        )
+        when (data["kind"]) {
+            KIND_STREAK -> StreakReminder.post(
+                applicationContext, StreakReminder.CHANNEL_STREAK,
+                StreakReminder.streakId(), title, text,
+            )
+            else -> StreakReminder.post(
+                applicationContext, StreakReminder.CHANNEL_DUELS,
+                if (data["kind"] == KIND_CHALLENGE) ID_CHALLENGE else ID_DUEL,
+                title, text,
+            )
+        }
     }
 
     private companion object {
         const val KIND_CHALLENGE = "challenge"
+        const val KIND_STREAK = "streak"
         const val ID_CHALLENGE = 2009
         const val ID_DUEL = 2010
     }
