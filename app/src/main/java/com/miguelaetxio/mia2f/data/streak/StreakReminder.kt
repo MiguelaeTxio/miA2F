@@ -180,8 +180,18 @@ object StreakReminder {
     ): Pair<String, String>? {
         val yesterday = LocalDate.now().minusDays(1)
         return when (moment) {
-            Moment.EVENING -> if (!status.activeToday && status.current > 0) {
-                "🔥 Racha de ${days(status.current)}" to
+            // Recordatorio diario (S8): sin racha también avisa, para
+            // empezar una.
+            // ---
+            // Daily reminder (S8): without a streak it also notifies,
+            // to start one.
+            Moment.EVENING -> when {
+                status.activeToday -> null
+                status.current == 0 ->
+                    "🔥 Empieza una racha" to
+                        "Hoy aún no has practicado. Una partida basta " +
+                        "para empezar una racha."
+                else -> "🔥 Racha de ${days(status.current)}" to
                     if (status.shields > 0) {
                         "Hoy aún no has practicado. Si no lo haces, se " +
                             "gastará un comodín 🛡️."
@@ -189,8 +199,6 @@ object StreakReminder {
                         "Hoy aún no has practicado: tu racha se pierde a " +
                             "medianoche."
                     }
-            } else {
-                null
             }
             Moment.LAST_CALL ->
                 if (!status.activeToday && status.current > 0) {
