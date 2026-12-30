@@ -59,6 +59,13 @@ object StreakReminder {
     private const val OLD_WORK_NAME = "streak_reminder"
     const val CHANNEL_STREAK = "streak"
     const val CHANNEL_DUELS = "duels"
+
+    // Extra del aviso, el mismo nombre que el dato «kind» de los push:
+    // al tocar un push de Firebase llega igual a MainActivity.
+    // ---
+    // Notice extra, same name as the «kind» data of the pushes: tapping
+    // a Firebase push brings it to MainActivity the same way.
+    const val EXTRA_KIND = "kind"
     private const val NOTIFICATION_STREAK = 2008
 
     /**
@@ -150,8 +157,15 @@ object StreakReminder {
                 .addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+                // Un aviso de duelo abre Duelos (S8).
+                // ---
+                // A duel notice opens Duels (S8).
+                .putExtra(
+                    EXTRA_KIND,
+                    if (channel == CHANNEL_DUELS) "duel" else "streak",
                 ),
-            PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_streak)

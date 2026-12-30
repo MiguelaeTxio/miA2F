@@ -2,6 +2,9 @@ package com.miguelaetxio.mia2f
 
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import com.miguelaetxio.mia2f.data.streak.StreakReminder
+import com.miguelaetxio.mia2f.data.ranking.DuelRepository
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -72,6 +75,22 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var soundSettings: SoundSettings
 
+    @Inject
+    lateinit var duelRepository: DuelRepository
+
+    // Tocar un aviso de duelo (local o push) abre Duelos (S8).
+    // ---
+    // Tapping a duel notice (local or push) opens Duels (S8).
+    private fun openFromNotice(intent: Intent?) {
+        val kind = intent?.getStringExtra(StreakReminder.EXTRA_KIND)
+        if (kind != null && kind != "streak") duelRepository.requestOpen()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFromNotice(intent)
+    }
+
     // Al volver a la app se mira de nuevo la fecha: un acceso que
     // caduca hoy la bloquea (H15).
     // ---
@@ -93,6 +112,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openFromNotice(intent)
         setContent {
             Mia2fTheme {
                 Box(

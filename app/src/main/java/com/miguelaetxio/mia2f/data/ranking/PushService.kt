@@ -57,7 +57,11 @@ class PushService : FirebaseMessagingService() {
             )
             else -> StreakReminder.post(
                 applicationContext, StreakReminder.CHANNEL_DUELS,
-                if (data["kind"] == KIND_CHALLENGE) ID_CHALLENGE else ID_DUEL,
+                when (data["kind"]) {
+                    KIND_CHALLENGE -> ID_CHALLENGE
+                    KIND_SEARCH -> ID_SEARCH
+                    else -> ID_DUEL
+                },
                 title, text,
             )
         }
@@ -66,7 +70,9 @@ class PushService : FirebaseMessagingService() {
     private companion object {
         const val KIND_CHALLENGE = "challenge"
         const val KIND_STREAK = "streak"
+        const val KIND_SEARCH = "search"
         const val ID_CHALLENGE = 2009
         const val ID_DUEL = 2010
+        const val ID_SEARCH = 2011
     }
 }
