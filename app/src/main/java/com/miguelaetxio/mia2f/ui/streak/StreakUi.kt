@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -198,11 +200,20 @@ fun StreakBanner(viewModel: StreakViewModel = hiltViewModel()) {
             exit = slideOutVertically { -it } + fadeOut(),
         ) {
             val event = shown
-            GlassPanel(
-                accent = Mia2fColors.Amber,
+            // Placa opaca (S8): el cristal ámbar transparente se mezclaba
+            // con el título de la pantalla y no se leía.
+            // ---
+            // Opaque plaque (S8): the transparent amber glass mixed with
+            // the screen title and could not be read.
+            val shape = RoundedCornerShape(22.dp)
+            Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Mia2fColors.Amber.copy(alpha = 0.35f)),
+                    .fillMaxWidth()
+                    .shadow(16.dp, shape)
+                    .background(Mia2fColors.Night, shape)
+                    .border(2.dp, Mia2fColors.Amber, shape)
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 FitText(
                     "${event?.icon.orEmpty()} ${event?.text.orEmpty()}",
@@ -210,6 +221,7 @@ fun StreakBanner(viewModel: StreakViewModel = hiltViewModel()) {
                     minFontSize = 13.sp,
                     maxLines = 2,
                     fontWeight = FontWeight.Bold,
+                    color = Color.White,
                 )
             }
         }
